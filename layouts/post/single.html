@@ -1,0 +1,31 @@
+{{ define "main" }}
+<article class="single-post h-entry" style="max-width:700px;margin:0 auto;">
+  <div class="section-head">
+    <a class="section-kicker micro u-url" href="{{ .Permalink }}" style="text-decoration:none;">
+      <time class="dt-published" datetime="{{ .Date.Format "2006-01-02T15:04:05Z07:00" }}">{{ .Date.Format "02 JAN 2006 // 15:04" }}</time>
+    </a>
+    <a class="text-btn micro" href="{{ "/" | relURL }}">&lt; BACK</a>
+  </div>
+  {{ if .Title }}
+  <h1 class="lead-title p-name" style="margin-bottom:24px;">{{ .Title | lower }}</h1>
+  {{ end }}
+  <div class="prose e-content">
+    {{- $content := .Content -}}
+    {{- $content = replaceRE `src="sett\.ee/uploads/` `src="https://sett.ee/uploads/` $content -}}
+    {{- with .Site.Params.uploads_base -}}
+      {{- $base := strings.TrimSuffix "/" . -}}
+      {{- $content = replaceRE `src="uploads/` (printf `src="%s/uploads/` $base) $content -}}
+    {{- end -}}
+    {{ $content | safeHTML }}
+  </div>
+
+  {{ if .Site.Params.include_conversation }}
+  <section class="mb-conversation-wrap" aria-label="Conversation">
+    <div class="section-head" style="margin-top:44px;margin-bottom:18px;">
+      <span class="section-kicker micro"><strong>//</strong> CONVERSATION</span>
+    </div>
+    <script type="text/javascript" src="https://micro.blog/conversation.js?url={{ .Permalink }}"></script>
+  </section>
+  {{ end }}
+</article>
+{{ end }}

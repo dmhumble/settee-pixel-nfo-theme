@@ -2013,3 +2013,69 @@ select:hover, select:focus {
   border-color: var(--accent-2);
   color: var(--accent-2);
 }
+
+/* Micro.blog Conversation embed styling (dark pixel .nfo theme) */
+.mb-conversation-wrap {
+  margin-top: 36px;
+}
+.microblog_conversation {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-family: var(--font-body, "DM Sans", system-ui, sans-serif);
+}
+.microblog_post {
+  padding: 14px 16px;
+  background: var(--bg-soft, #10121a);
+  border: 1px solid var(--rule-strong, rgba(255, 255, 255, 0.12));
+  border-radius: 6px;
+}
+.microblog_user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: var(--text);
+}
+.microblog_avatar {
+  width: 24px !important;
+  height: 24px !important;
+  border-radius: 50%;
+  object-fit: cover;
+  margin: 0 !important;
+}
+.microblog_fullname {
+  font-weight: 500;
+  color: var(--text);
+}
+.microblog_username {
+  color: var(--accent-2);
+  font-size: 12px;
+}
+.microblog_text {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--text-soft, #c8d0e0);
+}
+.microblog_text p {
+  margin: 0 0 8px;
+}
+.microblog_text p:last-child {
+  margin-bottom: 0;
+}
+.microblog_text a {
+  color: var(--accent-2);
+}
+.microblog_time {
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.microblog_time a {
+  color: var(--muted);
+  text-decoration: none;
+}
+.microblog_time a:hover {
+  color: var(--accent-2);
+}
