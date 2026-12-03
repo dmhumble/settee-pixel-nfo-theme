@@ -2182,6 +2182,90 @@ select:hover, select:focus {
   color: var(--accent-2);
 }
 
+/* Micro.blog Reply Form (Sign in with Micro.blog, Mastodon, or Bluesky to reply) */
+.mb-conversation-wrap form,
+.microblog_reply_form {
+  margin-top: 16px;
+  padding: 16px 18px;
+  background: var(--bg-soft, #10121a);
+  border: 1px solid var(--rule-strong, rgba(255, 255, 255, 0.12));
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.mb-conversation-wrap p,
+.microblog_reply_signin {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--muted, #8c95a8);
+  font-family: var(--font-body, "IBM Plex Sans", system-ui, sans-serif);
+}
+.mb-conversation-wrap a {
+  color: var(--accent-2, #5ce1e6);
+  text-decoration: none;
+}
+.mb-conversation-wrap a:hover {
+  text-decoration: underline;
+}
+.mb-conversation-wrap textarea,
+.microblog_reply_textarea {
+  width: 100% !important;
+  min-height: 96px;
+  padding: 12px 14px;
+  background: #080a0f !important;
+  color: var(--text, #e8ecf5) !important;
+  border: 1px solid var(--rule-strong, rgba(255, 255, 255, 0.14)) !important;
+  border-radius: 5px;
+  font-family: var(--font-body, "IBM Plex Sans", system-ui, sans-serif);
+  font-size: 14px;
+  line-height: 1.5;
+  resize: vertical;
+  box-sizing: border-box;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.mb-conversation-wrap textarea:focus,
+.microblog_reply_textarea:focus {
+  outline: none;
+  border-color: var(--accent-2, #5ce1e6) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-2, #5ce1e6) 18%, transparent);
+}
+.mb-conversation-wrap textarea:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+.mb-conversation-wrap input[type="submit"],
+.mb-conversation-wrap button[type="submit"],
+.microblog_reply_button {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 7px 16px;
+  background: rgba(92, 225, 230, 0.08) !important;
+  color: var(--accent-2, #5ce1e6) !important;
+  border: 1px solid color-mix(in srgb, var(--accent-2, #5ce1e6) 45%, transparent) !important;
+  border-radius: 4px;
+  font-family: var(--font-body, "IBM Plex Sans", system-ui, sans-serif);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+.mb-conversation-wrap input[type="submit"]:hover:not(:disabled),
+.mb-conversation-wrap button[type="submit"]:hover:not(:disabled) {
+  background: rgba(92, 225, 230, 0.16) !important;
+  border-color: var(--accent-2, #5ce1e6) !important;
+  color: #ffffff !important;
+}
+.mb-conversation-wrap input[type="submit"]:disabled,
+.mb-conversation-wrap button[type="submit"]:disabled {
+  background: rgba(255, 255, 255, 0.04) !important;
+  color: var(--muted, #8c95a8) !important;
+  border-color: var(--rule, rgba(255, 255, 255, 0.08)) !important;
+  cursor: not-allowed;
+}
+
 /* /now real-time split makeover (WarGames-inspired, no Buy Me a Coffee button) */
 .now-page .kofi-button-container,
 .now-page a[href*="ko-fi"],
