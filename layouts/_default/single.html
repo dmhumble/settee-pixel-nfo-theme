@@ -1,5 +1,62 @@
 {{ define "main" }}
-<article style="max-width:680px;margin:0 auto;">
+{{- if eq .RelPermalink "/now/" -}}
+<section class="now-page" style="max-width:1040px;margin:0 auto;">
+  <div class="section-head">
+    <span class="section-kicker micro"><strong>NOW</strong> // REAL-TIME STATUS &amp; TELEMETRY</span>
+    <a class="text-btn micro" href="{{ "/" | relURL }}">&lt; BACK</a>
+  </div>
+  <div class="now-split-grid">
+    <div class="now-main-col prose">
+      {{- $content := .Content -}}
+      {{- $content = replaceRE `src="sett\.ee/uploads/` `src="https://sett.ee/uploads/` $content -}}
+      {{- with .Site.Params.uploads_base -}}
+        {{- $base := strings.TrimSuffix "/" . -}}
+        {{- $content = replaceRE `src="uploads/` (printf `src="%s/uploads/` $base) $content -}}
+      {{- end -}}
+      {{ $content | safeHTML }}
+    </div>
+    <aside class="now-telemetry-col">
+      <div class="now-panel">
+        <div class="now-panel-head micro">
+          <span><span class="dot-live-sm" style="margin-right:6px;"></span>LIVE // PULSE</span>
+          <span id="now-clock">--:--</span>
+        </div>
+        <div id="now-pulse-feed" class="now-pulse-feed">
+          <div class="now-pulse-row"><span class="micro" style="color:var(--accent-2);">STATUS</span><span>ONLINE // EAST COAST</span></div>
+          <div class="now-pulse-row"><span class="micro" style="color:var(--accent-2);">STREAM</span><span id="now-stream-status">STANDBY</span></div>
+          <div class="now-pulse-row"><span class="micro" style="color:var(--accent-2);">WORKER</span><span>LIVE.SETT.EE ACTIVE</span></div>
+        </div>
+      </div>
+      <div class="now-panel">
+        <div class="now-panel-head micro">
+          <span>UPDATED</span>
+          <span>{{ .Date.Format "02 JAN 2006" }}</span>
+        </div>
+        <p style="margin:0;font-size:13px;line-height:1.55;color:var(--muted);">Real-time telemetry slots (Whoop, IRL stream, live builds) feed directly from <code style="color:var(--accent-2);">live.sett.ee/api/live</code>.</p>
+      </div>
+    </aside>
+  </div>
+</section>
+<script>
+(function(){
+  const ck = document.getElementById("now-clock");
+  const tick = () => { if (ck) ck.textContent = new Date().toTimeString().slice(0,5); };
+  tick(); setInterval(tick, 15000);
+  if (window.SETTEE_LIVE_WORKER) {
+    fetch(window.SETTEE_LIVE_WORKER + "/api/live").then(r => r.ok ? r.json() : null).then(d => {
+      if (!d) return;
+      const st = document.getElementById("now-stream-status");
+      if (st && d.incar) st.textContent = d.incar.live ? ("LIVE // " + (d.incar.route || "ON ROAD")) : "STANDBY";
+      const feed = document.getElementById("now-pulse-feed");
+      if (feed && Array.isArray(d.pulse) && d.pulse.length) {
+        feed.innerHTML = d.pulse.map(line => `<div class="now-pulse-row"><span class="micro" style="color:var(--accent-2);">PULSE</span><span>${line}</span></div>`).join("");
+      }
+    }).catch(() => {});
+  }
+})();
+</script>
+{{- else -}}
+<article style="max-width:700px;margin:0 auto;">
   <div class="section-head">
     <span class="section-kicker micro">{{ .Date.Format "02 JAN 2006 // 15:04" }}</span>
     <a class="text-btn micro" href="{{ "/" | relURL }}">&lt; BACK</a>
@@ -17,4 +74,5 @@
     {{ $content | safeHTML }}
   </div>
 </article>
+{{- end -}}
 {{ end }}

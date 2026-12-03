@@ -243,8 +243,7 @@
           blinks: [
             { x: 0.256, y: 0.432, color: "255, 210, 120", speed: 1.8, phase: 0.4, size: 2, flicker: true, imgSpace: true },
             { x: 0.340, y: 0.420, color: "255, 210, 120", speed: 2.1, phase: 1.7, size: 2, flicker: true, imgSpace: true },
-            { x: 0.150, y: 0.398, color: "255, 85, 105", speed: 2.8, phase: 0.9, size: 2, flicker: true, imgSpace: true },
-            { x: 0.695, y: 0.585, color: "255, 42, 62", speed: 2.0, phase: 0.0, size: 2, soft: true, imgSpace: true }
+            { x: 0.150, y: 0.398, color: "255, 85, 105", speed: 2.8, phase: 0.9, size: 2, flicker: true, imgSpace: true }
           ]
         }
       },
@@ -355,6 +354,7 @@
       cutScenes: new Set(JSON.parse(localStorage.getItem("settee_cut_scenes") || "[]")),
       blipPinned: false,
       titleFont: "plex",
+      logoStyle: "auto",
       cycleSeconds: 14,
       transitionStyle: "mix",
       transitionMixIdx: 0,
@@ -405,6 +405,7 @@
         try {
           const saved = JSON.parse(localStorage.getItem("settee_settings") || "{}");
           if (saved.titleFont) this.titleFont = saved.titleFont;
+          if (saved.logoStyle !== undefined) this.logoStyle = String(saved.logoStyle);
           if (typeof saved.cycleSeconds === "number") this.cycleSeconds = saved.cycleSeconds;
           if (typeof saved.scenePaused === "boolean") this.scenePaused = saved.scenePaused;
           if (saved.transitionStyle && saved.transitionStyle !== "blinds") {
@@ -421,6 +422,7 @@
         try {
           localStorage.setItem("settee_settings", JSON.stringify({
             titleFont: this.titleFont,
+            logoStyle: this.logoStyle,
             cycleSeconds: this.cycleSeconds,
             scenePaused: !!this.scenePaused,
             transitionStyle: this.transitionStyle
@@ -434,6 +436,10 @@
         const fLabel = document.getElementById("settings-font-current");
         if (fLabel) fLabel.textContent = fontLabels[this.titleFont] || this.titleFont.toUpperCase();
         document.querySelectorAll("[data-font-btn]").forEach(b => b.classList.toggle("active", b.dataset.fontBtn === this.titleFont));
+        document.querySelectorAll("[data-logo-btn]").forEach(b => b.classList.toggle("active", b.dataset.logoBtn === String(this.logoStyle)));
+        const lStat = document.getElementById("settings-logo-status");
+        if (lStat) lStat.textContent = this.logoStyle === "auto" ? "AUTO" : `0${Number(this.logoStyle) + 1}`;
+        this.applyLogoStyle();
         document.querySelectorAll("[data-cycle-btn]").forEach(b => b.classList.toggle("active", Number(b.dataset.cycleBtn) === this.cycleSeconds));
         document.querySelectorAll("[data-tr-btn]").forEach(b => b.classList.toggle("active", b.dataset.trBtn === this.transitionStyle));
         const cStat = document.getElementById("settings-cycle-status");
@@ -787,13 +793,21 @@
         if (!instant) this.scheduleAutoCycle();
       },
 
+      applyLogoStyle() {
+        const el = document.getElementById("site-wire-logo");
+        if (!el) return;
+        const idx = this.logoStyle === "auto" ? (this.sceneIdx % 6) : Number(this.logoStyle || 0);
+        el.setAttribute("data-logo-style", String(idx));
+      },
+
       updateChannelVisibility() {
-        // Scenes 05-10 show the main Home (0) channel while cycling fresh movie worlds!
-        const activeChannel = this.sceneIdx < 4 ? this.sceneIdx : 0;
+        // Keep all 16 scenes on the unified Homepage layout (LA Overpass 2-col & WarGames split saved for post/now layouts)
+        const activeChannel = 0;
         document.querySelectorAll("[data-channel]").forEach((sec) => {
           const ch = Number(sec.dataset.channel);
           sec.classList.toggle("hidden", !(this.mode === "all" || ch === activeChannel));
         });
+        this.applyLogoStyle();
       },
 
       renderRantings() {
@@ -1272,9 +1286,20 @@
             this.saveSettings();
             this.applySettingsUI();
             this.scheduleAutoCycle();
+            pauseBtn.blur();
             tactileAudio.tick(this.scenePaused ? 420 : 620, 0.024, 0.03);
           };
         }
+
+        // Wireframe logo style switcher (inside top-middle settings drawer)
+        document.querySelectorAll("[data-logo-btn]").forEach((btn) => {
+          btn.onclick = () => {
+            this.logoStyle = btn.dataset.logoBtn;
+            this.saveSettings();
+            this.applySettingsUI();
+            tactileAudio.tick(640, 0.024, 0.03);
+          };
+        });
 
         // Auto-cycle pace selector (inside top-middle settings drawer)
         document.querySelectorAll("[data-cycle-btn]").forEach((btn) => {
@@ -1345,18 +1370,18 @@
           tactileAudio.tick(open ? 420 : 580, 0.022, 0.03);
         };
 
-        // Tone toggle (rail + drawer synced)
+        // Tone toggle (always dark mode; guarded if removed)
         const toneBtn = document.getElementById("tone-toggle-btn");
         const dToneBtn = document.getElementById("drawer-tone-btn");
         const toggleTone = () => {
           this.tone = this.tone === "dark" ? "paper" : "dark";
           document.documentElement.setAttribute("data-tone", this.tone);
           const label = this.tone === "dark" ? "DARK" : "PAPER";
-          toneBtn.textContent = label;
+          if (toneBtn) toneBtn.textContent = label;
           if (dToneBtn) dToneBtn.textContent = label;
           tactileAudio.tick(480, 0.025, 0.03);
         };
-        toneBtn.onclick = toggleTone;
+        if (toneBtn) toneBtn.onclick = toggleTone;
         if (dToneBtn) dToneBtn.onclick = toggleTone;
 
         // Restore all cut scenes button (inside top-middle settings drawer)
