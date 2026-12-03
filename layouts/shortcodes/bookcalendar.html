@@ -1,0 +1,14 @@
+{{- $view := .Get "view" | default "calendar" -}}
+{{- with .Site.Data.bookcalendar -}}
+  <link rel="stylesheet" href="https://micro.blog/css/calendar.css?v=20260710.5">
+
+  <script id="reading-calendar-data" type="application/json">
+    {{- . | jsonify | safeJS -}}
+  </script>
+
+  <div class="book-calendar" data-reading-calendar data-calendar-view="{{ $view }}">
+    <section class="calendar-months" data-calendar-months></section>
+  </div>
+
+  <script src="https://micro.blog/js/calendar.js?v=20260711.1" defer></script>
+{{- end -}}

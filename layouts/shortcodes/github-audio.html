@@ -1,0 +1,143 @@
+<!-- layouts/shortcodes/github-audio.html -->
+{{/* Configuration - you can customize these */}}
+{{ $baseUrl := .Site.Params.github_audio_base_url | default "https://dmhumble.github.io/settee.github.io" }}
+{{ $audioFolder := .Site.Params.github_audio_folder | default "audio" }}
+
+{{/* Build the audio URL */}}
+{{ $audioUrl := printf "%s/%s/%s" $baseUrl $audioFolder (.Get "file") }}
+
+<div class="github-audio-player" data-file="{{ .Get "file" }}">
+  <!-- Audio Player Container -->
+  <div class="audio-wrapper">
+    <!-- Title Section -->
+    {{ if .Get "title" }}
+      <div class="audio-header">
+        <h4 class="audio-title">{{ .Get "title" }}</h4>
+        {{ if .Get "artist" }}
+          <p class="audio-artist">by {{ .Get "artist" }}</p>
+        {{ end }}
+      </div>
+    {{ end }}
+
+    <!-- Main HTML5 Audio Player -->
+    <div class="audio-player-container">
+      <audio 
+        class="github-audio" 
+        controls 
+        preload="{{ .Get "preload" | default "metadata" }}"
+        {{ if .Get "autoplay" }}autoplay{{ end }}
+        {{ if .Get "loop" }}loop{{ end }}>
+        
+        <!-- Direct GitHub Pages URL -->
+        <source src="{{ $audioUrl }}" type="audio/mpeg">
+        
+        <!-- Fallback for browsers that don't support MP3 -->
+        <div class="audio-fallback">
+          <p>Your browser doesn't support HTML5 audio.</p>
+          <a href="{{ $audioUrl }}" 
+             class="download-link" 
+             download>
+            📥 Download Audio File
+          </a>
+        </div>
+      </audio>
+    </div>
+
+    <!-- Optional Description -->
+    {{ if .Get "description" }}
+      <div class="audio-description">
+        <p>{{ .Get "description" }}</p>
+      </div>
+    {{ end }}
+
+    <!-- Loading Indicator -->
+    <div class="audio-loading" style="display: none;">
+      <div class="loading-spinner"></div>
+      <p>Loading audio...</p>
+    </div>
+
+    <!-- Error Message Container -->
+    <div class="audio-error" style="display: none;">
+      <p>⚠️ Unable to load audio file: <code>{{ .Get "file" }}</code></p>
+      <p><small>Make sure the file exists in your GitHub repository's audio folder.</small></p>
+      <a href="{{ $audioUrl }}" target="_blank" class="debug-link">Test direct link</a>
+    </div>
+  </div>
+
+  <!-- Player Controls Footer -->
+  <div class="audio-footer">
+    <div class="audio-meta">
+      {{ if .Get "duration" }}
+        <span class="duration">Duration: {{ .Get "duration" }}</span>
+      {{ end }}
+      {{ if .Get "size" }}
+        <span class="file-size">Size: {{ .Get "size" }}</span>
+      {{ end }}
+      {{ if .Get "date" }}
+        <span class="upload-date">{{ .Get "date" }}</span>
+      {{ end }}
+    </div>
+    
+    <!-- Additional Options -->
+    <div class="audio-actions">
+      <!-- Direct download link -->
+      <a href="{{ $audioUrl }}" 
+         class="action-link download-action" 
+         download="{{ .Get "file" }}"
+         title="Download {{ .Get "file" }}">
+        📥 Download
+      </a>
+      
+      <!-- Share direct link -->
+      <button class="action-link share-action" 
+              onclick="copyToClipboard('{{ $audioUrl }}')"
+              title="Copy direct link">
+        🔗 Copy Link
+      </button>
+      
+      <!-- View on GitHub -->
+      {{ $githubUrl := printf "https://github.com/dmhumble/settee.github.io/blob/main/%s/%s" $audioFolder (.Get "file") }}
+      <a href="{{ $githubUrl }}" 
+         target="_blank" 
+         class="action-link github-action"
+         title="View on GitHub">
+        📂 GitHub
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- Copy to clipboard functionality -->
+<script>
+function copyToClipboard(text) {
+    if (navigator.clipboard) {
+        navigator.clipboard.writeText(text).then(() => {
+            // Show success message
+            const button = event.target;
+            const originalText = button.innerHTML;
+            button.innerHTML = '✅ Copied!';
+            setTimeout(() => {
+                button.innerHTML = originalText;
+            }, 2000);
+        });
+    } else {
+        // Fallback for older browsers
+        const textArea = document.createElement('textarea');
+        textArea.value = text;
+        document.body.appendChild(textArea);
+        textArea.select();
+        try {
+            document.execCommand('copy');
+            const button = event.target;
+            const originalText = button.innerHTML;
+            button.innerHTML = '✅ Copied!';
+            setTimeout(() => {
+                button.innerHTML = originalText;
+            }, 2000);
+        } catch (err) {
+            console.error('Failed to copy text');
+        }
+        document.body.removeChild(textArea);
+    }
+}
+</script>

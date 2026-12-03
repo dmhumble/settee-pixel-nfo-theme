@@ -1,0 +1,58 @@
+{{ $dest := .Destination | safeURL }}
+{{ $alt := .Text | default "Image" }}
+{{ $uploadsBase := .Page.Site.Params.uploads_base | default "" }}
+{{ $abs := $dest }}
+{{ if not (hasPrefix $dest "http") }}
+  {{ if $uploadsBase }}
+    {{ $abs = printf "%s/%s" (strings.TrimSuffix "/" $uploadsBase) (strings.TrimPrefix "/" $dest) }}
+  {{ else }}
+    {{ $abs = $dest | absURL }}
+  {{ end }}
+{{ end }}
+
+{{/* Try to get image from page resources */}}
+{{ $image := .Page.Resources.GetMatch (printf "*%s*" $dest) }}
+{{ $width := 600 }}
+{{ $height := 400 }}
+
+{{ if $image }}
+  {{ $width = $image.Width }}
+  {{ $height = $image.Height }}
+{{ end }}
+
+{{ $isMB := or (hasPrefix $abs "https://micro.blog/photos/") (hasPrefix $abs "http://micro.blog/photos/") }}
+{{ $src300 := "" }}
+{{ $src600 := "" }}
+{{ $src900 := "" }}
+{{ $src1200 := "" }}
+{{ if $isMB }}
+  {{ $src300 = (replaceRE `/photos/[^/]+/` "/photos/300x/" $abs) }}
+  {{ $src600 = (replaceRE `/photos/[^/]+/` "/photos/600x/" $abs) }}
+  {{ $src900 = (replaceRE `/photos/[^/]+/` "/photos/900x/" $abs) }}
+  {{ $src1200 = (replaceRE `/photos/[^/]+/` "/photos/1200x/" $abs) }}
+{{ else }}
+  {{ $encoded := $abs | urlquery }}
+  {{ $src300 = printf "https://micro.blog/photos/300x/%s" $encoded }}
+  {{ $src600 = printf "https://micro.blog/photos/600x/%s" $encoded }}
+  {{ $src900 = printf "https://micro.blog/photos/900x/%s" $encoded }}
+  {{ $src1200 = printf "https://micro.blog/photos/1200x/%s" $encoded }}
+{{ end }}
+{{/* LCP prioritization for first image */}}
+{{ $isFirst := not (.Page.Scratch.Get "lcp_done") }}
+{{ if $isFirst }}{{ .Page.Scratch.Set "lcp_done" true }}{{ end }}
+<img 
+  src="{{ $src600 }}"
+  srcset="{{ $src300 }} 300w, {{ $src600 }} 600w, {{ $src900 }} 900w, {{ $src1200 }} 1200w"
+  sizes="(max-width: 480px) 100vw, (max-width: 768px) 90vw, (max-width: 1024px) 80vw, 1200px"
+  alt="{{ $alt }}"
+  {{ if $isFirst }}
+  loading="eager"
+  fetchpriority="high"
+  {{ else }}
+  loading="lazy"
+  {{ end }}
+  decoding="async"
+  width="{{ $width }}"
+  height="{{ $height }}"
+  style="width: 100%; height: auto;"
+>

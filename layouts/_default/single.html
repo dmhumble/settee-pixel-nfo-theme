@@ -1,0 +1,20 @@
+{{ define "main" }}
+<article style="max-width:680px;margin:0 auto;">
+  <div class="section-head">
+    <span class="section-kicker micro">{{ .Date.Format "02 JAN 2006 // 15:04" }}</span>
+    <a class="text-btn micro" href="{{ "/" | relURL }}">&lt; BACK</a>
+  </div>
+  {{ if .Title }}
+  <h1 class="lead-title" style="margin-bottom:24px;">{{ .Title | lower }}</h1>
+  {{ end }}
+  <div class="prose">
+    {{- $content := .Content -}}
+    {{- $content = replaceRE `src="sett\.ee/uploads/` `src="https://sett.ee/uploads/` $content -}}
+    {{- with .Site.Params.uploads_base -}}
+      {{- $base := strings.TrimSuffix "/" . -}}
+      {{- $content = replaceRE `src="uploads/` (printf `src="%s/uploads/` $base) $content -}}
+    {{- end -}}
+    {{ $content | safeHTML }}
+  </div>
+</article>
+{{ end }}

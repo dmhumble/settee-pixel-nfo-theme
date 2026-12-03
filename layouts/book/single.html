@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="{{ .Site.LanguageCode | default "en" }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ .Title }}{{ with .Site.Title }} &middot; {{ . }}{{ end }}</title>
+  {{- with .Params.description }}
+    <meta name="description" content="{{ . | plainify | htmlUnescape | truncate 160 }}">
+  {{- end }}
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      background: #fff;
+      color: #242424;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.5;
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      background: #fff;
+    }
+
+    .book-hero {
+      position: relative;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+      padding: 30px 24px;
+      background-color: #fff;
+      isolation: isolate;
+    }
+
+    .book-background {
+      position: absolute;
+      inset: 0;
+      z-index: -2;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.2;
+    }
+
+    .book-summary {
+      display: flex;
+      width: fit-content;
+      max-width: 100%;
+      margin: 0 auto;
+      align-items: center;
+      gap: clamp(32px, 6vw, 88px);
+    }
+
+    .book-cover {
+      display: block;
+      flex: 0 1 300px;
+      width: 300px;
+      max-width: 100%;
+      height: auto;
+      margin: 0;
+      border-radius: 8px;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.28);
+    }
+
+    .book-heading {
+      width: fit-content;
+      max-width: 100%;
+      flex: 0 1 auto;
+      padding: 18px 22px;
+      border: 1px solid rgba(255, 255, 255, 0.52);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.68);
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.12);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    .book-title {
+      margin: 0;
+      font-size: clamp(1.25rem, 2vw, 1.5rem);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.05;
+    }
+
+    .book-subtitle {
+      margin: 12px 0 0;
+      color: #4c4c4c;
+      font-size: clamp(1.05rem, 1.8vw, 1.35rem);
+      line-height: 1.25;
+    }
+
+    .book-author {
+      margin: 6px 0 0;
+      color: #333;
+      font-size: clamp(1.05rem, 2vw, 1.35rem);
+      font-weight: normal;
+      letter-spacing: 0.04em;
+    }
+
+    .book-content {
+      width: min(100% - 96px, 980px);
+      margin: 0 auto;
+      padding: 28px 0 clamp(52px, 8vw, 96px);
+    }
+
+    .book-description {
+      font-size: clamp(1rem, 1.35vw, 1.125rem);
+      line-height: 1.7;
+    }
+
+    .book-description > :first-child {
+      margin-top: 0;
+    }
+
+    .book-description > :last-child {
+      margin-bottom: 0;
+    }
+
+    .book-home {
+      margin: clamp(42px, 7vw, 72px) 0 0;
+      text-align: center;
+    }
+
+    .book-home a {
+      display: inline-block;
+      padding: 10px 20px;
+      border-radius: 999px;
+      background: #ededed;
+      color: #222;
+      font-size: 1rem;
+      text-decoration: none;
+      transition: background-color 150ms ease;
+    }
+
+    .book-home a:hover {
+      background: #dedede;
+    }
+
+    .book-home a:focus-visible {
+      outline: 3px solid #222;
+      outline-offset: 3px;
+    }
+
+    @media (max-width: 700px) {
+      .book-hero {
+        padding: 24px;
+      }
+
+      .book-summary {
+        flex-direction: column;
+        gap: 28px;
+      }
+
+      .book-cover {
+        flex: 0 0 auto;
+        width: min(78vw, 300px);
+        margin: 0 auto;
+      }
+
+      .book-heading {
+        align-self: center;
+        padding: 18px 20px;
+        text-align: center;
+      }
+
+      .book-title {
+        font-size: clamp(1.25rem, 5vw, 1.5rem);
+      }
+
+      .book-author {
+        margin-top: 6px;
+      }
+
+      .book-content {
+        width: calc(100% - 48px);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .book-home a {
+        transition: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="book-hero"{{ if not .Params.background_url }}{{ with .Params.background_color }} style="background-color: {{ . | safeCSS }};"{{ end }}{{ end }}>
+      {{- with .Params.background_url }}
+        <img class="book-background" src="{{ . }}" alt="" aria-hidden="true">
+      {{- end }}
+
+      <div class="book-summary">
+        {{- with .Params.cover_url }}
+          <img class="book-cover" src="{{ . }}" alt="Cover of {{ $.Title }}">
+        {{- end }}
+
+        <header class="book-heading">
+          <h1 class="book-title">{{ .Title }}</h1>
+          {{- with .Params.subtitle }}
+            <p class="book-subtitle">{{ . }}</p>
+          {{- end }}
+          {{- with .Params.author }}
+            <p class="book-author">by {{ . }}</p>
+          {{- end }}
+        </header>
+      </div>
+    </section>
+
+    <section class="book-content">
+      {{- with .Params.description }}
+        <div class="book-description">{{ . | safeHTML }}</div>
+      {{- end }}
+
+      {{- $siteName := replaceRE "^https?://([^/]+).*$" "$1" .Site.BaseURL -}}
+      <p class="book-home"><a href="{{ .Site.BaseURL }}">Back to {{ $siteName }}</a></p>
+    </section>
+  </main>
+</body>
+</html>

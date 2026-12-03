@@ -1,0 +1,50 @@
+<!-- layouts/shortcodes/github-audio-compact.html -->
+{{/* Configuration */}}
+{{ $baseUrl := .Site.Params.github_audio_base_url | default "https://dmhumble.github.io/settee.github.io" }}
+{{ $audioFolder := .Site.Params.github_audio_folder | default "audio" }}
+{{ $audioUrl := printf "%s/%s/%s" $baseUrl $audioFolder (.Get "file") }}
+
+<div class="github-audio-player compact" data-file="{{ .Get "file" }}">
+  <!-- Compact Header (single line with title and download button only) -->
+  <div class="compact-header">
+    {{ if .Get "title" }}
+      <div class="compact-title">
+        <strong>{{ .Get "title" }}</strong>
+        {{ if .Get "artist" }}<span class="compact-artist"> • {{ .Get "artist" }}</span>{{ end }}
+      </div>
+    {{ end }}
+    
+    <div class="compact-actions">
+      <a href="{{ $audioUrl }}" class="compact-btn download" download title="Download">📥 Download</a>
+    </div>
+  </div>
+
+  <!-- Audio Player (no extra wrapper) -->
+  <audio class="github-audio compact-audio" controls preload="{{ .Get "preload" | default "metadata" }}"
+         {{ if .Get "autoplay" }}autoplay{{ end }} {{ if .Get "loop" }}loop{{ end }}>
+    <source src="{{ $audioUrl }}" type="audio/mpeg">
+    <a href="{{ $audioUrl }}" download>📥 Download Audio</a>
+  </audio>
+
+  <!-- Optional compact description -->
+  {{ if .Get "description" }}
+    <div class="compact-description">{{ .Get "description" }}</div>
+  {{ end }}
+
+  <!-- Compact metadata footer (optional, no border line) -->
+  {{ if or (.Get "duration") (.Get "size") (.Get "date") }}
+    <div class="compact-meta">
+      {{ if .Get "duration" }}<span>{{ .Get "duration" }}</span>{{ end }}
+      {{ if .Get "size" }}<span>{{ .Get "size" }}</span>{{ end }}
+      {{ if .Get "date" }}<span>{{ .Get "date" }}</span>{{ end }}
+    </div>
+  {{ end }}
+
+  <!-- Hidden loading/error states for compact version -->
+  <div class="audio-loading compact-loading" style="display: none;">
+    <small>⏳ Loading...</small>
+  </div>
+  <div class="audio-error compact-error" style="display: none;">
+    <small>⚠️ Audio unavailable. <a href="{{ $audioUrl }}">Try direct link</a></small>
+  </div>
+</div>

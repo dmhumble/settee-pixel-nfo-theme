@@ -1,0 +1,46 @@
+{{ define "main" }}
+{{- $paginator := .Paginate (where .Data.Pages.ByDate.Reverse "Type" "post") (index .Site.Params "archive-paginate" | default 25) -}}
+<section style="max-width:760px;margin:0 auto;">
+  <div class="section-head" style="flex-wrap:wrap;gap:12px;">
+    <span class="section-kicker micro"><strong>CAT</strong> // {{ .Title | upper }} · {{ len .Data.Pages }}</span>
+    <div style="display:inline-flex;gap:14px;">
+      <a class="text-btn micro" href="{{ "/archive/" | relURL }}">&lt; ARCHIVE</a>
+      <a class="text-btn micro" href="{{ "/" | relURL }}">HOME</a>
+    </div>
+  </div>
+
+  <div class="h-feed" style="display:flex;flex-direction:column;gap:28px;">
+    {{ range $paginator.Pages }}
+      <article class="h-entry" style="padding:18px 20px;background:var(--bg-soft);border:1px solid color-mix(in srgb, var(--accent) 32%, transparent);border-radius:6px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <a href="{{ .Permalink }}" class="u-url micro" style="color:var(--accent-2);text-decoration:none;">
+            <time class="dt-published" datetime="{{ .Date.Format "2006-01-02 15:04:05 -0700" }}">{{ .Date.Format "02 JAN 2006 // 15:04" }}</time>
+          </a>
+        </div>
+        {{ if .Title }}
+          <h2 class="p-name" style="margin:0 0 12px;font-family:var(--font-title, var(--font-body));font-size:20px;font-weight:500;">
+            <a href="{{ .Permalink }}" style="color:var(--text);text-decoration:none;">{{ .Title | lower }}</a>
+          </h2>
+        {{ end }}
+        <div class="e-content prose">
+          {{- $content := .Content -}}
+          {{- $content = replaceRE `src="sett\.ee/uploads/` `src="https://sett.ee/uploads/` $content -}}
+          {{- with $.Site.Params.uploads_base -}}
+            {{- $base := strings.TrimSuffix "/" . -}}
+            {{- $content = replaceRE `src="uploads/` (printf `src="%s/uploads/` $base) $content -}}
+          {{- end -}}
+          {{ $content | safeHTML }}
+        </div>
+      </article>
+    {{ end }}
+  </div>
+
+  {{ if or $paginator.HasPrev $paginator.HasNext }}
+    <nav class="pagination" aria-label="Pagination" style="display:flex;justify-content:space-between;align-items:center;margin-top:28px;padding-top:16px;border-top:1px solid var(--rule);">
+      <div>{{ if $paginator.HasPrev }}<a href="{{ $paginator.Prev.URL }}" class="text-btn micro" rel="prev">&lt; NEWER</a>{{ end }}</div>
+      <span class="micro" style="color:var(--muted);">PAGE {{ $paginator.PageNumber }} / {{ $paginator.TotalPages }}</span>
+      <div>{{ if $paginator.HasNext }}<a href="{{ $paginator.Next.URL }}" class="text-btn micro" rel="next">OLDER &gt;</a>{{ end }}</div>
+    </nav>
+  {{ end }}
+</section>
+{{ end }}

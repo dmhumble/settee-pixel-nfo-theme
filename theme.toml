@@ -1,0 +1,8 @@
+name = "settee-pixel-nfo"
+license = "MIT"
+description = "Minimal editorial Hugo 0.91.2 theme for Micro.blog framed by living 8K-sharp Gen-X pixel-art dioramas, draggable media Blipbox, and Cloudflare Worker live feeds."
+min_version = "0.158.0"
+
+[author]
+  name = "sett.ee / humblehaus"
+  homepage = "https://sett.ee"

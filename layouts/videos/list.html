@@ -1,0 +1,99 @@
+{{ define "main" }}
+<style>
+:root {
+  --masonry-gap: 20px;
+  --masonry-radius: 12px;
+}
+.videos-masonry-grid {
+  width: 100%;
+  box-sizing: border-box;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+.videos-masonry-grid.loaded { opacity: 1; }
+.grid-sizer,
+.video-item { width: 50%; }
+.video-item {
+  margin: 0;
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+.video-item.in-view {
+  opacity: 1;
+  transform: translateY(0);
+}
+.video-item video, .video-item iframe {
+  display: block;
+  width: 100%;
+  border-radius: var(--masonry-radius);
+  background: #000;
+}
+@media(max-width:768px){ .grid-sizer,.video-item{width:100%;}}
+</style>
+
+<div class="videos-masonry-grid">
+  <div class="grid-sizer"></div>
+  
+  {{/* Try multiple ways to find video posts */}}
+  {{ $list := slice }}
+  
+  {{/* Method 1: Section-based */}}
+  {{ $sectionVideos := where .Site.RegularPages "Section" "videos" }}
+  {{ if gt (len $sectionVideos) 0 }}
+    {{ $list = $sectionVideos }}
+  {{ end }}
+  
+  {{/* Method 2: Category-based (fallback) */}}
+  {{ if eq (len $list) 0 }}
+    {{ with .Site.Taxonomies.categories.videos }}
+      {{ $list = .Pages }}
+    {{ end }}
+  {{ end }}
+  
+  {{/* Method 3: Any post with a "video" parameter (fallback) */}}
+  {{ if eq (len $list) 0 }}
+    {{ $list = where .Site.RegularPages "Params.video" "!=" nil }}
+  {{ end }}
+  
+  {{ $list = shuffle $list }}
+  
+  {{ if gt (len $list) 0 }}
+    {{ range $list }}
+      <div class="video-item">
+        <a href="{{ .Permalink }}">
+          {{ $src := .Params.video }}
+          {{ if in $src "youtube.com" }}
+            <iframe src="{{ $src }}" frameborder="0" allowfullscreen loading="lazy"></iframe>
+          {{ else }}
+            <video src="{{ $src }}" poster="{{ .Params.thumbnail }}" preload="none" playsinline muted controls loading="lazy"></video>
+          {{ end }}
+        </a>
+      </div>
+    {{ end }}
+  {{ else }}
+    <div style="padding: 2rem; text-align: center;">
+      <p>No videos found yet. Create posts with the "video" parameter to see them here!</p>
+      <p style="font-size: 0.9em; color: #666;">Example: Add <code>video: "your-video-url.m3u8"</code> to your post.</p>
+    </div>
+  {{ end }}
+</div>
+
+<script src="https://unpkg.com/masonry-layout@4/dist/masonry.pkgd.min.js"></script>
+<script src="https://unpkg.com/imagesloaded@5/imagesloaded.pkgd.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded',function(){
+  var grid=document.querySelector('.videos-masonry-grid');
+  var msnry=new Masonry(grid,{itemSelector:'.video-item',columnWidth:'.grid-sizer',gutter:20,percentPosition:true});
+  const observer=new IntersectionObserver(entries=>{
+    entries.forEach(e=>{
+      if(e.isIntersecting){e.target.classList.add('in-view');observer.unobserve(e.target);}
+    });
+  },{threshold:0.1});
+  imagesLoaded(grid,function(){
+    msnry.layout();grid.classList.add('loaded');
+    document.querySelectorAll('.video-item').forEach(item=>observer.observe(item));
+  });
+});
+</script>
+{{ end }}

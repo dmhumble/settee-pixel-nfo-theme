@@ -1,0 +1,32 @@
+{{- $name := .Site.Params.author.name | default .Site.Title -}}
+{{- $name = replace $name "\\" "\\\\" -}}
+{{- $name = replace $name "," "\\," -}}
+{{- $name = replace $name ";" "\\;" -}}
+{{- $name = replace $name "\r\n" "\\n" -}}
+{{- $name = replace $name "\n" "\\n" -}}
+{{- $name = replace $name "\r" "\\n" -}}
+
+{{- $emailLine := "" -}}
+{{- with .Site.Params.socialspec_email -}}
+  {{- $email := replace . "\r\n" "" -}}
+  {{- $email = replace $email "\n" "" -}}
+  {{- $email = replace $email "\r" "" -}}
+  {{- if $email -}}
+    {{- $emailLine = printf "EMAIL:%s\r\n" $email -}}
+  {{- end -}}
+{{- end -}}
+
+{{- $content := printf "BEGIN:VCARD\r\nVERSION:3.0\r\nN:;;;;\r\nFN:%s\r\n%sEND:VCARD\r\n" $name $emailLine -}}
+
+{{- $file := resources.FromString ".well-known/contact.vcf" $content -}}
+{{- $published := $file.RelPermalink -}}
+
+{{- with .Site.GetPage "/about" -}}
+  {{- $aboutFile := resources.FromString ".well-known/about.md" .RawContent -}}
+  {{- $aboutPublished := $aboutFile.RelPermalink -}}
+{{- else -}}
+  {{- with .Site.Params.about_me -}}
+    {{- $aboutFile := resources.FromString ".well-known/about.md" . -}}
+    {{- $aboutPublished := $aboutFile.RelPermalink -}}
+  {{- end -}}
+{{- end -}}

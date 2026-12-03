@@ -1,0 +1,65 @@
+{{ define "main" }}
+{{- $categories := ($.Site.GetPage "taxonomyTerm" "categories").Pages -}}
+{{- $paginator := .Paginate (where .Data.Pages.ByDate.Reverse "Type" "post") (index .Site.Params "archive-paginate" | default 25) -}}
+<section class="archive-shell" style="max-width:1120px;margin:0 auto;">
+  <div class="section-head" style="flex-wrap:wrap;gap:12px;">
+    <span class="section-kicker micro"><strong>CAT</strong> // {{ .Title | upper }} · {{ len .Data.Pages }}</span>
+    <div style="display:inline-flex;align-items:center;gap:12px;flex-wrap:wrap;">
+      {{ if gt (len $categories) 0 }}
+        <select class="archive-filter-select" aria-label="Switch Category" onchange="if(this.value) window.location.href=this.value">
+          <option value="">Switch Category…</option>
+          {{ range $categories }}
+            <option value="{{ .Permalink }}" {{ if eq .Title $.Title }}selected{{ end }}>{{ .Title }}</option>
+          {{ end }}
+        </select>
+      {{ end }}
+      <a class="text-btn micro" href="{{ "/archive/" | relURL }}">&lt; ARCHIVE</a>
+      <a class="text-btn micro" href="{{ "/" | relURL }}">HOME</a>
+    </div>
+  </div>
+
+  <div class="h-feed archive-card-grid">
+    {{ range $paginator.Pages }}
+      {{- $plain := .Plain | htmlUnescape | truncate 220 -}}
+      <article class="h-entry archive-card">
+        <div>
+          <time class="dt-published micro archive-card-date" datetime="{{ .Date.Format "2006-01-02 15:04:05 -0700" }}">{{ .Date.Format "02 JAN 2006 // 15:04" }}</time>
+          {{ if .Title }}
+            <h2 class="p-name archive-card-title" style="margin-top:8px;">
+              <a href="{{ .Permalink }}">{{ .Title | lower }}</a>
+            </h2>
+          {{ end }}
+          <div class="e-content archive-card-body" style="margin:{{ if .Title }}4px{{ else }}8px{{ end }} 0 0;">
+            {{- $imgMatch := findRE `<img[^>]+src="([^"]+)"` .Content 1 -}}
+            {{- if $imgMatch -}}
+              {{- $firstImg := replaceRE `.*src="([^"]+)".*` "$1" (index $imgMatch 0) -}}
+              {{- $firstImg = replaceRE `^sett\.ee/uploads/` `https://sett.ee/uploads/` $firstImg -}}
+              {{- if and (not (hasPrefix $firstImg "http")) (not (hasPrefix $firstImg "//")) -}}
+                {{- $clean := strings.TrimPrefix "/" $firstImg -}}
+                {{- with $.Site.Params.uploads_base -}}
+                  {{- $firstImg = printf "%s/%s" (strings.TrimSuffix "/" .) $clean -}}
+                {{- else -}}
+                  {{- $firstImg = printf "/%s" $clean -}}
+                {{- end -}}
+              {{- end -}}
+              <a href="{{ .Permalink }}" style="display:block;margin-bottom:8px;"><img src="{{ $firstImg }}" alt="" loading="lazy" decoding="async" /></a>
+            {{- end -}}
+            <p style="margin:0;">{{ $plain | lower }}</p>
+          </div>
+        </div>
+        <div class="archive-card-foot">
+          <a href="{{ .Permalink }}" class="u-url archive-card-arrow micro" aria-label="Open post">OPEN ↗</a>
+        </div>
+      </article>
+    {{ end }}
+  </div>
+
+  {{ if or $paginator.HasPrev $paginator.HasNext }}
+    <nav class="pagination" aria-label="Pagination" style="display:flex;justify-content:space-between;align-items:center;margin-top:28px;padding-top:16px;border-top:1px solid var(--rule);">
+      <div>{{ if $paginator.HasPrev }}<a href="{{ $paginator.Prev.URL }}" class="text-btn micro" rel="prev">&lt; NEWER</a>{{ end }}</div>
+      <span class="micro" style="color:var(--muted);">PAGE {{ $paginator.PageNumber }} / {{ $paginator.TotalPages }}</span>
+      <div>{{ if $paginator.HasNext }}<a href="{{ $paginator.Next.URL }}" class="text-btn micro" rel="next">OLDER &gt;</a>{{ end }}</div>
+    </nav>
+  {{ end }}
+</section>
+{{ end }}

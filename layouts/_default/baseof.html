@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en" data-look="ambient" data-title-font="plex" data-tone="dark" data-scene="01">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ if .IsHome }}{{ .Site.Title }}{{ else }}{{ .Title }} — {{ .Site.Title }}{{ end }}</title>
+  <meta name="description" content="{{ with .Summary }}{{ . | plainify | truncate 155 }}{{ else }}{{ .Site.Params.about_me | default .Site.Title }}{{ end }}" />
+  <link rel="canonical" href="{{ .Permalink }}" />
+  <link rel="alternate" type="application/rss+xml" title="{{ .Site.Title }}" href="{{ "feed.xml" | absURL }}" />
+  <link rel="alternate" type="application/json" title="{{ .Site.Title }}" href="{{ "feed.json" | absURL }}" />
+  <link rel="preload" href="/fonts/silkscreen-400.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=Geist:wght@400;500&family=IBM+Plex+Sans:wght@400;500&family=Instrument+Serif&family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Silkscreen:wght@400&display=swap" rel="stylesheet" />
+  {{- $css := resources.Get "css/styles.css" | css.Build (dict "minify" true "externals" (slice "/fonts/*")) | fingerprint -}}
+  <link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}" />
+  {{- if .HasShortcode "github-audio" }}<link rel="stylesheet" href="{{ "css/github-audio.css" | relURL }}" />{{ end }}
+  {{- if in .Content "class=\"highlight\"" }}<link rel="stylesheet" href="{{ "css/syntax.css" | relURL }}" />{{ end }}
+  {{ partial "microblog_head.html" . }}
+</head>
+<body>
+
+  <!-- TOP-MIDDLE PULL-DOWN SETTINGS DRAWER (humbleha.us style) -->
+  <div class="top-drawer-root" id="top-drawer-root" aria-hidden="true">
+    <div class="top-drawer-backdrop" id="top-drawer-backdrop"></div>
+    <section class="top-drawer-panel" id="top-drawer-panel" role="dialog" aria-label="Site settings">
+      <div class="top-drawer-body">
+        <div class="top-drawer-head">
+          <div class="top-drawer-title micro">
+            <span class="dot-live-sm"></span>
+            <span>SETT.EE // SETTINGS &amp; DECK</span>
+          </div>
+          <button type="button" class="top-drawer-close micro" id="top-drawer-close">CLOSE [ESC]</button>
+        </div>
+
+        <div class="settings-grid">
+          <!-- CARD 1: TYPOGRAPHY -->
+          <div class="settings-card">
+            <div class="settings-card-head micro">
+              <span>01 // TYPOGRAPHY</span>
+              <span id="settings-font-current" style="color:var(--accent-2);">PLEX</span>
+            </div>
+            <div class="settings-field">
+              <div class="settings-label micro"><span>TITLE FONT</span></div>
+              <div class="settings-pills" role="tablist" aria-label="Title font">
+                <button type="button" class="setting-pill micro active" data-font-btn="plex">PLEX</button>
+                <button type="button" class="setting-pill micro" data-font-btn="dmsans">DM SANS</button>
+                <button type="button" class="setting-pill micro" data-font-btn="geist">GEIST</button>
+                <button type="button" class="setting-pill micro" data-font-btn="newsreader">NEWSREADER</button>
+                <button type="button" class="setting-pill micro" data-font-btn="instrument">INSTRUMENT</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- CARD 2: SCENE CYCLE & TRANSITIONS -->
+          <div class="settings-card">
+            <div class="settings-card-head micro">
+              <span>02 // SCENE CYCLE</span>
+              <span id="settings-cycle-status" style="color:var(--accent-2);">AUTO 14S</span>
+            </div>
+            <div class="settings-field">
+              <div class="settings-label micro"><span>AUTO-CYCLE PACE</span></div>
+              <div class="settings-pills" role="group" aria-label="Auto cycle pace">
+                <button type="button" class="setting-pill micro" data-cycle-btn="0">OFF</button>
+                <button type="button" class="setting-pill micro" data-cycle-btn="8">8S</button>
+                <button type="button" class="setting-pill micro active" data-cycle-btn="14">14S</button>
+                <button type="button" class="setting-pill micro" data-cycle-btn="22">22S</button>
+                <button type="button" class="setting-pill micro" data-cycle-btn="35">35S</button>
+              </div>
+            </div>
+            <div class="settings-field">
+              <div class="settings-label micro">
+                <span>TRANSITION STYLE</span>
+                <button type="button" class="text-btn micro" id="test-transition-btn" style="color:var(--accent-2);">PREVIEW →</button>
+              </div>
+              <div class="settings-pills" role="group" aria-label="Scene transition style">
+                <button type="button" class="setting-pill micro active" data-tr-btn="mix">MIX</button>
+                <button type="button" class="setting-pill micro" data-tr-btn="crossfade">CROSSFADE</button>
+                <button type="button" class="setting-pill micro" data-tr-btn="scanline">SCANLINE</button>
+                <button type="button" class="setting-pill micro" data-tr-btn="iris">IRIS</button>
+                <button type="button" class="setting-pill micro" data-tr-btn="vhs">VHS</button>
+                <button type="button" class="setting-pill micro" data-tr-btn="pixel">PIXEL WAVE</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- CARD 3: AMBIENCE & DISPLAY -->
+          <div class="settings-card">
+            <div class="settings-card-head micro">
+              <span>03 // AMBIENCE</span>
+              <span style="color:var(--muted);">SYNCED</span>
+            </div>
+            <div class="settings-toggle-row">
+              <span>Per-scene live FX</span>
+              <button type="button" class="settings-action-btn micro" id="drawer-fx-btn">FX:ON</button>
+            </div>
+            <div class="settings-toggle-row">
+              <span>Tactile micro-SFX</span>
+              <button type="button" class="settings-action-btn micro" id="drawer-sfx-btn">SFX:ON</button>
+            </div>
+            <div class="settings-toggle-row">
+              <span>Page tone</span>
+              <button type="button" class="settings-action-btn micro" id="drawer-tone-btn">DARK</button>
+            </div>
+            <div class="settings-toggle-row">
+              <span>Rotation (<span id="drawer-kept-count">10/10</span>)</span>
+              <button type="button" class="settings-action-btn micro" id="drawer-restore-btn">RESTORE ALL</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pause/Resume scene rotation button directly left of burger menu -->
+      <button type="button" class="top-drawer-handle scene-pause-btn" id="scene-pause-btn" aria-pressed="false" title="Pause scene rotation">
+        <span class="pause-glyph" aria-hidden="true"><span></span><span></span></span>
+      </button>
+
+      <!-- Centered pull-tab handle hanging off bottom edge -->
+      <button type="button" class="top-drawer-handle" id="top-drawer-handle" aria-expanded="false" aria-controls="top-drawer-panel" title="Open settings">
+        <span class="top-drawer-burger" aria-hidden="true">
+          <span></span>
+          <span></span>
+          <span></span>
+        </span>
+      </button>
+    </section>
+  </div>
+
+  <!-- SLICK MEDIA LIGHTBOX MODAL (Image / Video / YouTube / Spotify) -->
+  <div class="media-modal" id="media-modal" aria-hidden="true">
+    <div class="media-modal-backdrop" id="media-modal-backdrop"></div>
+    <div class="media-modal-dialog" role="dialog" aria-modal="true" aria-label="Media preview">
+      <div class="media-modal-head">
+        <div class="media-modal-meta micro">
+          <span class="dot-live-sm"></span>
+          <span id="media-modal-type">MEDIA</span>
+          <span style="color:var(--muted);" id="media-modal-date"></span>
+        </div>
+        <button type="button" class="media-modal-close micro" id="media-modal-close">CLOSE [ESC]</button>
+      </div>
+      <div class="media-modal-stage" id="media-modal-stage"></div>
+      <div class="media-modal-foot">
+        <p class="media-modal-caption" id="media-modal-caption"></p>
+        <div class="media-modal-links micro">
+          <div class="crosspost-links" id="media-modal-crossposts"></div>
+          <a id="media-modal-source" href="#" target="_blank" rel="noopener">OPEN SOURCE ↗</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 0. MOBILE / TABLET HELLOBAR PUSH-DOWN RECENT BLIPS (<= 768px) -->
+  <div class="mobile-hellobar" id="mobile-hellobar">
+    <div class="mobile-hellobar-bar" id="mobile-hellobar-toggle">
+      <div class="mobile-hellobar-left">
+        <span class="dot-live-sm"></span>
+        <span class="micro" style="color:var(--accent-2);flex-shrink:0;" id="mobile-hb-ago">BLIP</span>
+        <span class="mobile-hellobar-preview" id="mobile-hb-preview">loading latest blip...</span>
+      </div>
+      <span class="micro" id="mobile-hb-caret" style="color:var(--accent);flex-shrink:0;">OPEN v</span>
+    </div>
+    <div class="mobile-hellobar-panel hidden" id="mobile-hellobar-panel">
+      <div class="scene-blip-head micro" style="cursor:default;padding-top:10px;">
+        <span id="mobile-blip-label">RECENT BLIPS</span>
+        <div class="scene-blip-nav">
+          <button class="text-btn micro" id="mobile-blip-prev" style="color:#d0d7e6;">&lt;</button>
+          <span id="mobile-blip-counter">1/10</span>
+          <button class="text-btn micro" id="mobile-blip-next" style="color:#d0d7e6;">&gt;</button>
+        </div>
+      </div>
+      <div class="scene-blip-body">
+        <div id="mobile-blip-media"></div>
+        <p class="scene-blip-text" id="mobile-blip-text" style="-webkit-line-clamp:6;"></p>
+      </div>
+      <div class="scene-blip-foot micro">
+        <span id="mobile-blip-date">30 NOV 2026</span>
+        <div class="crosspost-links" id="mobile-blip-crossposts"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1. EDGE-TO-EDGE FIXED HIGH-DETAIL PIXEL-ART DIORAMA HEADER + LIVING AMBIENT FX -->
+  <header class="scene-stage" id="scene-stage">
+    <img class="scene-backdrop-prev" id="header-backdrop-prev" alt="" sizes="100vw" decoding="async" />
+    <img class="scene-backdrop" id="header-backdrop" alt="" sizes="100vw" decoding="async" fetchpriority="high" />
+    <div class="scene-vignette"></div>
+    <div class="scene-live-grade" id="scene-live-grade"></div>
+    <div class="scene-color-bridge" id="scene-color-bridge"></div>
+    <canvas id="header-fx"></canvas>
+    <div class="scene-transition-beam" id="scene-transition-beam"></div>
+    <canvas id="transition-canvas"></canvas>
+    <div class="scene-cycle-bar" id="scene-cycle-bar"><div class="scene-cycle-fill" id="scene-cycle-fill"></div></div>
+  </header>
+
+  <!-- 2. CALM SCENE WALK + SCENE REVIEW STATUS -->
+  <nav class="scene-rail" aria-label="Scene navigation">
+    <div class="rail-live-slot" id="live-streams-hud">
+      <button class="hud-chip micro" id="jump-live-btn" title="Jump to Live IRL & YouTube Streams">
+        <span class="dot-live"></span>
+        <span>LIVE // IRL</span>
+      </button>
+    </div>
+    <div class="scene-rail-inner">
+      <div class="rail-left">
+        <button class="text-btn micro" id="prev-scene-btn">&lt;</button>
+        <div class="scene-indicator micro">
+          <span class="num" id="scene-num">#01/10</span>
+          <span id="scene-name">BLADE RUNNER</span>
+          <div class="scene-dots" id="scene-dots"></div>
+        </div>
+        <button class="text-btn micro" id="next-scene-btn">&gt;</button>
+      </div>
+
+      <div class="rail-right">
+        <button class="text-btn micro" id="copy-review-btn" title="Copy kept & cut scene numbers (Option-click to restore all)">KEPT 10/10</button>
+        <button class="text-btn micro accent-active" id="fx-toggle-btn" title="Toggle per-scene atmospheric FX">FX:ON</button>
+        <button class="text-btn micro accent-active" id="sfx-toggle-btn" title="Toggle hover clicks (new-blip chime stays active unless muted)">SFX:ON</button>
+        <button class="text-btn micro" id="tone-toggle-btn">DARK</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- 3. CHILL MINIMAL EDITORIAL BODY -->
+  <main class="page-wrap" id="main-content">
+    {{ block "main" . }}{{ end }}
+  </main>
+
+  <!-- 4. EPIC COMPLEMENTARY PIXEL-ART FOOTER (HUMBLEHA.US ARCHITECTURE) -->
+  <footer class="epic-footer">
+    <img class="footer-scene-bg" id="footer-backdrop" alt="" sizes="100vw" decoding="async" loading="lazy" />
+    <div class="footer-scene-scrim"></div>
+    <canvas id="footer-fx"></canvas>
+
+    <div class="footer-inner">
+      <div class="footer-top">
+        <div class="footer-brand">
+          <div class="footer-emblem" title="Scene Emblem">
+            <canvas id="footer-emblem-canvas"></canvas>
+          </div>
+          <div class="footer-brand-copy">
+            <a class="footer-wordmark" href="/">
+              sett.ee<span>/nfo</span>
+            </a>
+            <p class="footer-blurb">
+              Minimal dispatches, blips, live in-car streams, and real-time transmedia experiments from humblehaus.
+            </p>
+          </div>
+        </div>
+
+        <div class="footer-cols">
+          <div class="footer-col">
+            <h3 class="micro">BLOG</h3>
+            <nav aria-label="Blog">
+              <a href="/">Rantings</a>
+              <a href="/photos/">Visuals</a>
+              <a href="/archive/">Archive</a>
+              <a href="/feed.xml">RSS</a>
+            </nav>
+          </div>
+          <div class="footer-col">
+            <h3 class="micro">LIVE &amp; LAB</h3>
+            <nav aria-label="Live and Lab">
+              <a href="#live" onclick="app.goToScene(1);window.scrollTo({top:0,behavior:'smooth'});return false;">In-Car Stream</a>
+              <a href="#live" onclick="app.goToScene(1);window.scrollTo({top:0,behavior:'smooth'});return false;">YouTube Live</a>
+              <a href="/now/">Now</a>
+              <a href="/tools/">IUseThis</a>
+            </nav>
+          </div>
+          <div class="footer-col">
+            <h3 class="micro">HUMBLEHA.US</h3>
+            <nav aria-label="Elsewhere">
+              <a href="/about/">About</a>
+              <a href="/replies/">Replies</a>
+              <a href="https://humbleha.us" target="_blank" rel="noopener">The Lab</a>
+              <a href="https://ko-fi.com/phil" target="_blank" rel="noopener">☕ Ko-fi</a>
+            </nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-bottom micro">
+        <span>© 2026 SETT.EE // <span class="accent" id="footer-scene-tag">SCENE 01: BLADE RUNNER NOIR</span></span>
+        <span>HUGO + PIXEL .NFO // ← → TO WALK SCENES</span>
+      </div>
+    </div>
+  </footer>
+
+  {{- /* Live Hugo data injected by index.html (or empty fallback on subpages) */ -}}
+  <script>
+    window.SETTEE_SCENE_CDN = {{ .Site.Params.scene_cdn | default "https://live.sett.ee/scenes" | jsonify | safeJS }};
+    window.SETTEE_LIVE_WORKER = {{ .Site.Params.live_worker | default "https://live.sett.ee" | jsonify | safeJS }};
+  </script>
+  {{- $js := resources.Get "js/bundle.js" | js.Build (dict "minify" true "target" "es2020") | fingerprint -}}
+  <script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" defer></script>
+  {{- if .HasShortcode "github-audio" }}<script src="{{ "js/github-audio.js" | relURL }}" defer></script>{{ end }}
+  {{- if .HasShortcode "yt" }}<script src="{{ "js/video-facade.js" | relURL }}" defer></script>{{ end }}
+</body>
+</html>
