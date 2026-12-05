@@ -2403,12 +2403,44 @@ select:hover, select:focus {
 }
 .post-sticky-box {
   background: var(--bg-soft, #10121a);
-  border: 1px solid var(--rule-strong, rgba(255, 255, 255, 0.12));
+  border: 1px solid color-mix(in srgb, var(--accent) 23%, rgba(255, 255, 255, 0.12));
   border-radius: 6px;
   padding: 14px 15px;
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+.post-sticky-box.blip-flash {
+  border-color: var(--accent-2);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--accent-2) 26%, transparent);
+}
+.post-sticky-box .scene-blip-text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-soft);
+}
+.post-sticky-box .scene-blip-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+}
+.post-sticky-box .crosspost-links {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+}
+.post-sticky-box .crosspost-links a {
+  color: var(--accent-2);
+  text-decoration: none;
+}
+.post-sticky-box .crosspost-links a:hover,
+.post-sticky-box .text-btn:hover {
+  color: var(--text);
 }
 .post-rail-head {
   display: flex;

@@ -307,6 +307,10 @@
   </nav>
 
   <!-- 3. CHILL MINIMAL EDITORIAL BODY -->
+    <script>
+    window.SETTEE_SCENE_CDN = {{ .Site.Params.scene_cdn | default "https://live.sett.ee/scenes" | jsonify | safeJS }};
+    window.SETTEE_LIVE_WORKER = {{ .Site.Params.live_worker | default "https://live.sett.ee" | jsonify | safeJS }};
+  </script>
   <main class="page-wrap" id="main-content">
     {{ block "main" . }}{{ end }}
   </main>
@@ -371,11 +375,7 @@
     </div>
   </footer>
 
-  {{- /* Live Hugo data injected by index.html (or empty fallback on subpages) */ -}}
-  <script>
-    window.SETTEE_SCENE_CDN = {{ .Site.Params.scene_cdn | default "https://live.sett.ee/scenes" | jsonify | safeJS }};
-    window.SETTEE_LIVE_WORKER = {{ .Site.Params.live_worker | default "https://live.sett.ee" | jsonify | safeJS }};
-  </script>
+  
   {{- $js := resources.Get "js/bundle.js" | js.Build (dict "minify" true "target" "es2020") | fingerprint -}}
   <script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" defer></script>
   {{- if .HasShortcode "github-audio" }}<script src="{{ "js/github-audio.js" | relURL }}" defer></script>{{ end }}

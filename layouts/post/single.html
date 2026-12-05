@@ -1,21 +1,63 @@
 {{ define "main" }}
+{{- /* Hydrate window.SETTEE_DATA.blips from Hugo pages for instant render; settee-app.js upgrades live from live.sett.ee/api/blips */ -}}
+{{- $datedPosts := slice -}}
+{{- range .Site.RegularPages -}}
+  {{- if and (not (in .RelPermalink "/replies/")) (findRE "^/[0-9]{4}/" .RelPermalink) -}}
+    {{- $datedPosts = $datedPosts | append . -}}
+  {{- end -}}
+{{- end -}}
+{{- $blips := where $datedPosts "Title" "" | first 10 -}}
+<script>
+window.SETTEE_DATA = {
+  blips: [
+    {{- range $i, $p := $blips -}}
+    {{- if $i }},{{ end }}
+    {{- $imgMatch := findRE `<img[^>]+src="([^"]+)"` $p.Content 1 -}}
+    {{- $firstImg := "" -}}
+    {{- if $imgMatch -}}
+      {{- $firstImg = replaceRE `.*src="([^"]+)".*` "$1" (index $imgMatch 0) -}}
+      {{- if and (not (hasPrefix $firstImg "http")) (not (hasPrefix $firstImg "//")) -}}
+        {{- $cleanPath := strings.TrimPrefix "/" $firstImg -}}
+        {{- $base := $.Site.Params.uploads_base | default "" -}}
+        {{- if $base -}}
+          {{- $firstImg = printf "%s/%s" (strings.TrimSuffix "/" $base) $cleanPath -}}
+        {{- else -}}
+          {{- $firstImg = printf "/%s" $cleanPath -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end }}
+    {
+      date: {{ $p.Date.Format "02 Jan 2006 // 15:04" | jsonify | safeJS }},
+      timestamp: {{ $p.Date.Format "2006-01-02T15:04:05Z07:00" | jsonify | safeJS }},
+      text: {{ $p.Plain | htmlUnescape | truncate 300 | jsonify | safeJS }},
+      url: {{ $p.Permalink | jsonify | safeJS }},
+      image: {{ if $firstImg }}{{ $firstImg | jsonify | safeJS }}{{ else }}null{{ end }},
+      crossposts: {}
+    }
+    {{- end -}}
+  ],
+  rantings: []
+};
+</script>
 <div class="post-three-col">
-  <!-- LEFT STICKY COLUMN: RECENT BLIPS (desktop only, hidden on mobile) -->
+  <!-- LEFT STICKY COLUMN: RECENT BLIPS (exact same engine as home page: live SSE, lightbox, hover arrows) -->
   <aside class="post-rail-left" aria-label="Recent Blips">
-    <div class="post-sticky-box">
+    <div class="post-sticky-box" id="scene-blip-sign" aria-label="Recent Blips">
       <div class="post-rail-head micro">
-        <span><strong>00</strong> // RECENT BLIPS</span>
+        <span id="scene-blip-label"><strong>00</strong> // RECENT BLIPS</span>
         <div style="display:inline-flex;gap:8px;align-items:center;">
-          <button type="button" class="text-btn micro" id="post-blip-prev">&lt;</button>
-          <span id="post-blip-count">1/1</span>
-          <button type="button" class="text-btn micro" id="post-blip-next">&gt;</button>
+          <button type="button" class="text-btn micro" id="scene-blip-prev">&lt;</button>
+          <span id="scene-blip-counter" style="color:var(--muted);">1/10</span>
+          <button type="button" class="text-btn micro" id="scene-blip-next">&gt;</button>
         </div>
       </div>
-      <div id="post-blip-media"></div>
-      <p id="post-blip-text" class="post-blip-text">loading latest blip…</p>
-      <div class="post-rail-foot micro">
-        <span id="post-blip-date">—</span>
-        <a id="post-blip-link" href="/" style="color:var(--accent-2);text-decoration:none;">SETT.EE ↗</a>
+      <div class="scene-blip-body">
+        <div id="scene-blip-media"></div>
+        <p class="scene-blip-text" id="scene-blip-text">loading latest blip…</p>
+      </div>
+      <div class="scene-blip-foot micro">
+        <span id="scene-blip-date">—</span>
+        <span class="crosspost-links" id="scene-blip-crossposts"></span>
       </div>
     </div>
   </aside>
@@ -79,34 +121,7 @@
 
 <script>
 (function(){
-  // 1. Hydrate left sticky Recent Blips rail from live.sett.ee/api/blips
-  if (window.SETTEE_LIVE_WORKER) {
-    let blips = [], idx = 0;
-    const render = () => {
-      if (!blips.length) return;
-      idx = (idx + blips.length) % blips.length;
-      const b = blips[idx];
-      const cnt = document.getElementById("post-blip-count");
-      const txt = document.getElementById("post-blip-text");
-      const dt = document.getElementById("post-blip-date");
-      const lnk = document.getElementById("post-blip-link");
-      const med = document.getElementById("post-blip-media");
-      if (cnt) cnt.textContent = `${idx + 1}/${blips.length}`;
-      if (txt) txt.textContent = (b.text || "(visual blip)").toLowerCase();
-      if (dt) dt.textContent = (b.date || "").split("//")[0].trim().toUpperCase();
-      if (lnk && b.url) lnk.href = b.url;
-      if (med) med.innerHTML = b.image ? `<a href="${b.url || "/"}" style="display:block;margin-bottom:8px;"><img src="${b.image}" alt="" loading="lazy" style="width:100%;border-radius:4px;display:block;border:1px solid var(--rule);" /></a>` : "";
-    };
-    fetch(window.SETTEE_LIVE_WORKER + "/api/blips").then(r => r.ok ? r.json() : []).then(d => {
-      if (Array.isArray(d) && d.length) { blips = d; render(); }
-    }).catch(() => {});
-    const p = document.getElementById("post-blip-prev");
-    const n = document.getElementById("post-blip-next");
-    if (p) p.onclick = () => { idx--; render(); };
-    if (n) n.onclick = () => { idx++; render(); };
-  }
-
-  // 2. Build blog.humbleha.us-style chapter rail from h2/h3 headings with scroll-spy
+  // Build blog.humbleha.us-style chapter rail from h2/h3 headings with scroll-spy
   const prose = document.getElementById("post-prose-body");
   const toc = document.getElementById("post-toc-nav");
   if (prose && toc) {
