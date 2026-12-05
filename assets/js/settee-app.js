@@ -1020,7 +1020,7 @@
         this.blipIdx = (this.blipIdx + blips.length) % blips.length;
         const b = blips[this.blipIdx];
 
-        const text = (b.text || "(visual blip)").slice(0, 300).toLowerCase();
+        const text = (b.text || "(visual blip)").toLowerCase();
         const counterText = `${this.blipIdx + 1}/${blips.length}`;
         const cleanDate = (b.date || "2026").split("//")[0].trim().toUpperCase();
         const ago = this.formatTimeAgo(b.timestamp || b.date);

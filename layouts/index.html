@@ -30,7 +30,7 @@ window.SETTEE_DATA = {
     {
       date: {{ $p.Date.Format "02 Jan 2006 // 15:04" | jsonify | safeJS }},
       timestamp: {{ $p.Date.Format "2006-01-02T15:04:05Z07:00" | jsonify | safeJS }},
-      text: {{ $p.Plain | htmlUnescape | truncate 300 | jsonify | safeJS }},
+      text: {{ $p.Plain | htmlUnescape | strings.TrimSpace | jsonify | safeJS }},
       url: {{ $p.Permalink | jsonify | safeJS }},
       image: {{ if $firstImg }}{{ $firstImg | jsonify | safeJS }}{{ else }}null{{ end }},
       crossposts: {}
