@@ -122,6 +122,10 @@
                 <button type="button" class="setting-pill micro active" data-tr-btn="mix">MIX</button>
                 <button type="button" class="setting-pill micro" data-tr-btn="doom">DOOM</button>
                 <button type="button" class="setting-pill micro" data-tr-btn="pixel">PIXEL</button>
+                <button type="button" class="setting-pill micro" data-tr-btn="copper">COPPER</button>
+                <button type="button" class="setting-pill micro" data-tr-btn="plasma">PLASMA</button>
+                <button type="button" class="setting-pill micro" data-tr-btn="crt">CRT</button>
+                <button type="button" class="setting-pill micro" data-tr-btn="checker">CHECKER</button>
                 <button type="button" class="setting-pill micro" data-tr-btn="crossfade">FADE</button>
                 <button type="button" class="setting-pill micro" data-tr-btn="scanline">SCAN</button>
                 <button type="button" class="setting-pill micro" data-tr-btn="vhs">VHS</button>
@@ -186,8 +190,13 @@
           <span class="dot-live-sm"></span>
           <span id="media-modal-type">MEDIA</span>
           <span style="color:var(--muted);" id="media-modal-date"></span>
+          <span style="color:var(--muted);" id="media-modal-counter"></span>
         </div>
-        <button type="button" class="media-modal-close micro" id="media-modal-close">CLOSE [ESC]</button>
+        <div class="media-modal-actions">
+          <button type="button" class="media-modal-nav micro" id="media-modal-prev" title="Previous blip (Left Arrow)">&lt;</button>
+          <button type="button" class="media-modal-nav micro" id="media-modal-next" title="Next blip (Right Arrow)">&gt;</button>
+          <button type="button" class="media-modal-close micro" id="media-modal-close">CLOSE [ESC]</button>
+        </div>
       </div>
       <div class="media-modal-stage" id="media-modal-stage"></div>
       <div class="media-modal-foot">
@@ -288,13 +297,16 @@
     </div>
     <div class="scene-rail-inner">
       <div class="rail-left">
-        <button class="text-btn micro" id="prev-scene-btn">&lt;</button>
+        <button class="text-btn micro" id="prev-scene-btn" aria-label="Previous scene">&lt;</button>
         <div class="scene-indicator micro">
-          <span class="num" id="scene-num">#01/10</span>
+          <span class="num" id="scene-num">#01/26</span>
           <span id="scene-name">BLADE RUNNER</span>
-          <div class="scene-dots" id="scene-dots"></div>
         </div>
-        <button class="text-btn micro" id="next-scene-btn">&gt;</button>
+        <div class="scene-scrubber" id="scene-scrubber">
+          <input type="range" class="scene-slider" id="scene-slider" min="0" max="25" step="1" value="0" aria-label="Scrub through pixel scenes" />
+          <span class="scene-scrub-tip micro" id="scene-scrub-tip" aria-hidden="true"></span>
+        </div>
+        <button class="text-btn micro" id="next-scene-btn" aria-label="Next scene">&gt;</button>
       </div>
 
       <div class="rail-right">
@@ -327,10 +339,10 @@
           </div>
           <div class="footer-brand-copy">
             <a class="footer-wordmark" href="/">
-              sett.ee<span>/nfo</span>
+              sett.ee
             </a>
             <p class="footer-blurb">
-              Minimal dispatches, blips, live in-car streams, and real-time transmedia experiments from humblehaus.
+              ai transmedia live blog, utilizing hugo, micro.blog and cloudflare workers by <a class="footer-inline-link" href="https://humbleha.us" target="_blank" rel="noopener">humbleha.us</a>
             </p>
           </div>
         </div>

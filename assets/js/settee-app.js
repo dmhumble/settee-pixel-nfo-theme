@@ -323,6 +323,162 @@
             { x: 0.80, y: 0.64, color: "255, 195, 80", speed: 1.8, phase: 2.4, size: 1, soft: true, imgSpace: true }
           ]
         }
+      },
+      {
+        id: "17", slug: "17-shining-overlook", name: "THE SHINING // OVERLOOK",
+        blipLabel: ":: ROOM 237 // RECENT BLIPS",
+        footerTag: "SCENE 17: THE SHINING 1980",
+        accent: "#ffb35c", accent2: "#7ec8ff",
+        fx: {
+          rain: 0, mist: 0.95, mistColor: "175, 210, 245",
+          pulseColor: "255, 179, 92", blizzardSnow: true,
+          glows: [
+            { x: 0.52, y: 0.48, r: 0.28, color: "255, 179, 92", alpha: 0.15, speed: 1.1, phase: 0.0, flicker: false, imgSpace: true },
+            { x: 0.72, y: 0.52, r: 0.20, color: "255, 195, 110", alpha: 0.12, speed: 1.5, phase: 1.4, flicker: true, imgSpace: true }
+          ],
+          blinks: []
+        }
+      },
+      {
+        id: "18", slug: "18-et-forest", name: "E.T. // MOONLIT FOREST",
+        blipLabel: ":: REDWOODS // RECENT BLIPS",
+        footerTag: "SCENE 18: E.T. 1982",
+        accent: "#7ce0ff", accent2: "#ffc46b",
+        fx: {
+          rain: 0, mist: 1.0, mistColor: "145, 210, 245",
+          pulseColor: "124, 224, 255", fireflies: true,
+          glows: [
+            { x: 0.48, y: 0.28, r: 0.30, color: "124, 224, 255", alpha: 0.14, speed: 0.9, phase: 0.0, flicker: false, imgSpace: true },
+            { x: 0.62, y: 0.60, r: 0.22, color: "255, 196, 107", alpha: 0.14, speed: 1.6, phase: 1.2, flicker: false, imgSpace: true }
+          ],
+          blinks: []
+        }
+      },
+      {
+        id: "19", slug: "19-gremlins-snow", name: "GREMLINS // KINGSTON FALLS",
+        blipLabel: ":: KINGSTON // RECENT BLIPS",
+        footerTag: "SCENE 19: GREMLINS 1984",
+        accent: "#ff5c6c", accent2: "#ffcf6e",
+        fx: {
+          rain: 0, mist: 0.55, mistColor: "190, 210, 235",
+          pulseColor: "255, 92, 108", blizzardSnow: true,
+          glows: [
+            { x: 0.44, y: 0.44, r: 0.24, color: "255, 207, 110", alpha: 0.15, speed: 1.8, phase: 0.3, flicker: true, imgSpace: true },
+            { x: 0.68, y: 0.50, r: 0.22, color: "255, 92, 108", alpha: 0.13, speed: 1.4, phase: 1.9, flicker: false, imgSpace: true }
+          ],
+          blinks: [
+            { x: 0.40, y: 0.38, color: "255, 220, 125", speed: 2.2, phase: 0.0, size: 1, soft: true, imgSpace: true },
+            { x: 0.48, y: 0.38, color: "255, 92, 108", speed: 2.2, phase: 1.1, size: 1, soft: true, imgSpace: true }
+          ]
+        }
+      },
+      {
+        id: "20", slug: "20-close-encounters", name: "CLOSE ENCOUNTERS // DEVILS TOWER",
+        blipLabel: ":: FIVE TONES // RECENT BLIPS",
+        footerTag: "SCENE 20: CLOSE ENCOUNTERS 1977",
+        accent: "#c96eff", accent2: "#ffd166",
+        fx: {
+          rain: 0, mist: 0.70, mistColor: "180, 130, 230",
+          pulseColor: "201, 110, 255",
+          glows: [
+            { x: 0.54, y: 0.24, r: 0.34, color: "201, 110, 255", alpha: 0.17, speed: 1.6, phase: 0.0, flicker: true, imgSpace: true },
+            { x: 0.64, y: 0.66, r: 0.20, color: "255, 209, 102", alpha: 0.15, speed: 1.2, phase: 1.7, flicker: false, imgSpace: true }
+          ],
+          blinks: []
+        }
+      },
+      {
+        id: "21", slug: "21-bttf-clocktower", name: "BTTF // CLOCK TOWER 1955",
+        blipLabel: ":: 10:04 PM // RECENT BLIPS",
+        footerTag: "SCENE 21: BACK TO THE FUTURE 1985",
+        accent: "#4ce2ff", accent2: "#ffd269",
+        fx: {
+          rain: 1.0, rainColor: "185, 232, 255", mist: 0.65, mistColor: "120, 210, 255",
+          pulseColor: "76, 226, 255",
+          glows: [
+            { x: 0.50, y: 0.24, r: 0.28, color: "76, 226, 255", alpha: 0.17, speed: 3.4, phase: 0.2, flicker: true, imgSpace: true },
+            { x: 0.50, y: 0.44, r: 0.24, color: "255, 210, 105", alpha: 0.15, speed: 1.4, phase: 1.5, flicker: false, imgSpace: true }
+          ],
+          blinks: []
+        }
+      },
+      {
+        id: "22", slug: "22-jurassic-fence", name: "JURASSIC PARK // PADDOCK",
+        blipLabel: ":: 10,000V // RECENT BLIPS",
+        footerTag: "SCENE 22: JURASSIC PARK 1993",
+        accent: "#ff3b4e", accent2: "#ffd15c",
+        fx: {
+          rain: 1.0, rainColor: "180, 215, 235", mist: 0.80, mistColor: "110, 155, 140",
+          pulseColor: "255, 59, 78", headlightSweep: true,
+          glows: [
+            { x: 0.56, y: 0.38, r: 0.22, color: "255, 59, 78", alpha: 0.16, speed: 2.0, phase: 0.0, flicker: true, imgSpace: true },
+            { x: 0.42, y: 0.60, r: 0.24, color: "255, 209, 92", alpha: 0.14, speed: 1.3, phase: 1.3, flicker: false, imgSpace: true }
+          ],
+          blinks: [
+            { x: 0.56, y: 0.34, color: "255, 59, 78", speed: 1.8, phase: 0.0, size: 2, soft: false, imgSpace: true },
+            { x: 0.72, y: 0.36, color: "255, 59, 78", speed: 1.8, phase: 1.6, size: 2, soft: false, imgSpace: true }
+          ]
+        }
+      },
+      {
+        id: "23", slug: "23-robocop-detroit", name: "ROBOCOP // OLD DETROIT",
+        blipLabel: ":: OCP METRO // RECENT BLIPS",
+        footerTag: "SCENE 23: ROBOCOP 1987",
+        accent: "#ff8c42", accent2: "#4aa8ff",
+        fx: {
+          rain: 0.25, rainColor: "195, 215, 240", mist: 0.95, mistColor: "255, 155, 95",
+          pulseColor: "255, 140, 66", sirenSweep: true,
+          glows: [
+            { x: 0.58, y: 0.46, r: 0.28, color: "255, 140, 66", alpha: 0.16, speed: 1.4, phase: 0.0, flicker: true, imgSpace: true },
+            { x: 0.36, y: 0.56, r: 0.22, color: "74, 168, 255", alpha: 0.14, speed: 2.2, phase: 1.5, flicker: true, imgSpace: true }
+          ],
+          blinks: []
+        }
+      },
+      {
+        id: "24", slug: "24-miami-vice", name: "MIAMI VICE // OCEAN DRIVE",
+        blipLabel: ":: OCEAN DR // RECENT BLIPS",
+        footerTag: "SCENE 24: MIAMI VICE 1984",
+        accent: "#ff5ec4", accent2: "#4df3ff",
+        fx: {
+          rain: 0, mist: 0.35, mistColor: "255, 120, 210",
+          pulseColor: "255, 94, 196",
+          glows: [
+            { x: 0.46, y: 0.36, r: 0.28, color: "255, 94, 196", alpha: 0.16, speed: 1.5, phase: 0.0, flicker: true, imgSpace: true },
+            { x: 0.68, y: 0.42, r: 0.26, color: "77, 243, 255", alpha: 0.15, speed: 1.8, phase: 1.4, flicker: false, imgSpace: true }
+          ],
+          blinks: []
+        }
+      },
+      {
+        id: "25", slug: "25-bigtrouble", name: "BIG TROUBLE // CHINATOWN",
+        blipLabel: ":: PORK CHOP // RECENT BLIPS",
+        footerTag: "SCENE 25: BIG TROUBLE 1986",
+        accent: "#36ff9f", accent2: "#ff4757",
+        fx: {
+          rain: 0.65, rainColor: "175, 240, 210", mist: 0.75, mistColor: "60, 225, 155",
+          pulseColor: "54, 255, 159",
+          glows: [
+            { x: 0.54, y: 0.44, r: 0.28, color: "54, 255, 159", alpha: 0.16, speed: 1.9, phase: 0.2, flicker: true, imgSpace: true },
+            { x: 0.38, y: 0.36, r: 0.22, color: "255, 71, 87", alpha: 0.15, speed: 1.3, phase: 1.6, flicker: false, imgSpace: true }
+          ],
+          blinks: []
+        }
+      },
+      {
+        id: "26", slug: "26-goonies-coast", name: "THE GOONIES // ASTORIA COVE",
+        blipLabel: ":: ASTORIA // RECENT BLIPS",
+        footerTag: "SCENE 26: THE GOONIES 1985",
+        accent: "#88c0e8", accent2: "#ffb85c",
+        fx: {
+          rain: 0.20, rainColor: "190, 218, 240", mist: 1.1, mistColor: "160, 195, 225",
+          pulseColor: "136, 192, 232", searchlight: true,
+          glows: [
+            { x: 0.66, y: 0.40, r: 0.26, color: "255, 184, 92", alpha: 0.15, speed: 1.2, phase: 0.0, flicker: false, imgSpace: true },
+            { x: 0.44, y: 0.54, r: 0.22, color: "136, 192, 232", alpha: 0.12, speed: 1.0, phase: 1.8, flicker: false, imgSpace: true }
+          ],
+          blinks: []
+        }
       }
     ];
 
@@ -358,7 +514,13 @@
           document.getElementById("footer-emblem-canvas"),
           document.getElementById("incar-canvas")
         );
-        this.buildDots();
+        this.fxEngine.setEnabled(this.fxOn);
+        const stageEl = document.getElementById("scene-stage");
+        if (stageEl) stageEl.classList.toggle("fx-off", !this.fxOn);
+        this.initSceneSlider();
+        this.initHeroSwipe();
+        this.initSomaPlayer();
+        this.initSidebarReorder();
         try { this.initBlipDragAndPin(); } catch (_) {}
         this.initTopDrawer();
         this.initMediaModal();
@@ -397,9 +559,12 @@
           if (saved.logoStyle !== undefined) this.logoStyle = String(saved.logoStyle);
           if (typeof saved.cycleSeconds === "number") this.cycleSeconds = saved.cycleSeconds;
           if (typeof saved.scenePaused === "boolean") this.scenePaused = saved.scenePaused;
-          if (saved.transitionStyle && saved.transitionStyle !== "blinds") {
+          if (saved.transitionStyle && saved.transitionStyle !== "blinds" && saved.transitionStyle !== "katana" && saved.transitionStyle !== "techtech") {
             this.transitionStyle = saved.transitionStyle;
           }
+          if (typeof saved.fxOn === "boolean") this.fxOn = saved.fxOn;
+          if (typeof saved.sfxOn === "boolean") tactileAudio.enabled = saved.sfxOn;
+          if (saved.tone === "dark" || saved.tone === "paper") this.tone = saved.tone;
         } catch (_) {}
         if (window.matchMedia("(prefers-reduced-motion: reduce)").matches && !localStorage.getItem("settee_settings")) {
           this.cycleSeconds = 0;
@@ -407,6 +572,7 @@
         document.documentElement.setAttribute("data-title-font", this.titleFont);
         document.documentElement.setAttribute("data-body-font", this.bodyFont);
         document.documentElement.setAttribute("data-body-tone", this.bodyTone);
+        document.documentElement.setAttribute("data-tone", this.tone);
       },
 
       saveSettings() {
@@ -418,7 +584,10 @@
             logoStyle: this.logoStyle,
             cycleSeconds: this.cycleSeconds,
             scenePaused: !!this.scenePaused,
-            transitionStyle: this.transitionStyle
+            transitionStyle: this.transitionStyle,
+            fxOn: !!this.fxOn,
+            sfxOn: !!tactileAudio.enabled,
+            tone: this.tone
           }));
         } catch (_) {}
       },
@@ -428,6 +597,7 @@
         document.documentElement.setAttribute("data-title-font", this.titleFont);
         document.documentElement.setAttribute("data-body-font", this.bodyFont);
         document.documentElement.setAttribute("data-body-tone", this.bodyTone);
+        document.documentElement.setAttribute("data-tone", this.tone);
         const fLabel = document.getElementById("settings-font-current");
         if (fLabel) fLabel.textContent = fontLabels[this.titleFont] || this.titleFont.toUpperCase();
         document.querySelectorAll("[data-font-btn]").forEach(b => b.classList.toggle("active", b.dataset.fontBtn === this.titleFont));
@@ -450,6 +620,23 @@
           pBtn.setAttribute("aria-pressed", paused ? "true" : "false");
           pBtn.title = paused ? "Resume scene rotation" : "Pause scene rotation";
         }
+        const fxLabel = this.fxOn ? "FX:ON" : "FX:OFF";
+        const fxBtn = document.getElementById("fx-toggle-btn");
+        const dFxBtn = document.getElementById("drawer-fx-btn");
+        if (fxBtn) { fxBtn.textContent = fxLabel; fxBtn.classList.toggle("accent-active", this.fxOn); }
+        if (dFxBtn) dFxBtn.textContent = fxLabel;
+        const stageEl = document.getElementById("scene-stage");
+        if (stageEl) stageEl.classList.toggle("fx-off", !this.fxOn);
+        const sfxLabel = tactileAudio.enabled ? "SFX:ON" : "SFX:OFF";
+        const sfxBtn = document.getElementById("sfx-toggle-btn");
+        const dSfxBtn = document.getElementById("drawer-sfx-btn");
+        if (sfxBtn) { sfxBtn.textContent = sfxLabel; sfxBtn.classList.toggle("accent-active", tactileAudio.enabled); }
+        if (dSfxBtn) dSfxBtn.textContent = sfxLabel;
+        const toneLabel = this.tone === "dark" ? "DARK" : "PAPER";
+        const toneBtn = document.getElementById("tone-toggle-btn");
+        const dToneBtn = document.getElementById("drawer-tone-btn");
+        if (toneBtn) toneBtn.textContent = toneLabel;
+        if (dToneBtn) dToneBtn.textContent = toneLabel;
       },
 
       initTopDrawer() {
@@ -508,6 +695,9 @@
         const canvas = document.getElementById("transition-canvas");
         if (!canvas) return;
         cancelAnimationFrame(this.transitionRaf);
+        if (this.fxEngine && typeof this.fxEngine.cancelTransition === "function") {
+          this.fxEngine.cancelTransition();
+        }
         const rect = canvas.parentElement.getBoundingClientRect();
         const w = Math.max(240, Math.round(rect.width / 3));
         const h = Math.max(100, Math.round(rect.height / 3));
@@ -516,6 +706,10 @@
         const ctx = canvas.getContext("2d");
         const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent-2").trim() || "#5ce1e6";
         const accentMain = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#ff4fa3";
+
+        if (this.fxEngine && typeof this.fxEngine.runTransition === "function") {
+          if (this.fxEngine.runTransition(style, canvas, accentMain, accent)) return;
+        }
 
         if (style === "doom") {
           // Authentic DOOM random-walk vertical column melt (ported from bladecollectivedemoscene pool.js)
@@ -719,15 +913,343 @@
         };
       },
 
-      buildDots() {
-        const wrap = document.getElementById("scene-dots");
-        wrap.innerHTML = "";
-        SCENES.forEach((s, i) => {
-          const btn = document.createElement("button");
-          btn.className = "scene-dot";
-          btn.title = `${s.id} // ${s.name}`;
-          btn.onclick = () => this.goToScene(i);
-          wrap.appendChild(btn);
+      initSceneSlider() {
+        const slider = document.getElementById("scene-slider");
+        const tip = document.getElementById("scene-scrub-tip");
+        if (!slider) return;
+        slider.min = "0";
+        slider.max = String(Math.max(0, SCENES.length - 1));
+        slider.value = String(this.sceneIdx);
+
+        const updateVisual = (idx, showTip) => {
+          const max = Math.max(1, SCENES.length - 1);
+          const pct = (idx / max) * 100;
+          slider.style.setProperty("--scrub-pct", `${pct}%`);
+          if (tip) {
+            const sc = SCENES[idx] || SCENES[0];
+            tip.textContent = `#${sc.id} ${sc.name}`;
+            tip.style.left = `${pct}%`;
+            tip.classList.toggle("is-visible", !!showTip);
+          }
+        };
+
+        let scrubTimer = null;
+        slider.addEventListener("input", () => {
+          const idx = Number(slider.value);
+          updateVisual(idx, true);
+          const sc = SCENES[idx];
+          if (sc) {
+            const numEl = document.getElementById("scene-num");
+            const nameEl = document.getElementById("scene-name");
+            if (numEl) numEl.textContent = `#${sc.id}/${String(SCENES.length).padStart(2, "0")}`;
+            if (nameEl) nameEl.textContent = sc.name;
+          }
+          clearTimeout(scrubTimer);
+          scrubTimer = setTimeout(() => {
+            if (idx !== this.sceneIdx) this.goToScene(idx, true);
+          }, 55);
+        });
+
+        slider.addEventListener("change", () => {
+          clearTimeout(scrubTimer);
+          const idx = Number(slider.value);
+          updateVisual(idx, false);
+          if (idx !== this.sceneIdx) {
+            this.goToScene(idx, false);
+          } else {
+            this.scheduleAutoCycle();
+          }
+        });
+
+        slider.addEventListener("pointerup", () => {
+          if (tip) setTimeout(() => tip.classList.remove("is-visible"), 260);
+        });
+        slider.addEventListener("blur", () => {
+          if (tip) tip.classList.remove("is-visible");
+        });
+        updateVisual(this.sceneIdx, false);
+      },
+
+      syncSceneSlider() {
+        const slider = document.getElementById("scene-slider");
+        if (!slider) return;
+        slider.max = String(Math.max(0, SCENES.length - 1));
+        slider.value = String(this.sceneIdx);
+        const max = Math.max(1, SCENES.length - 1);
+        slider.style.setProperty("--scrub-pct", `${(this.sceneIdx / max) * 100}%`);
+      },
+
+      initHeroSwipe() {
+        const stage = document.getElementById("scene-stage");
+        if (!stage) return;
+        let startX = 0, startY = 0, startT = 0, tracking = false;
+        stage.addEventListener("touchstart", (e) => {
+          if (!e.touches || e.touches.length !== 1) return;
+          if (e.target.closest("button, a, input, select")) return;
+          startX = e.touches[0].clientX;
+          startY = e.touches[0].clientY;
+          startT = Date.now();
+          tracking = true;
+        }, { passive: true });
+
+        stage.addEventListener("touchend", (e) => {
+          if (!tracking || !e.changedTouches || !e.changedTouches.length) return;
+          tracking = false;
+          const dx = e.changedTouches[0].clientX - startX;
+          const dy = e.changedTouches[0].clientY - startY;
+          const dt = Date.now() - startT;
+          if (dt < 700 && Math.abs(dx) >= 44 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+            this._justSwiped = true;
+            setTimeout(() => { this._justSwiped = false; }, 350);
+            const dir = dx < 0 ? 1 : -1;
+            this.goToScene(this.nextKeptIndex(this.sceneIdx + dir, dir));
+          }
+        }, { passive: true });
+      },
+
+      initSomaPlayer() {
+        const select = document.getElementById("soma-channel-select");
+        const playBtn = document.getElementById("soma-play-btn");
+        const muteBtn = document.getElementById("soma-mute-btn");
+        const volSlider = document.getElementById("soma-vol");
+        const statusEl = document.getElementById("soma-status");
+        const trackEl = document.getElementById("soma-track");
+        const listenersEl = document.getElementById("soma-listeners");
+        const eqEl = document.getElementById("soma-eq");
+        if (!select || !playBtn || !muteBtn || !volSlider) return;
+
+        const FALLBACK_CHANNELS = [
+          { id: "groovesalad", title: "Groove Salad", description: "a nicely chilled plate of ambient/downtempo beats and grooves.", listeners: "" },
+          { id: "defcon", title: "DEF CON Radio", description: "music for hacking. the def con year-round channel.", listeners: "" },
+          { id: "dronezone", title: "Drone Zone", description: "served best chilled, safe with most medications. atmospheric textures.", listeners: "" },
+          { id: "spacestation", title: "Space Station Soma", description: "tune in, turn on, space out. spaced-out ambient and mid-tempo electronica.", listeners: "" },
+          { id: "vaporwaves", title: "Vaporwaves", description: "all vaporwave. all the time.", listeners: "" },
+          { id: "secretagent", title: "Secret Agent", description: "the soundtrack for your stylish, mysterious, dangerous life.", listeners: "" },
+          { id: "lush", title: "Lush", description: "sensuous and mellow female vocals, many with an electronic influence.", listeners: "" },
+          { id: "sonicuniverse", title: "Sonic Universe", description: "transcending the world of jazz with eclectic, avant-garde takes.", listeners: "" },
+          { id: "deepspaceone", title: "Deep Space One", description: "deep ambient electronic, experimental and space music.", listeners: "" },
+          { id: "synphaera", title: "Synphaera Radio", description: "focused on modern synthesizer, electronic and ambient soundscapes.", listeners: "" }
+        ];
+
+        let channels = FALLBACK_CHANNELS.slice();
+        let prefs = { channel: "groovesalad", volume: 0.72, muted: false };
+        try {
+          const saved = JSON.parse(localStorage.getItem("settee_soma_prefs") || "{}");
+          if (saved.channel) prefs.channel = String(saved.channel);
+          if (typeof saved.volume === "number") prefs.volume = Math.min(1, Math.max(0, saved.volume));
+          if (typeof saved.muted === "boolean") prefs.muted = saved.muted;
+        } catch (_) {}
+
+        const savePrefs = () => {
+          try { localStorage.setItem("settee_soma_prefs", JSON.stringify(prefs)); } catch (_) {}
+        };
+
+        const audio = new Audio();
+        audio.preload = "none";
+        audio.crossOrigin = "anonymous";
+        audio.volume = prefs.volume;
+        audio.muted = prefs.muted;
+        this._somaAudio = audio;
+        let isPlaying = false;
+        let triedBackup = false;
+
+        const getChannel = (id) => channels.find(c => c.id === id) || channels[0];
+        const streamUrl = (id, backup = false) => `https://${backup ? "ice1" : "ice2"}.somafm.com/${encodeURIComponent(id)}-128-mp3`;
+
+        const updateReadout = (stateLabel) => {
+          const ch = getChannel(select.value || prefs.channel);
+          if (listenersEl) {
+            listenersEl.textContent = ch && ch.listeners ? `${ch.listeners} ON` : (isPlaying ? "ON AIR" : "LIVE");
+          }
+          if (trackEl && ch) {
+            const info = ch.lastPlaying || ch.description || ch.title;
+            trackEl.textContent = String(info).toLowerCase();
+          }
+          if (statusEl && stateLabel) statusEl.textContent = stateLabel;
+          playBtn.textContent = isPlaying ? "■ STOP" : "▶ PLAY";
+          playBtn.setAttribute("aria-pressed", isPlaying ? "true" : "false");
+          playBtn.classList.toggle("is-playing", isPlaying);
+          if (eqEl) eqEl.classList.toggle("is-active", isPlaying);
+          muteBtn.textContent = audio.muted ? "MUTE" : "VOL";
+          muteBtn.setAttribute("aria-pressed", audio.muted ? "true" : "false");
+          muteBtn.classList.toggle("is-muted", audio.muted);
+        };
+
+        const populateSelect = () => {
+          const currentVal = prefs.channel;
+          select.innerHTML = channels.map(c =>
+            `<option value="${c.id.replace(/"/g, "&quot;")}">${c.title}</option>`
+          ).join("");
+          if (channels.some(c => c.id === currentVal)) {
+            select.value = currentVal;
+          } else {
+            select.value = channels[0].id;
+            prefs.channel = select.value;
+          }
+          updateReadout(isPlaying ? `STREAMING // ${select.value.toUpperCase()}` : "READY // 128K MP3");
+        };
+
+        const startStream = (backup = false) => {
+          const id = select.value || prefs.channel;
+          triedBackup = backup;
+          audio.src = streamUrl(id, backup);
+          updateReadout("TUNING // BUFFERING...");
+          audio.play().then(() => {
+            isPlaying = true;
+            updateReadout(`ON AIR // ${id.toUpperCase()}`);
+          }).catch(() => {
+            if (!triedBackup) {
+              startStream(true);
+            } else {
+              isPlaying = false;
+              updateReadout("STREAM BLOCKED // RETRY");
+            }
+          });
+        };
+
+        const stopStream = () => {
+          audio.pause();
+          audio.removeAttribute("src");
+          audio.load();
+          isPlaying = false;
+          updateReadout("STOPPED // 128K MP3");
+        };
+
+        audio.addEventListener("error", () => {
+          if (isPlaying && !triedBackup) {
+            startStream(true);
+          } else if (isPlaying) {
+            isPlaying = false;
+            updateReadout("SIGNAL LOST // RETRY");
+          }
+        });
+
+        volSlider.value = String(prefs.volume);
+        populateSelect();
+
+        playBtn.onclick = () => {
+          tactileAudio.tick(isPlaying ? 420 : 620, 0.022, 0.03);
+          if (isPlaying) stopStream();
+          else startStream(false);
+        };
+
+        muteBtn.onclick = () => {
+          audio.muted = !audio.muted;
+          prefs.muted = audio.muted;
+          savePrefs();
+          updateReadout();
+          tactileAudio.tick(audio.muted ? 360 : 580, 0.02, 0.025);
+        };
+
+        volSlider.addEventListener("input", () => {
+          const v = Number(volSlider.value);
+          audio.volume = v;
+          if (v > 0 && audio.muted) { audio.muted = false; prefs.muted = false; }
+          prefs.volume = v;
+          savePrefs();
+          updateReadout();
+        });
+
+        select.addEventListener("change", () => {
+          prefs.channel = select.value;
+          savePrefs();
+          tactileAudio.tick(540, 0.02, 0.025);
+          if (isPlaying) startStream(false);
+          else updateReadout("READY // 128K MP3");
+        });
+
+        // Fetch live SomaFM channel directory (falls back silently if offline/blocked)
+        fetch("https://somafm.com/channels.json")
+          .then(r => r.ok ? r.json() : null)
+          .then(data => {
+            if (!data || !Array.isArray(data.channels) || !data.channels.length) return;
+            channels = data.channels
+              .filter(c => c && c.id && c.title)
+              .sort((a, b) => Number(b.listeners || 0) - Number(a.listeners || 0))
+              .map(c => ({
+                id: c.id,
+                title: c.title,
+                description: c.description || "",
+                lastPlaying: c.lastPlaying || "",
+                listeners: c.listeners || ""
+              }));
+            populateSelect();
+          })
+          .catch(() => {});
+      },
+
+      initSidebarReorder() {
+        const container = document.getElementById("sidebar-sortable");
+        if (!container) return;
+
+        // Restore persisted order of reorderable blocks (Recent Blips stays strictly locked above)
+        try {
+          const saved = JSON.parse(localStorage.getItem("settee_sidebar_order") || "null");
+          if (Array.isArray(saved) && saved.length) {
+            saved.forEach((id) => {
+              const el = container.querySelector(`[data-block-id="${id}"]`);
+              if (el) container.appendChild(el);
+            });
+          }
+        } catch (_) {}
+
+        let dragEl = null;
+        let allowDrag = false;
+
+        const saveOrder = () => {
+          const order = [...container.querySelectorAll(":scope > .sidebar-block")]
+            .map(el => el.dataset.blockId)
+            .filter(Boolean);
+          try { localStorage.setItem("settee_sidebar_order", JSON.stringify(order)); } catch (_) {}
+        };
+
+        container.querySelectorAll(":scope > .sidebar-block").forEach((block) => {
+          block.addEventListener("pointerdown", (e) => {
+            allowDrag = !e.target.closest("select, input, button, a, option");
+          });
+
+          block.addEventListener("dragstart", (e) => {
+            if (!allowDrag || e.target.closest("select, input, button, a")) {
+              e.preventDefault();
+              return;
+            }
+            dragEl = block;
+            block.classList.add("is-dragging");
+            if (e.dataTransfer) {
+              e.dataTransfer.effectAllowed = "move";
+              try { e.dataTransfer.setData("text/plain", block.dataset.blockId || ""); } catch (_) {}
+            }
+          });
+
+          block.addEventListener("dragover", (e) => {
+            if (!dragEl || dragEl === block) return;
+            e.preventDefault();
+            if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+            block.classList.add("drag-over");
+          });
+
+          block.addEventListener("dragleave", () => {
+            block.classList.remove("drag-over");
+          });
+
+          block.addEventListener("drop", (e) => {
+            e.preventDefault();
+            block.classList.remove("drag-over");
+            if (!dragEl || dragEl === block) return;
+            const rect = block.getBoundingClientRect();
+            const after = (e.clientY - rect.top) > rect.height / 2;
+            if (after) block.after(dragEl);
+            else block.before(dragEl);
+            saveOrder();
+            tactileAudio.tick(600, 0.022, 0.03);
+          });
+
+          block.addEventListener("dragend", () => {
+            block.classList.remove("is-dragging");
+            container.querySelectorAll(".drag-over").forEach(el => el.classList.remove("drag-over"));
+            dragEl = null;
+            allowDrag = false;
+          });
         });
       },
 
@@ -759,12 +1281,12 @@
         ].join(", ");
         const fallback = `${window.SETTEE_SCENE_CDN}/${base}-2880w.webp`;
 
-        const trClasses = ["is-transitioning", "tr-doom", "tr-crossfade", "tr-scanline", "tr-vhs", "tr-pixel"];
+        const trClasses = ["is-transitioning", "tr-doom", "tr-crossfade", "tr-scanline", "tr-vhs", "tr-pixel", "tr-copper", "tr-plasma", "tr-crt", "tr-checker"];
         stage.classList.remove(...trClasses);
         clearTimeout(this.transitionTimer);
 
         if (!instant && hBg.src) {
-          const styles = ["doom", "pixel", "crossfade", "scanline", "vhs"];
+          const styles = ["doom", "pixel", "copper", "plasma", "crt", "checker", "crossfade", "scanline", "vhs"];
           const chosen = this.transitionStyle === "mix"
             ? styles[this.transitionMixIdx++ % styles.length]
             : (styles.includes(this.transitionStyle) ? this.transitionStyle : "doom");
@@ -791,7 +1313,7 @@
               if (hFx) hFx.classList.remove("fx-morphing");
             }, 480);
 
-            if (["pixel", "doom"].includes(chosen)) {
+            if (["pixel", "doom", "copper", "plasma", "crt", "checker"].includes(chosen)) {
               this.runCanvasTransition(chosen);
             }
 
@@ -826,10 +1348,7 @@
         if (cornerBadge) cornerBadge.innerHTML = `<strong style="color:var(--accent);">#${s.id}</strong> <span>${s.name}</span>`;
         document.getElementById("footer-scene-tag").textContent = s.footerTag;
 
-        document.querySelectorAll(".scene-dot").forEach((d, i) => {
-          d.classList.toggle("active", i === this.sceneIdx);
-          d.style.opacity = this.cutScenes.has(SCENES[i].id) ? "0.22" : "1";
-        });
+        this.syncSceneSlider();
         this.updateChannelVisibility();
         if (!instant) this.scheduleAutoCycle();
       },
@@ -1085,12 +1604,25 @@
         const modal = document.getElementById("media-modal");
         const backdrop = document.getElementById("media-modal-backdrop");
         const closeBtn = document.getElementById("media-modal-close");
+        const prevBtn = document.getElementById("media-modal-prev");
+        const nextBtn = document.getElementById("media-modal-next");
         if (!modal) return;
-        backdrop.onclick = () => this.closeMediaModal();
-        closeBtn.onclick = () => this.closeMediaModal();
+        if (backdrop) backdrop.onclick = () => this.closeMediaModal();
+        if (closeBtn) closeBtn.onclick = () => this.closeMediaModal();
+        if (prevBtn) prevBtn.onclick = () => this.stepModalBlip(-1);
+        if (nextBtn) nextBtn.onclick = () => this.stepModalBlip(1);
         window.addEventListener("keydown", (e) => {
           if (e.key === "Escape" && this.modalOpen) this.closeMediaModal();
         });
+      },
+
+      stepModalBlip(dir) {
+        const blips = (window.SETTEE_DATA && window.SETTEE_DATA.blips) || [];
+        if (!blips.length) return;
+        this.blipIdx = (this.blipIdx + dir + blips.length) % blips.length;
+        try { try { this.renderBlip(); } catch (_) {} } catch (_) {}
+        const nextB = blips[this.blipIdx];
+        if (nextB) this.openMediaModal(nextB);
       },
 
       parseYouTubeId(url) {
@@ -1108,50 +1640,60 @@
       openMediaModal(b) {
         const modal = document.getElementById("media-modal");
         const stage = document.getElementById("media-modal-stage");
-        if (!modal || !stage) return;
+        if (!modal || !stage || !b) return;
 
+        const blips = (window.SETTEE_DATA && window.SETTEE_DATA.blips) || [];
         const m = b.media || (b.image ? { type: "IMG", thumb: b.image, src: b.image, url: b.url } : null);
-        if (!m) return;
-
-        const url = m.src || m.url || b.url || "";
-        const rawType = (m.type || "").toUpperCase();
-        const ytId = this.parseYouTubeId(url);
-        const spotifyEmbed = this.parseSpotifyEmbed(url);
-        const isVideoFile = /\.(mp4|webm|mov|m4v)(\?|$)/i.test(url) || rawType === "VID" || rawType === "VIDEO";
-
         const dialog = modal.querySelector(".media-modal-dialog");
         if (dialog) dialog.classList.remove("is-wide", "is-spotify");
 
-        let kindLabel = rawType || "IMAGE";
+        let kindLabel = "BLIP";
+        let targetHref = b.url || "#";
+        let sourceLabel = "OPEN SOURCE ↗";
         stage.innerHTML = "";
 
-        if (ytId) {
-          kindLabel = "YOUTUBE";
-          if (dialog) dialog.classList.add("is-wide");
-          stage.innerHTML = `<iframe class="media-modal-embed" src="https://www.youtube-nocookie.com/embed/${ytId}?autoplay=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen title="YouTube video"></iframe>`;
-        } else if (spotifyEmbed) {
-          kindLabel = "SPOTIFY";
-          if (dialog) dialog.classList.add("is-spotify");
-          stage.innerHTML = `<iframe class="media-modal-embed is-spotify" src="${spotifyEmbed}" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" title="Spotify player"></iframe>`;
-        } else if (isVideoFile && /\.(mp4|webm|mov|m4v)(\?|$)/i.test(url)) {
-          kindLabel = "VIDEO";
-          if (dialog) dialog.classList.add("is-wide");
-          stage.innerHTML = `<video src="${url}" poster="${m.thumb || ""}" controls autoplay playsinline></video>`;
+        if (m && (m.src || m.thumb || m.url)) {
+          const url = m.src || m.url || b.url || "";
+          const rawType = (m.type || "").toUpperCase();
+          const ytId = this.parseYouTubeId(url);
+          const spotifyEmbed = this.parseSpotifyEmbed(url);
+          const isVideoFile = /\.(mp4|webm|mov|m4v)(\?|$)/i.test(url) || rawType === "VID" || rawType === "VIDEO";
+
+          if (ytId) {
+            kindLabel = "YOUTUBE";
+            if (dialog) dialog.classList.add("is-wide");
+            stage.innerHTML = `<iframe class="media-modal-embed" src="https://www.youtube-nocookie.com/embed/${ytId}?autoplay=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen title="YouTube video"></iframe>`;
+          } else if (spotifyEmbed) {
+            kindLabel = "SPOTIFY";
+            if (dialog) dialog.classList.add("is-spotify");
+            stage.innerHTML = `<iframe class="media-modal-embed is-spotify" src="${spotifyEmbed}" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" title="Spotify player"></iframe>`;
+          } else if (isVideoFile && /\.(mp4|webm|mov|m4v)(\?|$)/i.test(url)) {
+            kindLabel = "VIDEO";
+            if (dialog) dialog.classList.add("is-wide");
+            stage.innerHTML = `<video src="${url}" poster="${m.thumb || ""}" controls autoplay playsinline></video>`;
+          } else {
+            kindLabel = rawType === "YT" ? "YOUTUBE" : (rawType || "IMAGE");
+            stage.innerHTML = `<img src="${m.src || m.thumb}" alt="" />`;
+          }
+
+          targetHref = m.url || b.url || m.src || m.thumb || "#";
+          sourceLabel = ytId || rawType === "YT" ? "WATCH ON YOUTUBE ↗"
+            : spotifyEmbed ? "OPEN IN SPOTIFY ↗"
+            : "OPEN SOURCE ↗";
+          document.getElementById("media-modal-caption").textContent = (b.text || "").toLowerCase();
         } else {
-          kindLabel = rawType === "YT" ? "YOUTUBE" : (rawType || "IMAGE");
-          stage.innerHTML = `<img src="${m.src || m.thumb}" alt="" />`;
+          stage.innerHTML = `<div class="media-modal-textonly">${(b.text || "(blip)").toLowerCase()}</div>`;
+          document.getElementById("media-modal-caption").textContent = "";
         }
 
         document.getElementById("media-modal-type").textContent = kindLabel;
         document.getElementById("media-modal-date").textContent = (b.date || "").split("//")[0].trim().toUpperCase();
-        document.getElementById("media-modal-caption").textContent = (b.text || "").toLowerCase();
+        const counterEl = document.getElementById("media-modal-counter");
+        if (counterEl && blips.length) counterEl.textContent = `${this.blipIdx + 1}/${blips.length}`;
 
         const srcLink = document.getElementById("media-modal-source");
-        const targetHref = m.url || b.url || m.src || m.thumb || "#";
         srcLink.href = targetHref;
-        srcLink.textContent = ytId || rawType === "YT" ? "WATCH ON YOUTUBE ↗"
-          : spotifyEmbed ? "OPEN IN SPOTIFY ↗"
-          : "OPEN SOURCE ↗";
+        srcLink.textContent = sourceLabel;
 
         const cp = b.crossposts || {};
         const links = [];
@@ -1180,19 +1722,79 @@
         tactileAudio.tick(420, 0.02, 0.028);
       },
 
+      animateVestaboardReveal(finalText) {
+        const targets = [
+          document.getElementById("scene-blip-text"),
+          document.getElementById("mobile-blip-text")
+        ].filter(Boolean);
+        if (!targets.length) return;
+        const text = String(finalText || "(visual blip)").toLowerCase();
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          targets.forEach(el => { el.textContent = text; });
+          return;
+        }
+        if (this._vbRaf) cancelAnimationFrame(this._vbRaf);
+        const drum = "abcdefghijklmnopqrstuvwxyz0123456789/·:-";
+        const chars = text.split("");
+        const len = chars.length;
+        const start = performance.now();
+        const totalDur = Math.min(1350, Math.max(580, len * 11 + 360));
+        const flipWindow = 280;
+        targets.forEach(el => el.classList.add("vestaboard-flapping"));
+
+        const step = (now) => {
+          const elapsed = now - start;
+          const out = new Array(len);
+          let allSettled = true;
+          for (let i = 0; i < len; i++) {
+            const ch = chars[i];
+            if (ch === " " || ch === "\n") {
+              out[i] = ch;
+              continue;
+            }
+            const settleAt = (i / Math.max(1, len)) * (totalDur - flipWindow) + flipWindow;
+            const startAt = Math.max(0, settleAt - flipWindow);
+            if (elapsed >= settleAt) {
+              out[i] = ch;
+            } else if (elapsed < startAt) {
+              allSettled = false;
+              out[i] = drum[(i * 5 + Math.floor(elapsed / 65)) % drum.length];
+            } else {
+              allSettled = false;
+              const tick = Math.floor((elapsed - startAt) / 38);
+              out[i] = drum[(i * 7 + tick * 3) % drum.length];
+            }
+          }
+          const rendered = out.join("");
+          targets.forEach(el => { el.textContent = rendered; });
+          if (!allSettled && elapsed < totalDur + 40) {
+            this._vbRaf = requestAnimationFrame(step);
+          } else {
+            targets.forEach(el => {
+              el.textContent = text;
+              el.classList.remove("vestaboard-flapping");
+            });
+            this._vbRaf = null;
+          }
+        };
+        this._vbRaf = requestAnimationFrame(step);
+      },
+
       pushLiveBlip(newBlip) {
+        if (!newBlip) return;
         if (!window.SETTEE_DATA) window.SETTEE_DATA = { blips: [], rantings: [] };
         const key = newBlip.id || newBlip.url;
         if (key && window.SETTEE_DATA.blips.some((b) => (b.id && b.id === key) || (b.url && b.url === key))) return;
         window.SETTEE_DATA.blips.unshift(newBlip);
         window.SETTEE_DATA.blips = window.SETTEE_DATA.blips.slice(0, 25);
         this.blipIdx = 0;
-        try { this.renderBlip(); } catch (_) {}
-        try { this.renderVisuals(); } catch (_) {}
+        try { try { this.renderBlip(); } catch (_) {} } catch (_) {}
+        try { try { this.renderVisuals(); } catch (_) {} } catch (_) {}
+        this.animateVestaboardReveal(newBlip.text || "(visual blip)");
         const sign = document.getElementById("scene-blip-sign");
         if (sign) {
           sign.classList.add("blip-flash");
-          setTimeout(() => sign.classList.remove("blip-flash"), 950);
+          setTimeout(() => sign.classList.remove("blip-flash"), 1150);
         }
         tactileAudio.chime();
       },
@@ -1214,8 +1816,8 @@
           }).sort((a, b) => new Date(b.timestamp || 0) - new Date(a.timestamp || 0)).slice(0, 25);
           window.SETTEE_DATA.blips = merged;
           this.blipIdx = 0;
-          try { this.renderBlip(); } catch (_) {}
-          try { this.renderVisuals(); } catch (_) {}
+          try { try { this.renderBlip(); } catch (_) {} } catch (_) {}
+          try { try { this.renderVisuals(); } catch (_) {} } catch (_) {}
         } catch (_) {}
       },
 
@@ -1337,22 +1939,24 @@
         }
 
         // Copy kept/cut scene list (or Alt-click to restore all cuts)
-        (document.getElementById("copy-review-btn") || {}).onclick = (e) => {
-          if (e.altKey) {
-            this.cutScenes.clear();
-            localStorage.removeItem("settee_cut_scenes");
-            this.updateReviewCount();
-            this.goToScene(this.sceneIdx, true);
-            return;
-          }
-          const kept = SCENES.filter(s => !this.cutScenes.has(s.id)).map(s => `#${s.id} ${s.name}`);
-          const cut = SCENES.filter(s => this.cutScenes.has(s.id)).map(s => `#${s.id} ${s.name}`);
-          const summary = `KEPT:\n${kept.join("\n")}\n\nCUT:\n${cut.join("\n") || "(none)"}`;
-          navigator.clipboard?.writeText(summary).catch(() => {});
-          const btn = document.getElementById("copy-review-btn");
-          btn.textContent = "COPIED!";
-          setTimeout(() => this.updateReviewCount(), 1400);
-        };
+        const copyReviewBtn = document.getElementById("copy-review-btn");
+        if (copyReviewBtn) {
+          copyReviewBtn.onclick = (e) => {
+            if (e.altKey) {
+              this.cutScenes.clear();
+              localStorage.removeItem("settee_cut_scenes");
+              this.updateReviewCount();
+              this.goToScene(this.sceneIdx, true);
+              return;
+            }
+            const kept = SCENES.filter(s => !this.cutScenes.has(s.id)).map(s => `#${s.id} ${s.name}`);
+            const cut = SCENES.filter(s => this.cutScenes.has(s.id)).map(s => `#${s.id} ${s.name}`);
+            const summary = `KEPT:\n${kept.join("\n")}\n\nCUT:\n${cut.join("\n") || "(none)"}`;
+            navigator.clipboard?.writeText(summary).catch(() => {});
+            copyReviewBtn.textContent = "COPIED!";
+            setTimeout(() => this.updateReviewCount(), 1400);
+          };
+        }
 
         // Mobile HelloBar push-down toggle
         const hbToggle = document.getElementById("mobile-hellobar-toggle");
@@ -1380,7 +1984,7 @@
         if (pauseBtn) {
           pauseBtn.onclick = () => {
             if (this.cycleSeconds <= 0) {
-              this.cycleSeconds = 14;
+              this.cycleSeconds = 60;
               this.scenePaused = false;
             } else {
               this.scenePaused = !this.scenePaused;
@@ -1451,34 +2055,29 @@
           };
         }
 
-        // Ambient FX toggle (rail + drawer synced)
+        // Ambient FX toggle (rail + drawer synced + persisted)
         const fxBtn = document.getElementById("fx-toggle-btn");
         const dFxBtn = document.getElementById("drawer-fx-btn");
         const toggleFx = () => {
           this.fxOn = !this.fxOn;
-          const label = this.fxOn ? "FX:ON" : "FX:OFF";
-          fxBtn.textContent = label;
-          fxBtn.classList.toggle("accent-active", this.fxOn);
-          if (dFxBtn) dFxBtn.textContent = label;
-          document.getElementById("scene-stage").classList.toggle("fx-off", !this.fxOn);
+          this.saveSettings();
+          this.applySettingsUI();
           this.fxEngine.setEnabled(this.fxOn);
           tactileAudio.tick(540, 0.022, 0.03);
         };
-        fxBtn.onclick = toggleFx;
+        if (fxBtn) fxBtn.onclick = toggleFx;
         if (dFxBtn) dFxBtn.onclick = toggleFx;
 
-        // Soft Tactile SFX toggle (rail + drawer synced)
+        // Soft Tactile SFX toggle (rail + drawer synced + persisted)
         const sfxBtn = document.getElementById("sfx-toggle-btn");
         const dSfxBtn = document.getElementById("drawer-sfx-btn");
         const toggleSfx = () => {
           tactileAudio.enabled = !tactileAudio.enabled;
-          const label = tactileAudio.enabled ? "SFX:ON" : "SFX:OFF";
-          sfxBtn.textContent = label;
-          sfxBtn.classList.toggle("accent-active", tactileAudio.enabled);
-          if (dSfxBtn) dSfxBtn.textContent = label;
+          this.saveSettings();
+          this.applySettingsUI();
           if (tactileAudio.enabled) tactileAudio.tick(680, 0.03, 0.04);
         };
-        sfxBtn.onclick = toggleSfx;
+        if (sfxBtn) sfxBtn.onclick = toggleSfx;
         if (dSfxBtn) dSfxBtn.onclick = toggleSfx;
 
         // Expandable quiet drawer (Looks 01 & 02)
@@ -1490,15 +2089,13 @@
           tactileAudio.tick(open ? 420 : 580, 0.022, 0.03);
         };
 
-        // Tone toggle (always dark mode; guarded if removed)
+        // Tone toggle (persisted; guarded if button absent)
         const toneBtn = document.getElementById("tone-toggle-btn");
         const dToneBtn = document.getElementById("drawer-tone-btn");
         const toggleTone = () => {
           this.tone = this.tone === "dark" ? "paper" : "dark";
-          document.documentElement.setAttribute("data-tone", this.tone);
-          const label = this.tone === "dark" ? "DARK" : "PAPER";
-          if (toneBtn) toneBtn.textContent = label;
-          if (dToneBtn) dToneBtn.textContent = label;
+          this.saveSettings();
+          this.applySettingsUI();
           tactileAudio.tick(480, 0.025, 0.03);
         };
         if (toneBtn) toneBtn.onclick = toggleTone;
@@ -1530,21 +2127,6 @@
         (document.getElementById("scene-blip-next") || {}).onclick = () => stepBlip(1);
         (document.getElementById("mobile-blip-prev") || {}).onclick = () => stepBlip(-1);
         (document.getElementById("mobile-blip-next") || {}).onclick = () => stepBlip(1);
-        (document.getElementById("simulate-blip-btn") || {}).onclick = () => {
-          const now = new Date();
-          this.pushLiveBlip({
-            date: now.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }).toUpperCase(),
-            timestamp: now,
-            media: { type: "YT", thumb: `${window.SETTEE_SCENE_CDN}/02-overpass-1440w.webp`, url: "https://youtube.com/@r3wind" },
-            text: "just went live from the car — midnight rain on the overpass. pushed live via cloudflare worker sse with warm chime + exact crosspost links.",
-            url: "https://sett.ee/",
-            crossposts: {
-              x: "https://x.com/philcampbell/status/example",
-              bsky: "https://bsky.app/profile/sett.ee/post/example",
-              hive: "https://hive.blog/@teamhumble/example-blip"
-            }
-          });
-        };
 
         // Keep Blipbox relative time fresh every 60s
         setInterval(() => this.renderBlip(), 60000);
@@ -1575,28 +2157,12 @@
         }
 
         window.addEventListener("keydown", (e) => {
-          if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
+          if (document.activeElement && ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
           if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
             const dir = e.key === "ArrowRight" ? 1 : -1;
             if (this.modalOpen) {
-              const blips = (window.SETTEE_DATA && window.SETTEE_DATA.blips) || [];
-              if (!blips.length) return;
-              this.blipIdx = (this.blipIdx + dir + blips.length) % blips.length;
-              try { try { this.renderBlip(); } catch (_) {} } catch (_) {}
-              const nextB = blips[this.blipIdx];
-              if (nextB && (nextB.media || nextB.image)) {
-                this.openMediaModal(nextB);
-              } else if (nextB) {
-                // Show text-only blip inside modal cleanly
-                const stage = document.getElementById("media-modal-stage");
-                if (stage) stage.innerHTML = `<div style="padding:36px 28px;max-width:520px;font-size:17px;line-height:1.65;color:var(--text);">${(nextB.text || "").toLowerCase()}</div>`;
-                const mt = document.getElementById("media-modal-type");
-                if (mt) mt.textContent = "BLIP";
-                const md = document.getElementById("media-modal-date");
-                if (md) md.textContent = (nextB.date || "").split("//")[0].trim().toUpperCase();
-                const mc = document.getElementById("media-modal-caption");
-                if (mc) mc.textContent = "";
-              }
+              e.preventDefault();
+              this.stepModalBlip(dir);
               return;
             }
             if (this.blipHovered) {

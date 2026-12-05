@@ -109,47 +109,78 @@ window.SETTEE_DATA = {
             <p class="scene-blip-text" id="scene-blip-text">loading latest blip...</p>
           </div>
           <div class="scene-blip-foot micro">
-            <span style="display:inline-flex;align-items:center;gap:8px;">
-              <span id="scene-blip-date">30 NOV 2026</span>
-              <button class="text-btn micro" id="simulate-blip-btn" style="color:var(--accent-2);opacity:0.85;" title="Simulate live push + warm chime">[+LIVE]</button>
-            </span>
+            <span id="scene-blip-date">30 NOV 2026</span>
             <div class="crosspost-links" id="scene-blip-crossposts"></div>
           </div>
         </div>
 
-        <div>
-          <div class="section-head">
-            <span class="section-kicker micro">TRANSMEDIA</span>
-            <span class="micro" id="pulse-clock" style="color:var(--muted);">--:--</span>
+        <div class="sidebar-sortable" id="sidebar-sortable">
+          <!-- Reorderable Block 1: Minimal 8-bit SomaFM Radio Player -->
+          <div class="sidebar-block soma-player-card" data-block-id="somafm" draggable="true" aria-label="SomaFM Radio Player">
+            <div class="soma-head">
+              <span class="section-kicker micro soma-kicker">
+                <span class="soma-eq" id="soma-eq" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+                <span>SOMAFM // RADIO</span>
+              </span>
+              <div class="soma-head-right">
+                <span class="micro soma-listeners" id="soma-listeners">LIVE</span>
+                <span class="sidebar-drag-handle micro" title="Drag to reorder sidebar block" aria-label="Drag handle">⋮⋮</span>
+              </div>
+            </div>
+            <div class="soma-select-row">
+              <select class="soma-select" id="soma-channel-select" aria-label="SomaFM Channel">
+                <option value="groovesalad">Groove Salad</option>
+              </select>
+            </div>
+            <div class="soma-controls">
+              <button type="button" class="soma-btn micro" id="soma-play-btn" aria-pressed="false" title="Play / Pause stream">▶ PLAY</button>
+              <button type="button" class="soma-btn soma-mute-btn micro" id="soma-mute-btn" aria-pressed="false" title="Mute / Unmute">VOL</button>
+              <input type="range" class="soma-vol" id="soma-vol" min="0" max="1" step="0.02" value="0.72" aria-label="Radio volume" />
+            </div>
+            <div class="soma-readout">
+              <span class="soma-status micro" id="soma-status">READY // 128K MP3</span>
+              <span class="soma-track" id="soma-track">a nicely chilled plate of ambient/downtempo beats and grooves.</span>
+            </div>
           </div>
-          <div class="micro-card-list">
-            <div class="micro-card clickable" onclick="app.goToScene(1)">
-              <div class="micro-card-head micro">
-                <span style="display:inline-flex;align-items:center;gap:6px;"><span class="dot-live-sm"></span> IN-CAR STREAM</span>
-                <span style="color:var(--accent);">02 →</span>
+
+          <!-- Reorderable Block 2: Transmedia -->
+          <div class="sidebar-block" data-block-id="transmedia" draggable="true">
+            <div class="section-head">
+              <span class="section-kicker micro">TRANSMEDIA</span>
+              <div class="sidebar-head-right">
+                <span class="micro" id="pulse-clock" style="color:var(--muted);">--:--</span>
+                <span class="sidebar-drag-handle micro" title="Drag to reorder sidebar block" aria-label="Drag handle">⋮⋮</span>
               </div>
-              <div class="micro-card-desc">live dashcam + telemetry + ai captions.</div>
             </div>
-            <div class="micro-card clickable" onclick="app.goToScene(1)">
-              <div class="micro-card-head micro">
-                <span>▶ YOUTUBE LIVE</span>
-                <span style="color:var(--muted);">STANDBY</span>
+            <div class="micro-card-list">
+              <div class="micro-card clickable" onclick="app.goToScene(1)">
+                <div class="micro-card-head micro">
+                  <span style="display:inline-flex;align-items:center;gap:6px;"><span class="dot-live-sm"></span> IN-CAR STREAM</span>
+                  <span style="color:var(--accent);">02 →</span>
+                </div>
+                <div class="micro-card-desc">live dashcam + telemetry + ai captions.</div>
               </div>
-              <div class="micro-card-desc">auto-hydrates via cloudflare worker when live.</div>
-            </div>
-            <div class="micro-card">
-              <div class="micro-card-head micro">
-                <span>AI REAL-TIME PULSE</span>
-                <span style="color:var(--accent-2);">OK</span>
+              <div class="micro-card clickable" onclick="app.goToScene(1)">
+                <div class="micro-card-head micro">
+                  <span>▶ YOUTUBE LIVE</span>
+                  <span style="color:var(--muted);">STANDBY</span>
+                </div>
+                <div class="micro-card-desc">auto-hydrates via cloudflare worker when live.</div>
               </div>
-              <div class="pulse-lines micro" id="home-ai-log"></div>
+              <div class="micro-card">
+                <div class="micro-card-head micro">
+                  <span>AI REAL-TIME PULSE</span>
+                  <span style="color:var(--accent-2);">OK</span>
+                </div>
+                <div class="pulse-lines micro" id="home-ai-log"></div>
+              </div>
             </div>
           </div>
         </div>
       </aside>
 
       <!-- Right Column: Main Rantings Posts -->
-      <div>
+      <div class="ambient-main">
         <div class="section-head">
           <span class="section-kicker micro"><strong>01</strong> // RANTINGS</span>
           <div class="filter-row" id="rant-filters">

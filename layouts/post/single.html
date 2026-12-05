@@ -1,4 +1,5 @@
 {{ define "main" }}
+<link rel="stylesheet" href="{{ "css/post-page.css" | relURL }}" />
 {{- /* Hydrate window.SETTEE_DATA.blips from Hugo pages for instant render; settee-app.js upgrades live from live.sett.ee/api/blips */ -}}
 {{- $datedPosts := slice -}}
 {{- range .Site.RegularPages -}}
@@ -39,16 +40,17 @@ window.SETTEE_DATA = {
   rantings: []
 };
 </script>
+
 <div class="post-three-col">
-  <!-- LEFT STICKY COLUMN: RECENT BLIPS (exact same engine as home page: live SSE, lightbox, hover arrows) -->
+  <!-- LEFT STICKY COLUMN: CONDENSED RECTANGULAR RECENT BLIPS (horizontal thumb + text, same #scene-blip-* engine) -->
   <aside class="post-rail-left" aria-label="Recent Blips">
     <div class="post-sticky-box" id="scene-blip-sign" aria-label="Recent Blips">
       <div class="post-rail-head micro">
         <span id="scene-blip-label"><strong>00</strong> // RECENT BLIPS</span>
-        <div style="display:inline-flex;gap:8px;align-items:center;">
-          <button type="button" class="text-btn micro" id="scene-blip-prev">&lt;</button>
+        <div class="post-rail-nav">
+          <button type="button" class="text-btn micro" id="scene-blip-prev" aria-label="Previous blip">&lt;</button>
           <span id="scene-blip-counter" style="color:var(--muted);">1/25</span>
-          <button type="button" class="text-btn micro" id="scene-blip-next">&gt;</button>
+          <button type="button" class="text-btn micro" id="scene-blip-next" aria-label="Next blip">&gt;</button>
         </div>
       </div>
       <div class="scene-blip-body">
@@ -63,10 +65,10 @@ window.SETTEE_DATA = {
   </aside>
 
   <!-- CENTER COLUMN: MAIN POST -->
-  <article class="single-post h-entry">
+  <article class="single-post h-entry" id="post-article-root">
     <div class="section-head">
       <a class="section-kicker micro u-url" href="{{ .Permalink }}" style="text-decoration:none;">
-        <time class="dt-published" datetime="{{ .Date.Format "2006-01-02T15:04:05Z07:00" }}">{{ .Date.Format "02 JAN 2006 // 15:04" }}</time>
+        <time class="dt-published" datetime="{{ .Date.Format "2006-01-02T15:04:05Z07:00" }}">{{ .Date.Format "02 Jan 2006 // 15:04" | upper }}</time>
       </a>
       <a class="text-btn micro" href="{{ "/" | relURL }}">&lt; BACK</a>
     </div>
@@ -79,13 +81,15 @@ window.SETTEE_DATA = {
       {{- with .Site.Params.uploads_base -}}
         {{- $base := strings.TrimSuffix "/" . -}}
         {{- $content = replaceRE `src="uploads/` (printf `src="%s/uploads/` $base) $content -}}
+      {{- else -}}
+        {{- $content = replaceRE `src="uploads/` `src="/uploads/` $content -}}
       {{- end -}}
       {{ $content | safeHTML }}
     </div>
 
     {{ if .Site.Params.include_conversation }}
-    <section class="mb-conversation-wrap" aria-label="Conversation">
-      <div class="section-head" style="margin-top:44px;margin-bottom:18px;">
+    <section class="mb-conversation-wrap" id="post-conversation" aria-label="Conversation">
+      <div class="section-head" style="margin-top:48px;margin-bottom:18px;">
         <span class="section-kicker micro"><strong>//</strong> CONVERSATION</span>
       </div>
       <script type="text/javascript" src="https://micro.blog/conversation.js?url={{ .Permalink }}"></script>
@@ -93,18 +97,21 @@ window.SETTEE_DATA = {
     {{ end }}
   </article>
 
-  <!-- RIGHT STICKY COLUMN: blog.humbleha.us-style CHAPTER RAIL + META (desktop only) -->
+  <!-- RIGHT STICKY COLUMN: blog.humbleha.us-style READING / CHAPTER TOC RAIL (desktop > 1024px) -->
   <aside class="post-rail-right" aria-label="Post navigation">
     <div class="post-sticky-box">
       <div class="post-rail-head micro">
         <span><strong>//</strong> READING</span>
         <span>{{ .ReadingTime }} MIN</span>
       </div>
+      <div class="post-read-progress" aria-hidden="true">
+        <div class="post-read-progress-fill" id="post-read-progress-fill"></div>
+      </div>
       <nav id="post-toc-nav" class="post-toc-nav" aria-label="Chapters"></nav>
       {{- with .Params.categories }}
       <div class="post-rail-tags">
         <div class="micro" style="color:var(--muted);margin-bottom:6px;">FILED UNDER</div>
-        <div style="display:flex;flex-wrap:wrap;gap:6px;">
+        <div class="post-rail-tags-list">
           {{- range . }}
           <a class="post-tag-chip micro" href="{{ (printf "/categories/%s/" (. | urlize)) | relURL }}">{{ . | upper }}</a>
           {{- end }}
@@ -120,33 +127,99 @@ window.SETTEE_DATA = {
 </div>
 
 <script>
-(function(){
-  // Build blog.humbleha.us-style chapter rail from h2/h3 headings with scroll-spy
-  const prose = document.getElementById("post-prose-body");
-  const toc = document.getElementById("post-toc-nav");
+(function () {
+  var prose = document.getElementById("post-prose-body");
+  var toc = document.getElementById("post-toc-nav");
+  var article = document.getElementById("post-article-root");
+  var progressFill = document.getElementById("post-read-progress-fill");
+
+  // 1. Build blog.humbleha.us-style chapter rail (h2/h3 -> standalone bold pseudo-headings -> graceful fallback)
   if (prose && toc) {
-    const hs = [...prose.querySelectorAll("h2, h3")];
-    if (hs.length) {
-      hs.forEach((h, i) => {
-        if (!h.id) h.id = "sec-" + i;
-        const a = document.createElement("a");
-        a.href = "#" + h.id;
-        a.textContent = h.textContent.trim().toLowerCase();
-        a.className = "post-toc-link" + (h.tagName === "H3" ? " is-sub" : "");
+    var targets = Array.prototype.slice.call(prose.querySelectorAll("h2, h3"));
+
+    if (!targets.length) {
+      // Fallback: detect standalone <p><strong>Section</strong></p> pseudo-headings
+      var paras = Array.prototype.slice.call(prose.querySelectorAll(":scope > p"));
+      paras.forEach(function (p) {
+        if (p.children.length === 1 && p.children[0].tagName === "STRONG") {
+          var txt = (p.textContent || "").trim();
+          if (txt.length >= 3 && txt.length <= 80 && !p.querySelector("a")) {
+            targets.push(p);
+          }
+        }
+      });
+    }
+
+    if (targets.length) {
+      var label = document.createElement("div");
+      label.className = "post-toc-label micro";
+      label.textContent = "CHAPTERS";
+      toc.appendChild(label);
+
+      targets.forEach(function (el, i) {
+        if (!el.id) el.id = "sec-" + i;
+        var a = document.createElement("a");
+        a.href = "#" + el.id;
+        a.textContent = (el.textContent || "").trim().toLowerCase();
+        a.className = "post-toc-link" + (el.tagName === "H3" ? " is-sub" : "");
+        a.addEventListener("click", function (ev) {
+          ev.preventDefault();
+          el.scrollIntoView({ behavior: "smooth", block: "start" });
+          history.replaceState(null, "", "#" + el.id);
+        });
         toc.appendChild(a);
       });
-      const links = [...toc.querySelectorAll("a")];
-      const obs = new IntersectionObserver((entries) => {
-        entries.forEach(e => {
-          if (e.isIntersecting) {
-            links.forEach(l => l.classList.toggle("active", l.getAttribute("href") === "#" + e.target.id));
-          }
-        });
-      }, { rootMargin: "-15% 0px -70% 0px" });
-      hs.forEach(h => obs.observe(h));
+
+      var links = Array.prototype.slice.call(toc.querySelectorAll("a.post-toc-link"));
+      if (links.length) links[0].classList.add("active");
+
+      if ("IntersectionObserver" in window) {
+        var obs = new IntersectionObserver(function (entries) {
+          entries.forEach(function (e) {
+            if (e.isIntersecting) {
+              links.forEach(function (l) {
+                l.classList.toggle("active", l.getAttribute("href") === "#" + e.target.id);
+              });
+            }
+          });
+        }, { rootMargin: "-14% 0px -70% 0px" });
+        targets.forEach(function (t) { obs.observe(t); });
+      }
     } else {
-      toc.style.display = "none";
+      // Graceful fallback when post has no sections/headings
+      var conv = document.getElementById("post-conversation");
+      var topLink = document.createElement("a");
+      topLink.href = "#post-article-root";
+      topLink.textContent = "dispatch";
+      topLink.className = "post-toc-link active";
+      toc.appendChild(topLink);
+
+      if (conv) {
+        var convLink = document.createElement("a");
+        convLink.href = "#post-conversation";
+        convLink.textContent = "conversation";
+        convLink.className = "post-toc-link";
+        toc.appendChild(convLink);
+      } else {
+        var note = document.createElement("div");
+        note.className = "post-toc-empty micro";
+        note.textContent = "SINGLE DISPATCH";
+        toc.appendChild(note);
+      }
     }
+  }
+
+  // 2. Reading progress bar inside right sticky rail
+  if (article && progressFill) {
+    var updateProgress = function () {
+      var rect = article.getBoundingClientRect();
+      var total = Math.max(1, article.offsetHeight - window.innerHeight * 0.65);
+      var scrolled = Math.min(total, Math.max(0, -rect.top));
+      progressFill.style.width = ((scrolled / total) * 100).toFixed(1) + "%";
+    };
+    window.addEventListener("scroll", updateProgress, { passive: true });
+    window.addEventListener("resize", updateProgress, { passive: true });
+    updateProgress();
   }
 })();
 </script>

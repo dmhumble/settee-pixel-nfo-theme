@@ -42,6 +42,32 @@ class PixelSceneFX {
     this.fireflies = [];
     this.dustMotes = [];
     this.headlightPhase = 0;
+    this._transitionRaf = null;
+
+    // 03 WarGames: pixel-locked server-rack LEDs mapped to the two right-hand racks in 03-wargames.jpg
+    this.wargamesRackLeds = [
+      // Left server rack
+      { x: 0.6766, y: 0.3418, color: "72, 255, 148",  speed: 1.15, phase: 0.2, mode: "steady" },
+      { x: 0.6975, y: 0.3540, color: "72, 255, 148",  speed: 3.40, phase: 1.7, mode: "activity" },
+      { x: 0.7175, y: 0.3660, color: "255, 188, 76",  speed: 2.10, phase: 4.1, mode: "activity" },
+      { x: 0.6781, y: 0.4030, color: "255, 78, 86",   speed: 0.85, phase: 0.9, mode: "pulse" },
+      { x: 0.6980, y: 0.4150, color: "72, 255, 148",  speed: 4.35, phase: 2.6, mode: "activity" },
+      { x: 0.7173, y: 0.3969, color: "72, 255, 148",  speed: 1.65, phase: 5.0, mode: "steady" },
+      { x: 0.6755, y: 0.4316, color: "72, 255, 148",  speed: 2.95, phase: 3.3, mode: "activity" },
+      { x: 0.7177, y: 0.4284, color: "72, 255, 148",  speed: 1.35, phase: 0.5, mode: "pulse" },
+      { x: 0.6802, y: 0.5028, color: "72, 255, 148",  speed: 3.85, phase: 1.2, mode: "activity" },
+      { x: 0.6915, y: 0.5108, color: "255, 188, 76",  speed: 0.95, phase: 2.9, mode: "steady" },
+      // Right server rack
+      { x: 0.7493, y: 0.3867, color: "72, 255, 148",  speed: 2.45, phase: 0.7, mode: "activity" },
+      { x: 0.7710, y: 0.3995, color: "72, 255, 148",  speed: 1.05, phase: 3.8, mode: "steady" },
+      { x: 0.7922, y: 0.4128, color: "255, 78, 86",   speed: 1.45, phase: 2.1, mode: "pulse" },
+      { x: 0.7507, y: 0.4180, color: "255, 78, 86",   speed: 0.72, phase: 4.6, mode: "pulse" },
+      { x: 0.7740, y: 0.4336, color: "255, 78, 86",   speed: 2.75, phase: 1.4, mode: "activity" },
+      { x: 0.7489, y: 0.4486, color: "72, 255, 148",  speed: 4.10, phase: 5.3, mode: "activity" },
+      { x: 0.7700, y: 0.4615, color: "255, 188, 76",  speed: 1.85, phase: 0.4, mode: "steady" },
+      { x: 0.7907, y: 0.4753, color: "255, 78, 86",   speed: 1.20, phase: 3.1, mode: "pulse" },
+      { x: 0.7756, y: 0.4961, color: "72, 255, 148",  speed: 3.25, phase: 2.2, mode: "activity" }
+    ];
 
     this.resize();
     window.addEventListener("resize", () => this.resize());
@@ -263,17 +289,31 @@ class PixelSceneFX {
     const w = this.hW, h = this.hH;
     ctx.clearRect(0, 0, w, h);
 
+    const id = this.scene.id;
     const fx = this.scene.fx;
 
-    // 1. Breathing volumetric light glow / neon fluorescent hum & ballast flicker
+    // 1. Breathing volumetric light glow / neon fluorescent hum & gentle ballast flicker
     //    (supports `imgSpace: true` so lights lock pixel-exact onto 16:9 artwork objects!)
-    if (fx.glows) {
-      for (const g of fx.glows) {
+    //    For Scene 15 (Terminator), override the mispositioned fast-strobing index.html glows
+    //    with subtle, artwork-locked neon tube + time-portal glows (no flashing block on brick).
+    const glows = id === "15"
+      ? [
+          { x: 0.325, y: 0.600, r: 0.22, color: "92, 210, 255", alpha: 0.14, speed: 1.9, phase: 0.0, flicker: false, imgSpace: true },
+          { x: 0.772, y: 0.300, r: 0.18, color: "255, 62, 157", alpha: 0.12, speed: 1.4, phase: 1.1, flicker: false, imgSpace: true },
+          { x: 0.861, y: 0.260, r: 0.18, color: "74, 224, 255", alpha: 0.12, speed: 1.6, phase: 2.4, flicker: false, imgSpace: true },
+          { x: 0.465, y: 0.480, r: 0.12, color: "255, 62, 157", alpha: 0.10, speed: 1.3, phase: 3.5, flicker: false, imgSpace: true }
+        ]
+      : fx.glows;
+
+    if (glows) {
+      // Scene 04 (Twin Pines) sodium lamps & car lights should hum smoothly without harsh glitch drop-outs
+      const allowStutter = id !== "04" && id !== "15";
+      for (const g of glows) {
         const [cx, cy] = g.imgSpace ? this.imgToCanvas(g.x, g.y) : [w * g.x, h * g.y];
         const rad = Math.min(w, h) * g.r * 1.15;
-        const hum = 0.68 + 0.32 * Math.sin(this.t * g.speed + g.phase);
-        const stutter = g.flicker && (Math.sin(this.t * 27.3 + g.phase) > 0.90 || Math.sin(this.t * 11.7 + g.phase * 1.9) > 0.94) ? 0.24 : 1.0;
-        const alpha = Math.min(0.42, g.alpha * 1.65 * hum * stutter);
+        const hum = 0.76 + 0.24 * Math.sin(this.t * g.speed + g.phase);
+        const stutter = allowStutter && g.flicker && (Math.sin(this.t * 21.3 + g.phase) > 0.93 || Math.sin(this.t * 11.7 + g.phase * 1.9) > 0.96) ? 0.72 : 1.0;
+        const alpha = Math.min(0.36, g.alpha * 1.45 * hum * stutter);
         const grad = ctx.createRadialGradient(cx, cy, 1, cx, cy, rad);
         grad.addColorStop(0, `rgba(${g.color}, ${alpha})`);
         grad.addColorStop(1, `rgba(${g.color}, 0)`);
@@ -344,8 +384,35 @@ class PixelSceneFX {
       }
     }
 
-    // 4. Blinking / flickering pixel lights (rooftop beacons, DeLorean lights, road lamps, skyscraper windows)
-    if (fx.blinks) {
+    // 4. Blinking / flickering pixel lights (rooftop beacons, road lamps, skyscraper windows)
+    //    Scene 03 (WarGames) skips the legacy generic blinks in index.html and renders tiny
+    //    1px-2px server-rack LEDs locked directly onto the two right-hand racks via imgToCanvas.
+    if (id === "03") {
+      const ledSize = w > 720 ? 2 : 1;
+      for (const led of this.wargamesRackLeds) {
+        const [lx, ly] = this.imgToCanvas(led.x, led.y);
+        const px = Math.round(lx);
+        const py = Math.round(ly);
+        if (px < 0 || px >= w || py < 0 || py >= h) continue;
+        let on;
+        if (led.mode === "activity") {
+          const s1 = Math.sin(this.t * led.speed + led.phase);
+          const s2 = Math.sin(this.t * (led.speed * 2.37) + led.phase * 1.7);
+          on = (s1 * s2) > 0.12 ? 0.88 : 0.14;
+        } else if (led.mode === "pulse") {
+          on = 0.20 + 0.72 * (0.5 + 0.5 * Math.sin(this.t * led.speed + led.phase));
+        } else {
+          // Steady status LED with occasional brief read/write dip
+          const dip = Math.sin(this.t * led.speed * 3.1 + led.phase) > 0.88;
+          on = dip ? 0.28 : 0.78;
+        }
+        // Subtle 1px tight aura + crisp 1px-2px LED core (zero blocky halo)
+        ctx.fillStyle = `rgba(${led.color}, ${(0.16 * on).toFixed(3)})`;
+        ctx.fillRect(px - 1, py - 1, ledSize + 2, ledSize + 2);
+        ctx.fillStyle = `rgba(${led.color}, ${(0.92 * on).toFixed(3)})`;
+        ctx.fillRect(px, py, ledSize, ledSize);
+      }
+    } else if (fx.blinks) {
       for (const b of fx.blinks) {
         const wave = Math.sin(this.t * b.speed + b.phase);
         let on;
@@ -366,14 +433,27 @@ class PixelSceneFX {
       }
     }
 
-    // 5. Drifting pixel mist / steam / pine fog
+    // 5. Drifting feathered mist / steam / pine fog (soft elliptical gradients — zero hard rectangular blocks)
     if (fx.mist) {
       const mistAmp = typeof fx.mist === "number" ? fx.mist : 1;
       for (const m of this.mist) {
         m.x += m.vx * (fx.blizzardSnow ? 3.5 : 1);
         if (m.x > w + m.w) m.x = -m.w;
-        ctx.fillStyle = `rgba(${fx.mistColor}, ${m.alpha * mistAmp})`;
-        ctx.fillRect(Math.floor(m.x), Math.floor(h * 0.44 + (m.y % (h * 0.52))), Math.floor(m.w), Math.floor(m.h));
+        const my = h * 0.44 + (m.y % (h * 0.52));
+        const rx = m.w * 0.65;
+        const ry = Math.max(4, m.h * 0.85);
+        const a = Math.min(0.11, m.alpha * mistAmp * 0.72);
+        ctx.save();
+        ctx.translate(m.x + rx, my + ry);
+        ctx.scale(1, ry / rx);
+        const mg = ctx.createRadialGradient(0, 0, 1, 0, 0, rx);
+        mg.addColorStop(0, `rgba(${fx.mistColor}, ${a})`);
+        mg.addColorStop(1, `rgba(${fx.mistColor}, 0)`);
+        ctx.fillStyle = mg;
+        ctx.beginPath();
+        ctx.arc(0, 0, rx, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
       }
     }
 
@@ -651,20 +731,8 @@ class PixelSceneFX {
       ctx.restore();
     }
 
-    // 16. Scene 12: Alien // Nostromo rising floor-grate cryo-steam vents
-    if (fx.cryoSteam) {
-      const vents = [[0.392, 0.735], [0.552, 0.625]];
-      vents.forEach(([vx, vy], vi) => {
-        for (let p = 0; p < 6; p++) {
-          const prog = (this.t * 0.24 + p * 0.167 + vi * 0.37) % 1;
-          const [px, py] = this.imgToCanvas(vx + Math.sin(this.t * 1.1 + p + vi) * 0.012, vy - prog * 0.19);
-          const a = Math.sin(prog * Math.PI) * 0.14;
-          const sw = 8 + prog * 14;
-          ctx.fillStyle = `rgba(195, 225, 215, ${a})`;
-          ctx.fillRect(Math.floor(px - sw / 2), Math.floor(py), Math.floor(sw), 3);
-        }
-      });
-    }
+    // 16. Scene 12: Alien // Nostromo — legacy two-vent dot emitters removed
+    //     (artwork already has painted corridor cryo-steam; two fillRect vent columns read as stray glitch dots).
 
     // 17. CRT phosphor scanline sweep (WarGames / Poltergeist / Nostromo)
     if (fx.crtSweep) {
@@ -1046,6 +1114,360 @@ class PixelSceneFX {
       ctx.stroke();
     }
   }
+
+  /* =========================================================
+     DEMOSCENE CANVAS TRANSITIONS (bladecollectivedemoscene-inspired)
+     Exposes:
+       fxEngine.runTransition(name, canvas, accent, accent2, opts) -> boolean
+       fxEngine.cancelTransition()
+       PixelSceneFX.TRANSITIONS = [{ id, label }, ...]
+     Supported names: "copper", "plasma", "crt", "checker"
+     ========================================================= */
+
+  cancelTransition() {
+    if (this._transitionRaf) {
+      cancelAnimationFrame(this._transitionRaf);
+      this._transitionRaf = null;
+    }
+  }
+
+  _getCoverCrop(img, dstW, dstH) {
+    if (!img || !img.complete || !img.naturalWidth || !img.naturalHeight) return null;
+    const imgAspect = img.naturalWidth / img.naturalHeight;
+    const dstAspect = dstW / dstH;
+    let sx = 0, sy = 0, sw = img.naturalWidth, sh = img.naturalHeight;
+    if (dstAspect > imgAspect) {
+      sh = img.naturalWidth / dstAspect;
+      sy = (img.naturalHeight - sh) * 0.46;
+    } else {
+      sw = img.naturalHeight * dstAspect;
+      sx = (img.naturalWidth - sw) * 0.5;
+    }
+    return { sx, sy, sw, sh };
+  }
+
+  _drawPrevSlice(ctx, img, crop, dx, dy, dw, dh, w, h, srcDx = dx, srcDy = dy, srcDw = dw, srcDh = dh) {
+    if (crop) {
+      try {
+        const sx = crop.sx + (srcDx / w) * crop.sw;
+        const sy = crop.sy + (srcDy / h) * crop.sh;
+        const sw = Math.max(0.5, (srcDw / w) * crop.sw);
+        const sh = Math.max(0.5, (srcDh / h) * crop.sh);
+        ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
+        return;
+      } catch (_) {
+        // Fallback to dark matte if image is cross-origin tainted or mid-decode
+      }
+    }
+    ctx.fillStyle = "rgba(8, 10, 15, 0.94)";
+    ctx.fillRect(dx, dy, dw, dh);
+  }
+
+  runTransition(name, canvas, accent = "#ff4fa3", accent2 = "#5ce1e6", opts = {}) {
+    if (!canvas) return false;
+    const runners = {
+      copper: this.runCopperTransition,
+      plasma: this.runPlasmaTransition,
+      crt: this.runCrtTransition,
+      checker: this.runCheckerTransition
+    };
+    const fn = runners[name];
+    if (!fn) return false;
+
+    this.cancelTransition();
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const w = Math.max(240, Math.round(rect.width / 3));
+    const h = Math.max(100, Math.round(rect.height / 3));
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    const prevImg = opts.prevImg || document.getElementById("header-backdrop-prev");
+    const crop = this._getCoverCrop(prevImg, w, h);
+
+    fn.call(this, ctx, w, h, accent || "#ff4fa3", accent2 || "#5ce1e6", prevImg, crop);
+    return true;
+  }
+
+  /* 1. COPPER: Amiga Copper-list metallic raster bars sweeping vertically to reveal the new scene */
+  runCopperTransition(ctx, w, h, accent, accent2, prevImg, crop) {
+    const start = performance.now();
+    const dur = 1100;
+    const barCount = 5;
+    const barH = Math.max(5, Math.round(h * 0.048));
+    const palette = [accent, accent2, accent, accent2, accent];
+
+    const step = (now) => {
+      const raw = Math.min(1, (now - start) / dur);
+      const p = 0.5 - 0.5 * Math.cos(raw * Math.PI);
+      ctx.clearRect(0, 0, w, h);
+
+      // Wipe front sweeps from -barBlock to h + barBlock; below wipeY still shows outgoing scene
+      const blockH = barCount * (barH + 2);
+      const wipeY = -blockH * 0.3 + p * (h + blockH * 1.4);
+
+      const remY = Math.max(0, Math.floor(wipeY));
+      if (remY < h) {
+        this._drawPrevSlice(ctx, prevImg, crop, 0, remY, w, h - remY, w, h);
+      }
+
+      // Draw gleaming stacked Amiga copper raster bars with specular white scanline core
+      for (let b = 0; b < barCount; b++) {
+        const wave = Math.sin(raw * Math.PI * 3.5 + b * 0.9) * 2.5;
+        const by = Math.floor(wipeY - b * (barH + 1) + wave);
+        if (by + barH < 0 || by > h) continue;
+
+        const grad = ctx.createLinearGradient(0, by, 0, by + barH);
+        grad.addColorStop(0.0, "rgba(8, 10, 16, 0.92)");
+        grad.addColorStop(0.28, palette[b]);
+        grad.addColorStop(0.50, "#ffffff");
+        grad.addColorStop(0.72, palette[b]);
+        grad.addColorStop(1.0, "rgba(8, 10, 16, 0.92)");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, by, w, barH);
+
+        // Crisp 1px raster scanline glint along the bar center
+        ctx.fillStyle = "rgba(255, 255, 255, 0.75)";
+        ctx.fillRect(0, by + Math.floor(barH / 2), w, 1);
+      }
+
+      if (raw < 1) {
+        this._transitionRaf = requestAnimationFrame(step);
+      } else {
+        ctx.clearRect(0, 0, w, h);
+        this._transitionRaf = null;
+      }
+    };
+    this._transitionRaf = requestAnimationFrame(step);
+  }
+
+  /* 2. PLASMA: 90s demoscene interference-wave plasma burn dissolve */
+  runPlasmaTransition(ctx, w, h, accent, accent2, prevImg, crop) {
+    const start = performance.now();
+    const dur = 1280;
+    const cell = Math.max(5, Math.round(Math.min(w, h) / 26));
+    const cols = Math.ceil(w / cell);
+    const rows = Math.ceil(h / cell);
+    const cx = cols * 0.5;
+    const cy = rows * 0.5;
+
+    // Precompute normalized 0..1 plasma reveal map for silky 60fps playback
+    const field = new Float32Array(cols * rows);
+    let minV = Infinity, maxV = -Infinity;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const dist = Math.hypot(c - cx, r - cy);
+        const v =
+          Math.sin(c * 0.24) +
+          Math.sin(r * 0.28) +
+          Math.sin((c + r) * 0.17) +
+          Math.sin(dist * 0.30);
+        field[r * cols + c] = v;
+        if (v < minV) minV = v;
+        if (v > maxV) maxV = v;
+      }
+    }
+    const span = Math.max(0.001, maxV - minV);
+    for (let i = 0; i < field.length; i++) {
+      field[i] = (field[i] - minV) / span;
+    }
+
+    const step = (now) => {
+      const raw = Math.min(1, (now - start) / dur);
+      const p = 0.5 - 0.5 * Math.cos(raw * Math.PI);
+      const thresh = -0.14 + p * 1.28;
+      const edgeW = 0.13;
+      const shimmer = now * 0.006;
+
+      ctx.clearRect(0, 0, w, h);
+
+      for (let r = 0; r < rows; r++) {
+        const dy = r * cell;
+        const dh = Math.min(cell, h - dy);
+        for (let c = 0; c < cols; c++) {
+          const v = field[r * cols + c] + 0.04 * Math.sin(shimmer + (c - r) * 0.35);
+          if (v < thresh - edgeW) continue; // Revealed new scene underneath
+
+          const dx = c * cell;
+          const dw = Math.min(cell, w - dx);
+
+          if (v > thresh + edgeW * 0.4) {
+            // Still showing outgoing scene tile
+            this._drawPrevSlice(ctx, prevImg, crop, dx, dy, dw, dh, w, h);
+          } else {
+            // Glowing neon plasma burn contour
+            const edgeT = (v - (thresh - edgeW)) / (edgeW * 1.4);
+            if (edgeT > 0.68) {
+              ctx.fillStyle = "#ffffff";
+            } else if (edgeT > 0.34) {
+              ctx.fillStyle = accent2;
+            } else {
+              ctx.fillStyle = accent;
+            }
+            ctx.globalAlpha = Math.max(0.25, Math.min(0.96, 1 - Math.abs(edgeT - 0.55) * 1.4));
+            ctx.fillRect(dx, dy, dw, dh);
+            ctx.globalAlpha = 1;
+          }
+        }
+      }
+
+      if (raw < 1) {
+        this._transitionRaf = requestAnimationFrame(step);
+      } else {
+        ctx.clearRect(0, 0, w, h);
+        this._transitionRaf = null;
+      }
+    };
+    this._transitionRaf = requestAnimationFrame(step);
+  }
+
+  /* 3. CRT: Authentic CRT power-cycle collapse to phosphor dot + chromatic degauss bloom */
+  runCrtTransition(ctx, w, h, accent, accent2, prevImg, crop) {
+    const start = performance.now();
+    const dur = 1050;
+    const midY = h * 0.5;
+    const midX = w * 0.5;
+
+    const step = (now) => {
+      const raw = Math.min(1, (now - start) / dur);
+      ctx.clearRect(0, 0, w, h);
+
+      if (raw < 0.46) {
+        // Phase 1: Power-off vertical squash -> horizontal beam -> blazing center dot
+        const t = raw / 0.46;
+        ctx.fillStyle = "rgba(5, 7, 12, 0.96)";
+        ctx.fillRect(0, 0, w, h);
+
+        if (t < 0.62) {
+          const sq = 1 - Math.pow(t / 0.62, 2.2);
+          const drawH = Math.max(2, h * sq);
+          const drawY = midY - drawH * 0.5;
+          this._drawPrevSlice(ctx, prevImg, crop, 0, drawY, w, drawH, w, h, 0, 0, w, h);
+          // Bright phosphor compression flash
+          ctx.fillStyle = `rgba(255, 255, 255, ${(1 - sq) * 0.65})`;
+          ctx.fillRect(0, drawY, w, drawH);
+        } else {
+          const hSq = 1 - Math.pow((t - 0.62) / 0.38, 1.8);
+          const lineW = Math.max(4, w * hSq);
+          const lineH = Math.max(2, 3 * (1 - (t - 0.62)));
+          ctx.fillStyle = accent2;
+          ctx.fillRect(midX - lineW * 0.5, midY - lineH, lineW, lineH * 2);
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(midX - lineW * 0.46, midY - 1, lineW * 0.92, 2);
+        }
+      } else {
+        // Phase 2: Power-on phosphor bloom + expanding degauss ring revealing new scene
+        const t = (raw - 0.46) / 0.54;
+        const ease = 1 - Math.pow(1 - t, 3);
+        const openH = h * Math.min(1, ease * 1.06);
+        const topH = Math.max(0, midY - openH * 0.5);
+
+        // Dark CRT shutters parting top & bottom
+        if (topH > 0.5) {
+          ctx.fillStyle = "rgba(5, 7, 12, 0.96)";
+          ctx.fillRect(0, 0, w, topH);
+          ctx.fillRect(0, h - topH, w, topH);
+          // Glowing phosphor scanline rims
+          ctx.fillStyle = accent2;
+          ctx.fillRect(0, topH - 1, w, 2);
+          ctx.fillRect(0, h - topH - 1, w, 2);
+        }
+
+        // Expanding chromatic degauss ring
+        const ringR = Math.max(4, Math.hypot(midX, midY) * ease * 1.15);
+        const ringA = (1 - t) * 0.55;
+        if (ringA > 0.02) {
+          ctx.save();
+          ctx.lineWidth = Math.max(2, (1 - t) * 7);
+          ctx.strokeStyle = accent;
+          ctx.globalAlpha = ringA;
+          ctx.beginPath();
+          ctx.arc(midX, midY, ringR, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.strokeStyle = accent2;
+          ctx.globalAlpha = ringA * 0.8;
+          ctx.beginPath();
+          ctx.arc(midX, midY, Math.max(2, ringR - 4), 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Brief phosphor boot bloom flash fading out
+        const bloom = Math.max(0, (1 - t * 2.1) * 0.35);
+        if (bloom > 0.01) {
+          ctx.fillStyle = `rgba(220, 248, 255, ${bloom})`;
+          ctx.fillRect(0, 0, w, h);
+        }
+      }
+
+      if (raw < 1) {
+        this._transitionRaf = requestAnimationFrame(step);
+      } else {
+        ctx.clearRect(0, 0, w, h);
+        this._transitionRaf = null;
+      }
+    };
+    this._transitionRaf = requestAnimationFrame(step);
+  }
+
+  /* 4. CHECKER: SMPTE 301 / Demoscene diagonal-wave checkerboard tile flip */
+  runCheckerTransition(ctx, w, h, accent, accent2, prevImg, crop) {
+    const start = performance.now();
+    const dur = 1180;
+    const cols = 12;
+    const rows = Math.max(5, Math.round((h / w) * cols));
+    const tileW = w / cols;
+    const tileH = h / rows;
+
+    const step = (now) => {
+      const raw = Math.min(1, (now - start) / dur);
+      ctx.clearRect(0, 0, w, h);
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          // Diagonal sweep + checkerboard parity stagger
+          const diag = (c / cols + r / rows) * 0.5;
+          const parity = ((c + r) % 2) * 0.12;
+          const delay = diag * 0.52 + parity;
+          const local = Math.max(0, Math.min(1, (raw - delay) / 0.34));
+          if (local >= 1) continue; // Tile finished flipping — new scene visible
+
+          const dx = c * tileW;
+          const dy = r * tileH;
+          // 3D horizontal flip compression (1 -> 0)
+          const scaleX = Math.cos(local * Math.PI * 0.5);
+          const drawW = Math.max(1, tileW * scaleX);
+          const drawX = dx + (tileW - drawW) * 0.5;
+
+          this._drawPrevSlice(ctx, prevImg, crop, drawX, dy, drawW + 0.6, tileH + 0.6, w, h, dx, dy, tileW, tileH);
+
+          // Neon specular glint as tile reaches edge-on angle
+          if (local > 0.15) {
+            const glint = Math.sin(local * Math.PI) * 0.72;
+            ctx.fillStyle = (c + r) % 2 === 0 ? accent : accent2;
+            ctx.globalAlpha = glint;
+            ctx.fillRect(drawX, dy, Math.max(1.5, drawW * 0.22), tileH + 0.6);
+            ctx.globalAlpha = 1;
+          }
+        }
+      }
+
+      if (raw < 1) {
+        this._transitionRaf = requestAnimationFrame(step);
+      } else {
+        ctx.clearRect(0, 0, w, h);
+        this._transitionRaf = null;
+      }
+    };
+    this._transitionRaf = requestAnimationFrame(step);
+  }
 }
+
+PixelSceneFX.TRANSITIONS = [
+  { id: "copper", label: "COPPER" },
+  { id: "plasma", label: "PLASMA" },
+  { id: "crt", label: "CRT" },
+  { id: "checker", label: "CHECKER" }
+];
 
 window.PixelSceneFX = PixelSceneFX;
