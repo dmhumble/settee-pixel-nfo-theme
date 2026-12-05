@@ -1185,6 +1185,7 @@
         const key = newBlip.id || newBlip.url;
         if (key && window.SETTEE_DATA.blips.some((b) => (b.id && b.id === key) || (b.url && b.url === key))) return;
         window.SETTEE_DATA.blips.unshift(newBlip);
+        window.SETTEE_DATA.blips = window.SETTEE_DATA.blips.slice(0, 25);
         this.blipIdx = 0;
         try { this.renderBlip(); } catch (_) {}
         try { this.renderVisuals(); } catch (_) {}
@@ -1219,14 +1220,66 @@
       },
 
       connectLiveBlipStream(workerEndpoint) {
-        if (!workerEndpoint || !window.EventSource) return;
-        try {
-          const es = new EventSource(`${workerEndpoint}/api/blips/stream`);
-          es.addEventListener("blip", (e) => {
-            const payload = JSON.parse(e.data);
-            if (payload && payload.text) this.pushLiveBlip(payload);
-          });
-        } catch (_) {}
+        if (!workerEndpoint) return;
+        const onBlip = (payload) => {
+          if (payload && (payload.text || payload.image || payload.media)) {
+            this.pushLiveBlip(payload);
+          }
+        };
+        const connectSSE = () => {
+          if (!window.EventSource) return;
+          try {
+            const es = new EventSource(`${workerEndpoint}/api/blips/stream`);
+            es.addEventListener("blip", (e) => {
+              try { onBlip(JSON.parse(e.data)); } catch (_) {}
+            });
+          } catch (_) {}
+        };
+        if (!window.WebSocket) {
+          connectSSE();
+          return;
+        }
+        const wsUrl = workerEndpoint.replace(/^http/i, "ws").replace(/\/+$/, "") + "/api/blips/ws";
+        let retryMs = 2000;
+        let openedOnce = false;
+        let pingTimer = null;
+        const connectWS = () => {
+          try {
+            const ws = new WebSocket(wsUrl);
+            ws.addEventListener("open", () => {
+              const wasReconnect = openedOnce;
+              openedOnce = true;
+              retryMs = 2000;
+              if (wasReconnect && this.hydrateLiveBlips) this.hydrateLiveBlips(workerEndpoint);
+              clearInterval(pingTimer);
+              pingTimer = setInterval(() => {
+                if (ws.readyState === WebSocket.OPEN) ws.send("ping");
+              }, 45000);
+            });
+            ws.addEventListener("message", (e) => {
+              if (e.data === "pong") return;
+              try {
+                const msg = JSON.parse(e.data);
+                if (msg && msg.type === "blip" && msg.blip) onBlip(msg.blip);
+              } catch (_) {}
+            });
+            ws.addEventListener("close", () => {
+              clearInterval(pingTimer);
+              if (!openedOnce) {
+                connectSSE();
+                return;
+              }
+              setTimeout(connectWS, retryMs);
+              retryMs = Math.min(30000, retryMs * 2);
+            });
+            ws.addEventListener("error", () => {
+              try { ws.close(); } catch (_) {}
+            });
+          } catch (_) {
+            connectSSE();
+          }
+        };
+        connectWS();
       },
 
       renderVisuals() {
