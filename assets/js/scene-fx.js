@@ -581,15 +581,15 @@ class PixelSceneFX {
       }
     }
 
-    // 15. Scene 11: Knight Rider K.I.T.T. — perspective-masked 8-segment red LED scanner inside nose grille (re-locked!)
+    // 15. Scene 11: Knight Rider K.I.T.T. — perspective-masked 6-segment red LED scanner centered in nose grille
     if (fx.kittScanner) {
-      const [x0, y0] = this.imgToCanvas(0.732, 0.492);
-      const [x1, y1] = this.imgToCanvas(0.768, 0.506);
+      const [x0, y0] = this.imgToCanvas(0.741, 0.494);
+      const [x1, y1] = this.imgToCanvas(0.758, 0.502);
       const dx = x1 - x0;
       const dy = y1 - y0;
       const len = Math.hypot(dx, dy);
       const ang = Math.atan2(dy, dx);
-      const slitH = Math.max(2.2, len * 0.13);
+      const slitH = Math.max(2.0, len * 0.16);
 
       // Ping-pong active head (0..1) + trailing direction
       const phase = this.t * 3.4;
@@ -609,8 +609,8 @@ class PixelSceneFX {
       ctx.fillStyle = "rgba(18, 4, 6, 0.72)";
       ctx.fillRect(0, -slitH * 0.55, len, slitH * 1.1);
 
-      // 8 discrete perspective LED bars with authentic trailing red phosphor decay
-      const segs = 8;
+      // 6 discrete perspective LED bars with authentic trailing red phosphor decay
+      const segs = 6;
       const segW = len / segs;
       const headPos = u * (segs - 1);
       for (let i = 0; i < segs; i++) {
@@ -618,10 +618,10 @@ class PixelSceneFX {
         let brightness = 0.06;
         if (Math.abs(delta) < 0.75) {
           brightness = 1.0 - Math.abs(delta) * 0.35;
-        } else if (delta > 0 && delta < 4.2) {
-          brightness = Math.pow(1 - delta / 4.2, 1.9) * 0.78;
-        } else if (delta < 0 && delta > -1.3) {
-          brightness = (1 + delta / 1.3) * 0.25;
+        } else if (delta > 0 && delta < 3.2) {
+          brightness = Math.pow(1 - delta / 3.2, 1.9) * 0.78;
+        } else if (delta < 0 && delta > -1.1) {
+          brightness = (1 + delta / 1.1) * 0.25;
         }
         const sx = i * segW + 0.4;
         const sw = Math.max(1, segW - 0.9);
@@ -635,7 +635,7 @@ class PixelSceneFX {
       ctx.restore();
 
       // Subtle, unclipped elliptical red reflection on the asphalt directly beneath K.I.T.T.'s nose
-      const [rx, ry] = this.imgToCanvas(0.722 + u * 0.032, 0.548);
+      const [rx, ry] = this.imgToCanvas(0.741 + u * 0.017, 0.546);
       const rad = Math.max(16, w * 0.024);
       ctx.save();
       ctx.translate(rx, ry);
