@@ -933,8 +933,43 @@
           }
         };
 
-        let scrubTimer = null;
+        let scrubReq = 0;
+        let lastPreviewIdx = this.sceneIdx;
+        const previewScene = (idx) => {
+          const sc = SCENES[idx];
+          if (!sc || idx === lastPreviewIdx) return;
+          lastPreviewIdx = idx;
+          const myReq = ++scrubReq;
+          const base = sc.image.replace(/^assets\/scenes\//, "").replace(/\.jpg$/i, "");
+          const cdnBase = (window.SETTEE_SCENE_CDN || "assets/scenes-sharp").replace(/\/+$/, "");
+          const fastUrl = `${cdnBase}/${base}-1440w.webp`;
+          const pre = new Image();
+          pre.src = fastUrl;
+          const apply = () => {
+            if (myReq !== scrubReq) return;
+            const hBg = document.getElementById("hero-bg-img");
+            const hPrev = document.getElementById("hero-bg-prev");
+            if (hBg && hPrev) {
+              hPrev.srcset = hBg.srcset || "";
+              hPrev.src = hBg.src || "";
+              hBg.srcset = "";
+              hBg.src = fastUrl;
+            }
+            document.documentElement.setAttribute("data-scene", sc.id);
+            document.documentElement.style.setProperty("--accent", sc.accent);
+            document.documentElement.style.setProperty("--accent-2", sc.accent2);
+          };
+          if (pre.decode) pre.decode().then(apply).catch(apply);
+          else pre.onload = apply;
+        };
+
+        slider.addEventListener("pointerdown", () => {
+          this.isScrubbing = true;
+          clearTimeout(this.cycleTimer);
+        });
+
         slider.addEventListener("input", () => {
+          this.isScrubbing = true;
           const idx = Number(slider.value);
           updateVisual(idx, true);
           const sc = SCENES[idx];
@@ -944,27 +979,28 @@
             if (numEl) numEl.textContent = `#${sc.id}/${String(SCENES.length).padStart(2, "0")}`;
             if (nameEl) nameEl.textContent = sc.name;
           }
-          clearTimeout(scrubTimer);
-          scrubTimer = setTimeout(() => {
-            if (idx !== this.sceneIdx) this.goToScene(idx, true);
-          }, 55);
+          previewScene(idx);
         });
 
-        slider.addEventListener("change", () => {
-          clearTimeout(scrubTimer);
+        const finishScrub = () => {
+          if (!this.isScrubbing) return;
+          this.isScrubbing = false;
           const idx = Number(slider.value);
           updateVisual(idx, false);
           if (idx !== this.sceneIdx) {
-            this.goToScene(idx, false);
+            this.goToScene(idx, true);
           } else {
             this.scheduleAutoCycle();
           }
-        });
+        };
 
+        slider.addEventListener("change", finishScrub);
         slider.addEventListener("pointerup", () => {
-          if (tip) setTimeout(() => tip.classList.remove("is-visible"), 260);
+          finishScrub();
+          if (tip) setTimeout(() => tip.classList.remove("is-visible"), 180);
         });
         slider.addEventListener("blur", () => {
+          this.isScrubbing = false;
           if (tip) tip.classList.remove("is-visible");
         });
         updateVisual(this.sceneIdx, false);
@@ -972,7 +1008,7 @@
 
       syncSceneSlider() {
         const slider = document.getElementById("scene-slider");
-        if (!slider) return;
+        if (!slider || this.isScrubbing) return;
         slider.max = String(Math.max(0, SCENES.length - 1));
         slider.value = String(this.sceneIdx);
         const max = Math.max(1, SCENES.length - 1);
