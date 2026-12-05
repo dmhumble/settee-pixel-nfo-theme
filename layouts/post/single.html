@@ -6,7 +6,7 @@
     {{- $datedPosts = $datedPosts | append . -}}
   {{- end -}}
 {{- end -}}
-{{- $blips := where $datedPosts "Title" "" | first 10 -}}
+{{- $blips := where $datedPosts "Title" "" | first 25 -}}
 <script>
 window.SETTEE_DATA = {
   blips: [
@@ -47,7 +47,7 @@ window.SETTEE_DATA = {
         <span id="scene-blip-label"><strong>00</strong> // RECENT BLIPS</span>
         <div style="display:inline-flex;gap:8px;align-items:center;">
           <button type="button" class="text-btn micro" id="scene-blip-prev">&lt;</button>
-          <span id="scene-blip-counter" style="color:var(--muted);">1/10</span>
+          <span id="scene-blip-counter" style="color:var(--muted);">1/25</span>
           <button type="button" class="text-btn micro" id="scene-blip-next">&gt;</button>
         </div>
       </div>

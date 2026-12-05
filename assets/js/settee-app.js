@@ -1203,7 +1203,15 @@
           const live = await res.json();
           if (!Array.isArray(live) || !live.length) return;
           if (!window.SETTEE_DATA) window.SETTEE_DATA = { blips: [], rantings: [] };
-          window.SETTEE_DATA.blips = live;
+          const existing = Array.isArray(window.SETTEE_DATA.blips) ? window.SETTEE_DATA.blips : [];
+          const seen = new Set();
+          const merged = [...live, ...existing].filter((b) => {
+            const k = (b && (b.url || b.id || b.text)) || "";
+            if (!k || seen.has(k)) return false;
+            seen.add(k);
+            return true;
+          }).sort((a, b) => new Date(b.timestamp || 0) - new Date(a.timestamp || 0)).slice(0, 25);
+          window.SETTEE_DATA.blips = merged;
           this.blipIdx = 0;
           try { this.renderBlip(); } catch (_) {}
           try { this.renderVisuals(); } catch (_) {}
