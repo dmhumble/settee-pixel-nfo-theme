@@ -559,54 +559,6 @@
           return;
         }
 
-        if (style === "katana") {
-          // Demoscene Katana diagonal flash slice
-          const start = performance.now();
-          const dur = 820;
-          const step = (now) => {
-            const p = Math.min(1, (now - start) / dur);
-            const ease = 1 - Math.pow(1 - p, 3);
-            ctx.clearRect(0, 0, w, h);
-            ctx.save();
-            ctx.strokeStyle = accent;
-            ctx.lineWidth = Math.max(1, (1 - p) * 5);
-            ctx.globalAlpha = Math.sin(p * Math.PI);
-            ctx.beginPath();
-            ctx.moveTo(0, h * (0.85 - ease * 0.65));
-            ctx.lineTo(w, h * (0.15 + ease * 0.65));
-            ctx.stroke();
-            ctx.restore();
-            if (p < 1) this.transitionRaf = requestAnimationFrame(step);
-            else ctx.clearRect(0, 0, w, h);
-          };
-          this.transitionRaf = requestAnimationFrame(step);
-          return;
-        }
-
-        if (style === "techtech") {
-          // Amiga demoscene horizontal sine-wave raster slice
-          const rows = 28;
-          const rowH = h / rows;
-          const start = performance.now();
-          const dur = 1050;
-          const step = (now) => {
-            const p = Math.min(1, (now - start) / dur);
-            const env = Math.sin(p * Math.PI);
-            ctx.clearRect(0, 0, w, h);
-            for (let r = 0; r < rows; r++) {
-              const shift = Math.sin(r * 0.55 + p * 12) * w * 0.12 * env;
-              ctx.fillStyle = r % 2 === 0 ? accent : accentMain;
-              ctx.globalAlpha = env * 0.24;
-              ctx.fillRect(shift, r * rowH, w, Math.max(1, rowH * 0.45));
-            }
-            ctx.globalAlpha = 1;
-            if (p < 1) this.transitionRaf = requestAnimationFrame(step);
-            else ctx.clearRect(0, 0, w, h);
-          };
-          this.transitionRaf = requestAnimationFrame(step);
-          return;
-        }
-
         if (style !== "pixel") {
           ctx.clearRect(0, 0, w, h);
           return;
@@ -807,12 +759,12 @@
         ].join(", ");
         const fallback = `${window.SETTEE_SCENE_CDN}/${base}-2880w.webp`;
 
-        const trClasses = ["is-transitioning", "tr-crossfade", "tr-scanline", "tr-iris", "tr-vhs", "tr-pixel"];
+        const trClasses = ["is-transitioning", "tr-doom", "tr-crossfade", "tr-scanline", "tr-vhs", "tr-pixel"];
         stage.classList.remove(...trClasses);
         clearTimeout(this.transitionTimer);
 
         if (!instant && hBg.src) {
-          const styles = ["doom", "katana", "techtech", "pixel", "crossfade", "scanline", "vhs"];
+          const styles = ["doom", "pixel", "crossfade", "scanline", "vhs"];
           const chosen = this.transitionStyle === "mix"
             ? styles[this.transitionMixIdx++ % styles.length]
             : (styles.includes(this.transitionStyle) ? this.transitionStyle : "doom");
@@ -839,7 +791,7 @@
               if (hFx) hFx.classList.remove("fx-morphing");
             }, 480);
 
-            if (["pixel", "doom", "katana", "techtech"].includes(chosen)) {
+            if (["pixel", "doom"].includes(chosen)) {
               this.runCanvasTransition(chosen);
             }
 
