@@ -1994,7 +1994,17 @@
           };
         }
 
-        // Mobile HelloBar push-down toggle
+        // Mobile HelloBar push-down toggle + live height offset for top-right hero controls
+        const hbRoot = document.getElementById("mobile-hellobar");
+        if (hbRoot) {
+          const syncHbH = () => {
+            const h = Math.round(hbRoot.getBoundingClientRect().height || 0);
+            document.documentElement.style.setProperty("--mobile-hb-h", `${h}px`);
+          };
+          syncHbH();
+          if (window.ResizeObserver) new ResizeObserver(syncHbH).observe(hbRoot);
+          window.addEventListener("resize", syncHbH, { passive: true });
+        }
         const hbToggle = document.getElementById("mobile-hellobar-toggle");
         const hbPanel = document.getElementById("mobile-hellobar-panel");
         const hbCaret = document.getElementById("mobile-hb-caret");

@@ -74,6 +74,7 @@ window.SETTEE_DATA = {
     </div>
     {{ if .Title }}
     <h1 class="post-hero-title p-name">{{ .Title | lower }}</h1>
+    <div id="post-audio-slot" class="post-audio-slot" data-post-path="{{ .RelPermalink }}" hidden></div>
     {{ end }}
     <div class="prose e-content" id="post-prose-body">
       {{- $content := .Content -}}
@@ -220,6 +221,195 @@ window.SETTEE_DATA = {
     window.addEventListener("scroll", updateProgress, { passive: true });
     window.addEventListener("resize", updateProgress, { passive: true });
     updateProgress();
+  }
+
+  // 3. Minimal hairline audio post player (hydrated from live worker /api/audio/map)
+  var audioSlot = document.getElementById("post-audio-slot");
+  var workerBase = (window.SETTEE_LIVE_WORKER || "").replace(/\/+$/, "");
+  if (audioSlot && workerBase && typeof window.fetch === "function") {
+    var normPath = function (p) {
+      var s = String(p || "").trim();
+      if (!s) return "";
+      if (s.charAt(0) !== "/") s = "/" + s;
+      s = s.replace(/\/+$/, "");
+      return s || "/";
+    };
+
+    var fmtTime = function (sec) {
+      if (!isFinite(sec) || sec < 0) sec = 0;
+      var total = Math.floor(sec);
+      var m = Math.floor(total / 60);
+      var s = total % 60;
+      return m + ":" + (s < 10 ? "0" : "") + s;
+    };
+
+    var lookupEntry = function (mapObj, raw) {
+      if (!mapObj || typeof mapObj !== "object") return null;
+      var norm = normPath(raw);
+      var normLower = norm.toLowerCase();
+      var candidates = [raw, norm, norm + "/", normLower, normLower + "/"];
+      for (var i = 0; i < candidates.length; i++) {
+        var c = candidates[i];
+        if (c && Object.prototype.hasOwnProperty.call(mapObj, c) && mapObj[c] && mapObj[c].file) {
+          return mapObj[c];
+        }
+      }
+      var keys = Object.keys(mapObj);
+      for (var k = 0; k < keys.length; k++) {
+        if (normPath(keys[k]).toLowerCase() === normLower && mapObj[keys[k]] && mapObj[keys[k]].file) {
+          return mapObj[keys[k]];
+        }
+      }
+      return null;
+    };
+
+    var mountPlayer = function (entry) {
+      var cleanFile = String(entry.file).replace(/^\/+/, "");
+      var audioSrc = workerBase + "/audio/" + cleanFile + "?v=" + encodeURIComponent(String(entry.bytes || 1));
+      var knownDuration = Number(entry.seconds) || 0;
+      var isSeeking = false;
+      var pendingSeekPct = null;
+
+      var bar = document.createElement("div");
+      bar.className = "post-audio-bar";
+      bar.setAttribute("role", "region");
+      bar.setAttribute("aria-label", "Audio version of this post");
+
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "post-audio-btn";
+      btn.setAttribute("aria-label", "Play audio");
+      btn.setAttribute("aria-pressed", "false");
+      btn.innerHTML =
+        '<svg class="post-audio-icon post-audio-icon-play" viewBox="0 0 10 10" width="10" height="10" aria-hidden="true" shape-rendering="crispEdges"><polygon points="2,1 9,5 2,9" fill="currentColor"/></svg>' +
+        '<svg class="post-audio-icon post-audio-icon-pause" viewBox="0 0 10 10" width="10" height="10" aria-hidden="true" shape-rendering="crispEdges"><rect x="2" y="1" width="2" height="8" fill="currentColor"/><rect x="6" y="1" width="2" height="8" fill="currentColor"/></svg>';
+
+      var trackWrap = document.createElement("div");
+      trackWrap.className = "post-audio-track-wrap";
+
+      var seek = document.createElement("input");
+      seek.type = "range";
+      seek.className = "post-audio-seek";
+      seek.min = "0";
+      seek.max = "1000";
+      seek.step = "1";
+      seek.value = "0";
+      seek.setAttribute("aria-label", "Seek audio");
+      seek.style.setProperty("--seek-pct", "0%");
+      trackWrap.appendChild(seek);
+
+      var timeEl = document.createElement("span");
+      timeEl.className = "post-audio-time";
+      timeEl.textContent = "0:00 / " + fmtTime(knownDuration);
+
+      var labelEl = document.createElement("span");
+      labelEl.className = "post-audio-label micro";
+      labelEl.textContent = "LISTEN \u00b7 AI CLONE OF PHIL'S VOICE";
+
+      var audio = document.createElement("audio");
+      audio.preload = "none";
+      audio.src = audioSrc;
+
+      var syncUI = function (cur, dur) {
+        var d = dur > 0 ? dur : knownDuration;
+        var pct = d > 0 ? Math.min(100, Math.max(0, (cur / d) * 100)) : 0;
+        seek.value = String(Math.round(pct * 10));
+        seek.style.setProperty("--seek-pct", pct.toFixed(2) + "%");
+        timeEl.textContent = fmtTime(cur) + " / " + fmtTime(d);
+      };
+
+      btn.addEventListener("click", function () {
+        if (audio.paused) {
+          var p = audio.play();
+          if (p && typeof p.catch === "function") p.catch(function () {});
+        } else {
+          audio.pause();
+        }
+      });
+
+      audio.addEventListener("play", function () {
+        bar.classList.add("is-playing");
+        btn.setAttribute("aria-label", "Pause audio");
+        btn.setAttribute("aria-pressed", "true");
+      });
+
+      audio.addEventListener("pause", function () {
+        bar.classList.remove("is-playing");
+        btn.setAttribute("aria-label", "Play audio");
+        btn.setAttribute("aria-pressed", "false");
+      });
+
+      audio.addEventListener("ended", function () {
+        bar.classList.remove("is-playing");
+        btn.setAttribute("aria-label", "Play audio");
+        btn.setAttribute("aria-pressed", "false");
+        syncUI(knownDuration, knownDuration);
+      });
+
+      var onMeta = function () {
+        if (isFinite(audio.duration) && audio.duration > 0) {
+          knownDuration = audio.duration;
+          if (pendingSeekPct !== null) {
+            audio.currentTime = pendingSeekPct * knownDuration;
+            pendingSeekPct = null;
+          }
+          if (!isSeeking) syncUI(audio.currentTime || 0, knownDuration);
+        }
+      };
+      audio.addEventListener("loadedmetadata", onMeta);
+      audio.addEventListener("durationchange", onMeta);
+
+      audio.addEventListener("timeupdate", function () {
+        if (!isSeeking) {
+          syncUI(audio.currentTime || 0, isFinite(audio.duration) ? audio.duration : knownDuration);
+        }
+      });
+
+      seek.addEventListener("pointerdown", function () { isSeeking = true; });
+      seek.addEventListener("pointerup", function () { isSeeking = false; });
+      seek.addEventListener("blur", function () { isSeeking = false; });
+
+      seek.addEventListener("input", function () {
+        isSeeking = true;
+        var pct = Number(seek.value) / 1000;
+        seek.style.setProperty("--seek-pct", (pct * 100).toFixed(2) + "%");
+        timeEl.textContent = fmtTime(pct * knownDuration) + " / " + fmtTime(knownDuration);
+      });
+
+      seek.addEventListener("change", function () {
+        var pct = Number(seek.value) / 1000;
+        isSeeking = false;
+        if (isFinite(audio.duration) && audio.duration > 0) {
+          audio.currentTime = pct * audio.duration;
+        } else {
+          pendingSeekPct = pct;
+          audio.load();
+        }
+      });
+
+      bar.appendChild(btn);
+      bar.appendChild(trackWrap);
+      bar.appendChild(timeEl);
+      bar.appendChild(labelEl);
+      bar.appendChild(audio);
+
+      audioSlot.textContent = "";
+      audioSlot.appendChild(bar);
+      audioSlot.hidden = false;
+    };
+
+    var rawPath = audioSlot.getAttribute("data-post-path") || window.location.pathname || "";
+    window.fetch(workerBase + "/api/audio/map", { credentials: "omit" })
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (data) {
+        if (!data || typeof data !== "object") return;
+        var sourceMap = (data.map && typeof data.map === "object")
+          ? data.map
+          : ((data.posts && typeof data.posts === "object") ? data.posts : data);
+        var entry = lookupEntry(sourceMap, rawPath);
+        if (entry && entry.file) mountPlayer(entry);
+      })
+      .catch(function () {});
   }
 })();
 </script>
