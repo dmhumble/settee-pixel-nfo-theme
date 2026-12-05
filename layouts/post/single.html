@@ -1,31 +1,138 @@
 {{ define "main" }}
-<article class="single-post h-entry" style="max-width:700px;margin:0 auto;">
-  <div class="section-head">
-    <a class="section-kicker micro u-url" href="{{ .Permalink }}" style="text-decoration:none;">
-      <time class="dt-published" datetime="{{ .Date.Format "2006-01-02T15:04:05Z07:00" }}">{{ .Date.Format "02 JAN 2006 // 15:04" }}</time>
-    </a>
-    <a class="text-btn micro" href="{{ "/" | relURL }}">&lt; BACK</a>
-  </div>
-  {{ if .Title }}
-  <h1 class="lead-title p-name" style="margin-bottom:24px;">{{ .Title | lower }}</h1>
-  {{ end }}
-  <div class="prose e-content">
-    {{- $content := .Content -}}
-    {{- $content = replaceRE `src="sett\.ee/uploads/` `src="https://sett.ee/uploads/` $content -}}
-    {{- with .Site.Params.uploads_base -}}
-      {{- $base := strings.TrimSuffix "/" . -}}
-      {{- $content = replaceRE `src="uploads/` (printf `src="%s/uploads/` $base) $content -}}
-    {{- end -}}
-    {{ $content | safeHTML }}
-  </div>
-
-  {{ if .Site.Params.include_conversation }}
-  <section class="mb-conversation-wrap" aria-label="Conversation">
-    <div class="section-head" style="margin-top:44px;margin-bottom:18px;">
-      <span class="section-kicker micro"><strong>//</strong> CONVERSATION</span>
+<div class="post-three-col">
+  <!-- LEFT STICKY COLUMN: RECENT BLIPS (desktop only, hidden on mobile) -->
+  <aside class="post-rail-left" aria-label="Recent Blips">
+    <div class="post-sticky-box">
+      <div class="post-rail-head micro">
+        <span><strong>00</strong> // RECENT BLIPS</span>
+        <div style="display:inline-flex;gap:8px;align-items:center;">
+          <button type="button" class="text-btn micro" id="post-blip-prev">&lt;</button>
+          <span id="post-blip-count">1/1</span>
+          <button type="button" class="text-btn micro" id="post-blip-next">&gt;</button>
+        </div>
+      </div>
+      <div id="post-blip-media"></div>
+      <p id="post-blip-text" class="post-blip-text">loading latest blip…</p>
+      <div class="post-rail-foot micro">
+        <span id="post-blip-date">—</span>
+        <a id="post-blip-link" href="/" style="color:var(--accent-2);text-decoration:none;">SETT.EE ↗</a>
+      </div>
     </div>
-    <script type="text/javascript" src="https://micro.blog/conversation.js?url={{ .Permalink }}"></script>
-  </section>
-  {{ end }}
-</article>
+  </aside>
+
+  <!-- CENTER COLUMN: MAIN POST -->
+  <article class="single-post h-entry">
+    <div class="section-head">
+      <a class="section-kicker micro u-url" href="{{ .Permalink }}" style="text-decoration:none;">
+        <time class="dt-published" datetime="{{ .Date.Format "2006-01-02T15:04:05Z07:00" }}">{{ .Date.Format "02 JAN 2006 // 15:04" }}</time>
+      </a>
+      <a class="text-btn micro" href="{{ "/" | relURL }}">&lt; BACK</a>
+    </div>
+    {{ if .Title }}
+    <h1 class="post-hero-title p-name">{{ .Title | lower }}</h1>
+    {{ end }}
+    <div class="prose e-content" id="post-prose-body">
+      {{- $content := .Content -}}
+      {{- $content = replaceRE `src="sett\.ee/uploads/` `src="https://sett.ee/uploads/` $content -}}
+      {{- with .Site.Params.uploads_base -}}
+        {{- $base := strings.TrimSuffix "/" . -}}
+        {{- $content = replaceRE `src="uploads/` (printf `src="%s/uploads/` $base) $content -}}
+      {{- end -}}
+      {{ $content | safeHTML }}
+    </div>
+
+    {{ if .Site.Params.include_conversation }}
+    <section class="mb-conversation-wrap" aria-label="Conversation">
+      <div class="section-head" style="margin-top:44px;margin-bottom:18px;">
+        <span class="section-kicker micro"><strong>//</strong> CONVERSATION</span>
+      </div>
+      <script type="text/javascript" src="https://micro.blog/conversation.js?url={{ .Permalink }}"></script>
+    </section>
+    {{ end }}
+  </article>
+
+  <!-- RIGHT STICKY COLUMN: blog.humbleha.us-style CHAPTER RAIL + META (desktop only) -->
+  <aside class="post-rail-right" aria-label="Post navigation">
+    <div class="post-sticky-box">
+      <div class="post-rail-head micro">
+        <span><strong>//</strong> READING</span>
+        <span>{{ .ReadingTime }} MIN</span>
+      </div>
+      <nav id="post-toc-nav" class="post-toc-nav" aria-label="Chapters"></nav>
+      {{- with .Params.categories }}
+      <div class="post-rail-tags">
+        <div class="micro" style="color:var(--muted);margin-bottom:6px;">FILED UNDER</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;">
+          {{- range . }}
+          <a class="post-tag-chip micro" href="{{ (printf "/categories/%s/" (. | urlize)) | relURL }}">{{ . | upper }}</a>
+          {{- end }}
+        </div>
+      </div>
+      {{- end }}
+      <div class="post-rail-foot micro">
+        <span>{{ .WordCount }} WORDS</span>
+        <button type="button" class="text-btn micro" onclick="window.scrollTo({top:0,behavior:'smooth'})" style="color:var(--accent-2);">↑ TOP</button>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script>
+(function(){
+  // 1. Hydrate left sticky Recent Blips rail from live.sett.ee/api/blips
+  if (window.SETTEE_LIVE_WORKER) {
+    let blips = [], idx = 0;
+    const render = () => {
+      if (!blips.length) return;
+      idx = (idx + blips.length) % blips.length;
+      const b = blips[idx];
+      const cnt = document.getElementById("post-blip-count");
+      const txt = document.getElementById("post-blip-text");
+      const dt = document.getElementById("post-blip-date");
+      const lnk = document.getElementById("post-blip-link");
+      const med = document.getElementById("post-blip-media");
+      if (cnt) cnt.textContent = `${idx + 1}/${blips.length}`;
+      if (txt) txt.textContent = (b.text || "(visual blip)").toLowerCase();
+      if (dt) dt.textContent = (b.date || "").split("//")[0].trim().toUpperCase();
+      if (lnk && b.url) lnk.href = b.url;
+      if (med) med.innerHTML = b.image ? `<a href="${b.url || "/"}" style="display:block;margin-bottom:8px;"><img src="${b.image}" alt="" loading="lazy" style="width:100%;border-radius:4px;display:block;border:1px solid var(--rule);" /></a>` : "";
+    };
+    fetch(window.SETTEE_LIVE_WORKER + "/api/blips").then(r => r.ok ? r.json() : []).then(d => {
+      if (Array.isArray(d) && d.length) { blips = d; render(); }
+    }).catch(() => {});
+    const p = document.getElementById("post-blip-prev");
+    const n = document.getElementById("post-blip-next");
+    if (p) p.onclick = () => { idx--; render(); };
+    if (n) n.onclick = () => { idx++; render(); };
+  }
+
+  // 2. Build blog.humbleha.us-style chapter rail from h2/h3 headings with scroll-spy
+  const prose = document.getElementById("post-prose-body");
+  const toc = document.getElementById("post-toc-nav");
+  if (prose && toc) {
+    const hs = [...prose.querySelectorAll("h2, h3")];
+    if (hs.length) {
+      hs.forEach((h, i) => {
+        if (!h.id) h.id = "sec-" + i;
+        const a = document.createElement("a");
+        a.href = "#" + h.id;
+        a.textContent = h.textContent.trim().toLowerCase();
+        a.className = "post-toc-link" + (h.tagName === "H3" ? " is-sub" : "");
+        toc.appendChild(a);
+      });
+      const links = [...toc.querySelectorAll("a")];
+      const obs = new IntersectionObserver((entries) => {
+        entries.forEach(e => {
+          if (e.isIntersecting) {
+            links.forEach(l => l.classList.toggle("active", l.getAttribute("href") === "#" + e.target.id));
+          }
+        });
+      }, { rootMargin: "-15% 0px -70% 0px" });
+      hs.forEach(h => obs.observe(h));
+    } else {
+      toc.style.display = "none";
+    }
+  }
+})();
+</script>
 {{ end }}

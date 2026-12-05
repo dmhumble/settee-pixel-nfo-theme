@@ -74,6 +74,17 @@
               </div>
             </div>
             <div class="settings-field">
+              <div class="settings-label micro"><span>BODY FONT &amp; TONE</span><span id="settings-body-status">CLEAN / CRISP</span></div>
+              <div class="settings-pills">
+                <button type="button" class="setting-pill micro" data-body-font="plex">PLEX</button>
+                <button type="button" class="setting-pill micro" data-body-font="inter">CLEAN</button>
+                <button type="button" class="setting-pill micro" data-body-font="newsreader">SERIF</button>
+                <button type="button" class="setting-pill micro" data-body-tone="crisp">CRISP</button>
+                <button type="button" class="setting-pill micro" data-body-tone="warm">WARM</button>
+                <button type="button" class="setting-pill micro" data-body-tone="soft">SOFT</button>
+              </div>
+            </div>
+            <div class="settings-field">
               <div class="settings-label micro"><span>WIREFRAME LOGO</span><span id="settings-logo-status">AUTO</span></div>
               <div class="settings-pills">
                 <button type="button" class="setting-pill micro" data-logo-btn="auto">AUTO</button>
@@ -91,16 +102,15 @@
           <div class="settings-card">
             <div class="settings-card-head micro">
               <span>02 // SCENE CYCLE</span>
-              <span id="settings-cycle-status" style="color:var(--accent-2);">AUTO 14S</span>
+              <span id="settings-cycle-status" style="color:var(--accent-2);">AUTO 60S</span>
             </div>
             <div class="settings-field">
               <div class="settings-label micro"><span>AUTO-CYCLE PACE</span></div>
               <div class="settings-pills" role="group" aria-label="Auto cycle pace">
                 <button type="button" class="setting-pill micro" data-cycle-btn="0">OFF</button>
-                <button type="button" class="setting-pill micro" data-cycle-btn="8">8S</button>
-                <button type="button" class="setting-pill micro active" data-cycle-btn="14">14S</button>
-                <button type="button" class="setting-pill micro" data-cycle-btn="22">22S</button>
+                <button type="button" class="setting-pill micro" data-cycle-btn="14">14S</button>
                 <button type="button" class="setting-pill micro" data-cycle-btn="35">35S</button>
+                <button type="button" class="setting-pill micro active" data-cycle-btn="60">60S</button>
               </div>
             </div>
             <div class="settings-field">
@@ -110,11 +120,13 @@
               </div>
               <div class="settings-pills" role="group" aria-label="Scene transition style">
                 <button type="button" class="setting-pill micro active" data-tr-btn="mix">MIX</button>
-                <button type="button" class="setting-pill micro" data-tr-btn="crossfade">CROSSFADE</button>
-                <button type="button" class="setting-pill micro" data-tr-btn="scanline">SCANLINE</button>
-                <button type="button" class="setting-pill micro" data-tr-btn="iris">IRIS</button>
+                <button type="button" class="setting-pill micro" data-tr-btn="doom">DOOM</button>
+                <button type="button" class="setting-pill micro" data-tr-btn="katana">KATANA</button>
+                <button type="button" class="setting-pill micro" data-tr-btn="techtech">TECHTECH</button>
+                <button type="button" class="setting-pill micro" data-tr-btn="pixel">PIXEL</button>
+                <button type="button" class="setting-pill micro" data-tr-btn="crossfade">FADE</button>
+                <button type="button" class="setting-pill micro" data-tr-btn="scanline">SCAN</button>
                 <button type="button" class="setting-pill micro" data-tr-btn="vhs">VHS</button>
-                <button type="button" class="setting-pill micro" data-tr-btn="pixel">PIXEL WAVE</button>
               </div>
             </div>
           </div>
@@ -136,6 +148,16 @@
             <div class="settings-toggle-row">
               <span style="color:#6d7484;">Support the site</span>
               <a class="settings-subtle-link micro" href="https://ko-fi.com/phil" target="_blank" rel="noopener">BUY ME A COFFEE ↗</a>
+            </div>
+            <div class="settings-field" style="margin-top:4px;padding-top:8px;border-top:1px solid var(--rule);">
+              <div class="settings-label micro"><span>RSS &amp; FEEDS</span></div>
+              <div class="rss-feed-pills">
+                <a class="rss-pill rss-site micro" href="/feed.xml" target="_blank" rel="noopener">SITE RSS</a>
+                <a class="rss-pill rss-json micro" href="/feed.json" target="_blank" rel="noopener">JSON</a>
+                <a class="rss-pill rss-pod micro" href="/podcast.xml" target="_blank" rel="noopener">PODCAST</a>
+                <a class="rss-pill rss-yt micro" href="https://youtube.com/@r3wind" target="_blank" rel="noopener">YOUTUBE</a>
+                <a class="rss-pill rss-bsky micro" href="https://bsky.app/profile/humbleha.us" target="_blank" rel="noopener">BLUESKY</a>
+              </div>
             </div>
           </div>
         </div>

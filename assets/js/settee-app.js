@@ -98,7 +98,7 @@
         accent: "#ff9e44", accent2: "#5ce1e6",
         fx: {
           rain: 0.22, rainColor: "235, 215, 190", mist: 1.1, mistColor: "255, 215, 160",
-          pulseColor: "255, 158, 68", fluxArcs: true,
+          pulseColor: "255, 158, 68", fluxArcs: false,
           glows: [
             // Flickering parking-lot sodium lamps
             { x: 0.292, y: 0.278, r: 0.22, color: "255, 172, 76", alpha: 0.16, speed: 1.7, phase: 0.3, flicker: true, imgSpace: true },
@@ -110,16 +110,7 @@
             // Neon mall marquee hum
             { x: 0.405, y: 0.185, r: 0.20, color: "92, 225, 230", alpha: 0.13, speed: 2.2, phase: 1.8, flicker: true, imgSpace: true }
           ],
-          blinks: [
-            // Road/lot lamp bulbs flickering
-            { x: 0.068, y: 0.125, color: "255, 185, 92", speed: 2.4, phase: 0.2, size: 2, flicker: true, imgSpace: true },
-            { x: 0.292, y: 0.278, color: "255, 195, 108", speed: 1.9, phase: 1.5, size: 2, flicker: true, imgSpace: true },
-            { x: 0.818, y: 0.195, color: "255, 195, 108", speed: 2.2, phase: 2.9, size: 2, flicker: true, imgSpace: true },
-            // DeLorean headlights + pulsing red taillights
-            { x: 0.568, y: 0.556, color: "255, 240, 195", speed: 3.4, phase: 0.0, size: 2, flicker: true, imgSpace: true },
-            { x: 0.706, y: 0.580, color: "255, 68, 62", speed: 2.8, phase: 0.7, size: 2, flicker: true, imgSpace: true },
-            { x: 0.684, y: 0.594, color: "255, 130, 58", speed: 2.8, phase: 2.1, size: 2, flicker: true, imgSpace: true }
-          ]
+          blinks: []
         }
       },
       {
@@ -260,11 +251,7 @@
             { x: 0.268, y: 0.225, r: 0.18, color: "255, 162, 64", alpha: 0.16, speed: 1.4, phase: 0.8, flicker: true, imgSpace: true },
             { x: 0.625, y: 0.315, r: 0.18, color: "255, 162, 64", alpha: 0.15, speed: 1.7, phase: 2.1, flicker: true, imgSpace: true }
           ],
-          blinks: [
-            { x: 0.815, y: 0.640, color: "57, 230, 129", speed: 3.0, phase: 0.2, size: 2, soft: false, imgSpace: true },
-            { x: 0.842, y: 0.645, color: "255, 82, 68", speed: 1.6, phase: 1.4, size: 2, soft: false, imgSpace: true },
-            { x: 0.625, y: 0.315, color: "255, 188, 96", speed: 1.9, phase: 0.5, size: 2, flicker: true, imgSpace: true }
-          ]
+          blinks: []
         }
       },
       {
@@ -316,9 +303,7 @@
             { x: 0.62, y: 0.42, r: 0.28, color: "255, 62, 157", alpha: 0.15, speed: 2.4, phase: 0.0, flicker: true, imgSpace: true },
             { x: 0.76, y: 0.60, r: 0.24, color: "74, 180, 255", alpha: 0.15, speed: 4.5, phase: 1.1, flicker: true, imgSpace: true }
           ],
-          blinks: [
-            { x: 0.76, y: 0.58, color: "120, 220, 255", speed: 5.5, phase: 0.2, size: 2, flicker: true, imgSpace: true }
-          ]
+          blinks: []
         }
       },
       {
@@ -354,8 +339,10 @@
       cutScenes: new Set(JSON.parse(localStorage.getItem("settee_cut_scenes") || "[]")),
       blipPinned: false,
       titleFont: "plex",
+      bodyFont: "inter",
+      bodyTone: "crisp",
       logoStyle: "auto",
-      cycleSeconds: 14,
+      cycleSeconds: 60,
       transitionStyle: "mix",
       transitionMixIdx: 0,
       cycleTimer: null,
@@ -405,6 +392,8 @@
         try {
           const saved = JSON.parse(localStorage.getItem("settee_settings") || "{}");
           if (saved.titleFont) this.titleFont = saved.titleFont;
+          if (saved.bodyFont) this.bodyFont = saved.bodyFont;
+          if (saved.bodyTone) this.bodyTone = saved.bodyTone;
           if (saved.logoStyle !== undefined) this.logoStyle = String(saved.logoStyle);
           if (typeof saved.cycleSeconds === "number") this.cycleSeconds = saved.cycleSeconds;
           if (typeof saved.scenePaused === "boolean") this.scenePaused = saved.scenePaused;
@@ -416,12 +405,16 @@
           this.cycleSeconds = 0;
         }
         document.documentElement.setAttribute("data-title-font", this.titleFont);
+        document.documentElement.setAttribute("data-body-font", this.bodyFont);
+        document.documentElement.setAttribute("data-body-tone", this.bodyTone);
       },
 
       saveSettings() {
         try {
           localStorage.setItem("settee_settings", JSON.stringify({
             titleFont: this.titleFont,
+            bodyFont: this.bodyFont,
+            bodyTone: this.bodyTone,
             logoStyle: this.logoStyle,
             cycleSeconds: this.cycleSeconds,
             scenePaused: !!this.scenePaused,
@@ -433,9 +426,15 @@
       applySettingsUI() {
         const fontLabels = { plex: "PLEX", dmsans: "DM SANS", geist: "GEIST", newsreader: "NEWSREADER", instrument: "INSTRUMENT" };
         document.documentElement.setAttribute("data-title-font", this.titleFont);
+        document.documentElement.setAttribute("data-body-font", this.bodyFont);
+        document.documentElement.setAttribute("data-body-tone", this.bodyTone);
         const fLabel = document.getElementById("settings-font-current");
         if (fLabel) fLabel.textContent = fontLabels[this.titleFont] || this.titleFont.toUpperCase();
         document.querySelectorAll("[data-font-btn]").forEach(b => b.classList.toggle("active", b.dataset.fontBtn === this.titleFont));
+        document.querySelectorAll("[data-body-font]").forEach(b => b.classList.toggle("active", b.dataset.bodyFont === this.bodyFont));
+        document.querySelectorAll("[data-body-tone]").forEach(b => b.classList.toggle("active", b.dataset.bodyTone === this.bodyTone));
+        const bStat = document.getElementById("settings-body-status");
+        if (bStat) bStat.textContent = `${this.bodyFont.toUpperCase()} / ${this.bodyTone.toUpperCase()}`;
         document.querySelectorAll("[data-logo-btn]").forEach(b => b.classList.toggle("active", b.dataset.logoBtn === String(this.logoStyle)));
         const lStat = document.getElementById("settings-logo-status");
         if (lStat) lStat.textContent = this.logoStyle === "auto" ? "AUTO" : `0${Number(this.logoStyle) + 1}`;
@@ -517,6 +516,96 @@
         const ctx = canvas.getContext("2d");
         const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent-2").trim() || "#5ce1e6";
         const accentMain = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#ff4fa3";
+
+        if (style === "doom") {
+          // Authentic DOOM random-walk vertical column melt (ported from bladecollectivedemoscene pool.js)
+          const cols = Math.min(72, Math.max(32, Math.round(w / 8)));
+          const colW = w / cols;
+          const delays = [Math.random() * 0.22];
+          for (let c = 1; c < cols; c++) {
+            delays.push(Math.min(0.28, Math.max(0, delays[c - 1] + 0.035 * (Math.floor(Math.random() * 3) - 1))));
+          }
+          const hPrev = document.getElementById("header-backdrop-prev");
+          const start = performance.now();
+          const dur = 1150;
+          const step = (now) => {
+            const p = Math.min(1, (now - start) / dur);
+            ctx.clearRect(0, 0, w, h);
+            for (let c = 0; c < cols; c++) {
+              const t = Math.min(1, Math.max(0, (p - delays[c]) / 0.72));
+              const dropY = h * t * t;
+              if (dropY >= h) continue;
+              const x = c * colW;
+              if (hPrev && hPrev.complete && hPrev.naturalWidth) {
+                const sx = (c / cols) * hPrev.naturalWidth;
+                const sw = hPrev.naturalWidth / cols;
+                try {
+                  ctx.drawImage(hPrev, sx, 0, sw, hPrev.naturalHeight, x, dropY, colW + 0.8, h);
+                } catch (_) {
+                  ctx.fillStyle = "rgba(8, 10, 15, 0.92)";
+                  ctx.fillRect(x, dropY, colW + 0.8, h - dropY);
+                }
+              } else {
+                ctx.fillStyle = "rgba(8, 10, 15, 0.92)";
+                ctx.fillRect(x, dropY, colW + 0.8, h - dropY);
+              }
+              ctx.fillStyle = c % 2 === 0 ? accent : accentMain;
+              ctx.fillRect(x, Math.max(0, dropY - 2), colW + 0.8, 2);
+            }
+            if (p < 1) this.transitionRaf = requestAnimationFrame(step);
+            else ctx.clearRect(0, 0, w, h);
+          };
+          this.transitionRaf = requestAnimationFrame(step);
+          return;
+        }
+
+        if (style === "katana") {
+          // Demoscene Katana diagonal flash slice
+          const start = performance.now();
+          const dur = 820;
+          const step = (now) => {
+            const p = Math.min(1, (now - start) / dur);
+            const ease = 1 - Math.pow(1 - p, 3);
+            ctx.clearRect(0, 0, w, h);
+            ctx.save();
+            ctx.strokeStyle = accent;
+            ctx.lineWidth = Math.max(1, (1 - p) * 5);
+            ctx.globalAlpha = Math.sin(p * Math.PI);
+            ctx.beginPath();
+            ctx.moveTo(0, h * (0.85 - ease * 0.65));
+            ctx.lineTo(w, h * (0.15 + ease * 0.65));
+            ctx.stroke();
+            ctx.restore();
+            if (p < 1) this.transitionRaf = requestAnimationFrame(step);
+            else ctx.clearRect(0, 0, w, h);
+          };
+          this.transitionRaf = requestAnimationFrame(step);
+          return;
+        }
+
+        if (style === "techtech") {
+          // Amiga demoscene horizontal sine-wave raster slice
+          const rows = 28;
+          const rowH = h / rows;
+          const start = performance.now();
+          const dur = 1050;
+          const step = (now) => {
+            const p = Math.min(1, (now - start) / dur);
+            const env = Math.sin(p * Math.PI);
+            ctx.clearRect(0, 0, w, h);
+            for (let r = 0; r < rows; r++) {
+              const shift = Math.sin(r * 0.55 + p * 12) * w * 0.12 * env;
+              ctx.fillStyle = r % 2 === 0 ? accent : accentMain;
+              ctx.globalAlpha = env * 0.24;
+              ctx.fillRect(shift, r * rowH, w, Math.max(1, rowH * 0.45));
+            }
+            ctx.globalAlpha = 1;
+            if (p < 1) this.transitionRaf = requestAnimationFrame(step);
+            else ctx.clearRect(0, 0, w, h);
+          };
+          this.transitionRaf = requestAnimationFrame(step);
+          return;
+        }
 
         if (style !== "pixel") {
           ctx.clearRect(0, 0, w, h);
@@ -723,10 +812,10 @@
         clearTimeout(this.transitionTimer);
 
         if (!instant && hBg.src) {
-          const styles = ["crossfade", "scanline", "iris", "vhs", "pixel"];
+          const styles = ["doom", "katana", "techtech", "pixel", "crossfade", "scanline", "vhs"];
           const chosen = this.transitionStyle === "mix"
             ? styles[this.transitionMixIdx++ % styles.length]
-            : (styles.includes(this.transitionStyle) ? this.transitionStyle : "crossfade");
+            : (styles.includes(this.transitionStyle) ? this.transitionStyle : "doom");
 
           // Preload + decode the next backdrop before starting animation so there is zero pop or bounce
           const reqId = (this._trReqId = (this._trReqId || 0) + 1);
@@ -750,8 +839,8 @@
               if (hFx) hFx.classList.remove("fx-morphing");
             }, 480);
 
-            if (chosen === "pixel") {
-              this.runCanvasTransition("pixel");
+            if (["pixel", "doom", "katana", "techtech"].includes(chosen)) {
+              this.runCanvasTransition(chosen);
             }
 
             fBg.classList.add("fade-out");
@@ -1291,6 +1380,24 @@
           };
         }
 
+        // Body font & color tone testers (inside top-middle settings drawer)
+        document.querySelectorAll("[data-body-font]").forEach((btn) => {
+          btn.onclick = () => {
+            this.bodyFont = btn.dataset.bodyFont;
+            this.saveSettings();
+            this.applySettingsUI();
+            tactileAudio.tick(620, 0.022, 0.028);
+          };
+        });
+        document.querySelectorAll("[data-body-tone]").forEach((btn) => {
+          btn.onclick = () => {
+            this.bodyTone = btn.dataset.bodyTone;
+            this.saveSettings();
+            this.applySettingsUI();
+            tactileAudio.tick(580, 0.022, 0.028);
+          };
+        });
+
         // Wireframe logo style switcher (inside top-middle settings drawer)
         document.querySelectorAll("[data-logo-btn]").forEach((btn) => {
           btn.onclick = () => {
@@ -1455,9 +1562,30 @@
         }
 
         window.addEventListener("keydown", (e) => {
-          if (this.modalOpen || ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
+          if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
           if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
             const dir = e.key === "ArrowRight" ? 1 : -1;
+            if (this.modalOpen) {
+              const blips = (window.SETTEE_DATA && window.SETTEE_DATA.blips) || [];
+              if (!blips.length) return;
+              this.blipIdx = (this.blipIdx + dir + blips.length) % blips.length;
+              try { try { this.renderBlip(); } catch (_) {} } catch (_) {}
+              const nextB = blips[this.blipIdx];
+              if (nextB && (nextB.media || nextB.image)) {
+                this.openMediaModal(nextB);
+              } else if (nextB) {
+                // Show text-only blip inside modal cleanly
+                const stage = document.getElementById("media-modal-stage");
+                if (stage) stage.innerHTML = `<div style="padding:36px 28px;max-width:520px;font-size:17px;line-height:1.65;color:var(--text);">${(nextB.text || "").toLowerCase()}</div>`;
+                const mt = document.getElementById("media-modal-type");
+                if (mt) mt.textContent = "BLIP";
+                const md = document.getElementById("media-modal-date");
+                if (md) md.textContent = (nextB.date || "").split("//")[0].trim().toUpperCase();
+                const mc = document.getElementById("media-modal-caption");
+                if (mc) mc.textContent = "";
+              }
+              return;
+            }
             if (this.blipHovered) {
               stepBlip(dir);
             } else {
