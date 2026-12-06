@@ -2033,6 +2033,10 @@ select:focus,
   transform: none;
   transition-duration: var(--td-open-dur);
 }
+.top-drawer-root:not(.is-ready) .top-drawer-panel,
+.top-drawer-root:not(.is-ready) .top-drawer-backdrop {
+  transition: none !important;
+}
 
 /* Pull-tab handle anchored at top-right (15px from top & right, mirroring LIVE // IRL on the left) */
 .top-drawer-handle {

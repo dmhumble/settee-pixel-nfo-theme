@@ -35,8 +35,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=Geist:wght@400;500&family=IBM+Plex+Sans:wght@400;500&family=Instrument+Serif&family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Silkscreen:wght@400&display=swap" rel="stylesheet" />
-  {{- $css := resources.Get "css/styles.css" | minify | fingerprint -}}
-  <link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}" onerror="this.onerror=null;this.href='{{ $css.RelPermalink }}?r='+Date.now()" />
+  {{- $css := resources.Get "css/styles.css" | minify -}}
+  <style>{{ $css.Content | safeCSS }}</style>
   {{- if .HasShortcode "github-audio" }}<link rel="stylesheet" href="{{ "css/github-audio.css" | relURL }}" />{{ end }}
   {{- if in .Content "class=\"highlight\"" }}<link rel="stylesheet" href="{{ "css/syntax.css" | relURL }}" />{{ end }}
   {{ partial "microblog_head.html" . }}

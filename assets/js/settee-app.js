@@ -795,6 +795,8 @@
         const handle = document.getElementById("top-drawer-handle");
         const backdrop = document.getElementById("top-drawer-backdrop");
         const closeBtn = document.getElementById("top-drawer-close");
+        if (!root || !handle) return;
+        requestAnimationFrame(() => root.classList.add("is-ready"));
         const setOpen = (open) => {
           this.drawerOpen = open;
           root.classList.toggle("is-open", open);

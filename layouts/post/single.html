@@ -1,6 +1,6 @@
 {{ define "main" }}
-{{- $postCss := resources.Get "css/post-page.css" | minify | fingerprint -}}
-<link rel="stylesheet" href="{{ $postCss.RelPermalink }}" integrity="{{ $postCss.Data.Integrity }}" onerror="this.onerror=null;this.href='{{ $postCss.RelPermalink }}?r='+Date.now()" />
+{{- $postCss := resources.Get "css/post-page.css" | minify -}}
+<style>{{ $postCss.Content | safeCSS }}</style>
 {{- /* Hydrate window.SETTEE_DATA.blips from Hugo pages for instant render; settee-app.js upgrades live from live.sett.ee/api/blips */ -}}
 {{- $datedPosts := slice -}}
 {{- range .Site.RegularPages -}}
