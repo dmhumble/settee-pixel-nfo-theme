@@ -3266,7 +3266,16 @@
               stepBlip(dir);
             } else {
               e.preventDefault();
-              this.goToScene(this.nextKeptIndex(this.sceneIdx + dir, dir));
+              this._sceneHistory = this._sceneHistory || [];
+              if (dir === -1 && this._sceneHistory.length > 0) {
+                this.goToScene(this._sceneHistory.pop());
+              } else {
+                this._sceneHistory.push(this.sceneIdx);
+                if (this._sceneHistory.length > 40) this._sceneHistory.shift();
+                let rand = Math.floor(Math.random() * SCENES.length);
+                if (rand === this.sceneIdx && SCENES.length > 1) rand = (rand + 1) % SCENES.length;
+                this.goToScene(this.nextKeptIndex(rand, 1));
+              }
             }
           }
         });

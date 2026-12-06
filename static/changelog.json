@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.1",
+  "version": "v1.4.2",
   "updated": "2026-12-06",
   "entries": [
+    {
+      "v": "v1.4.2",
+      "date": "2026-12-06",
+      "short": "Arrow keys (<- / ->) now shuffle randomly across all 365 Gen-X scenes"
+    },
     {
       "v": "v1.4.1",
       "date": "2026-12-06",
