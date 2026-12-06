@@ -917,15 +917,6 @@ a { color: inherit; text-decoration: none; }
 .rail-live-slot .hud-chip:hover {
   border-color: var(--accent);
 }
-@media (max-width: 1220px) {
-  .rail-live-slot {
-    position: static;
-    width: auto;
-    justify-content: flex-start;
-    padding: 8px 18px 0;
-  }
-}
-
 .scene-rail-inner {
   max-width: var(--wide);
   margin: 0 auto;
@@ -936,17 +927,95 @@ a { color: inherit; text-decoration: none; }
   gap: 14px;
   flex-wrap: wrap;
 }
-@media (max-width: 880px) {
-  .scene-rail-inner {
-    padding: 11px 18px;
-  }
-}
 
 .rail-left, .rail-center, .rail-right {
   display: flex;
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
+}
+
+@media (max-width: 1220px) {
+  .scene-rail {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: nowrap;
+    gap: 10px;
+    padding: 8px 14px;
+    overflow: hidden;
+  }
+  .rail-live-slot {
+    position: static;
+    width: auto;
+    justify-content: flex-start;
+    padding: 0;
+    flex-shrink: 0;
+  }
+  .rail-live-slot .hud-chip {
+    padding: 5px 9px;
+    white-space: nowrap;
+  }
+  .scene-rail-inner {
+    flex: 1;
+    min-width: 0;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    flex-wrap: nowrap;
+    gap: 10px;
+  }
+  .rail-left {
+    flex: 1;
+    min-width: 0;
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  .rail-right {
+    flex-shrink: 0;
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  .rail-right .text-btn {
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 960px) {
+  .scene-name-label {
+    display: none;
+  }
+  .scene-scrubber {
+    flex: 1;
+    min-width: 48px;
+    max-width: 150px;
+    width: auto;
+  }
+}
+
+@media (max-width: 520px) {
+  .scene-rail {
+    padding: 7px 10px;
+    gap: 6px;
+  }
+  .rail-live-slot .hud-chip {
+    padding: 4px 7px;
+    gap: 5px;
+  }
+  .scene-rail-inner,
+  .rail-left,
+  .rail-right {
+    gap: 6px;
+  }
+  .scene-indicator {
+    gap: 0;
+  }
+}
+
+@media (max-width: 360px) {
+  .scene-indicator {
+    display: none;
+  }
 }
 
 /* Segmented pill switcher for the 3 minimal looks */
