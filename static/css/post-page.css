@@ -4,50 +4,57 @@
    ========================================================================== */
 
 /* --------------------------------------------------------------------------
-   1. 3-COLUMN STICKY DESKTOP LAYOUT (> 1024px)
-      Left: Condensed horizontal Recent Blips card
-      Center: Main post body
-      Right: blog.humbleha.us-style Reading & Chapter TOC rail
+   1. 2-COLUMN DESKTOP LAYOUT MATCHING HOMEPAGE GEOMETRY (> 880px)
+      Left (310px, exact homepage inset): Recent Blips card + sticky Reading/TOC below
+      Right (minmax(0, 1fr)): Spacious main blog post column
    -------------------------------------------------------------------------- */
-.page-wrap:has(.post-three-col) {
-  max-width: min(1360px, 100%) !important;
-  padding-top: 40px;
-}
-
-.post-three-col {
+.post-two-col {
   display: grid;
-  grid-template-columns: minmax(250px, 310px) minmax(0, 680px) minmax(190px, 230px);
-  justify-content: center;
-  gap: clamp(24px, 2.8vw, 44px);
+  grid-template-columns: 310px minmax(0, 1fr);
+  gap: 64px;
   align-items: start;
 }
 
-.post-rail-left,
-.post-rail-right {
-  position: sticky;
-  top: 66px; /* clears sticky .scene-rail cleanly */
+.post-rail-left {
+  position: relative;
+  z-index: 35;
+  margin-top: -230px;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  align-self: stretch;
 }
 
-/* Override styles.css 1219px breakpoint: keep 3-col down to 1025px, hide <= 1024px */
-@media (max-width: 1219px) and (min-width: 1025px) {
-  .post-three-col {
-    grid-template-columns: minmax(225px, 260px) minmax(0, 640px) minmax(175px, 200px);
-    gap: 22px;
-  }
-  .post-rail-left,
-  .post-rail-right {
-    display: block !important;
-  }
+.post-rail-left .post-reading-card {
+  position: sticky;
+  top: 66px;
+  background: var(--bg-soft, #10121a);
+  border: 1px solid var(--rule-strong, rgba(255, 255, 255, 0.12));
+  border-radius: 6px;
+  padding: 14px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
-@media (max-width: 1024px) {
-  .post-three-col {
-    grid-template-columns: minmax(0, 700px);
+.post-rail-left .post-reading-card .post-rail-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  color: var(--accent-2);
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--rule);
+}
+
+/* Override mobile collapse cleanly at <= 880px (matches homepage breakpoint) */
+@media (max-width: 880px) {
+  .post-two-col {
+    grid-template-columns: minmax(0, 1fr);
     gap: 0;
   }
-  .post-rail-left,
-  .post-rail-right {
+  .post-rail-left {
     display: none !important;
   }
 }
@@ -108,103 +115,7 @@
   flex-shrink: 0;
 }
 
-/* Horizontal rectangle body: thumbnail on the left, text on the right */
-.post-rail-left .scene-blip-body {
-  display: flex;
-  flex-direction: row;
-  align-items: flex-start;
-  gap: 11px;
-  min-width: 0;
-}
-
-.post-rail-left #scene-blip-media {
-  flex: 0 0 84px;
-  width: 84px;
-  min-width: 0;
-}
-
-.post-rail-left #scene-blip-media:empty {
-  display: none;
-}
-
-.post-rail-left .blip-media-slot {
-  width: 84px;
-  height: 84px;
-  aspect-ratio: 1 / 1;
-  border-radius: 4px;
-  border: 1px solid var(--rule-strong);
-  overflow: hidden;
-  background: #06070a;
-}
-
-.post-rail-left .blip-media-slot img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.post-rail-left .blip-media-badge {
-  left: 4px;
-  bottom: 4px;
-  padding: 2px 5px;
-}
-
-.post-rail-left .blip-media-expand {
-  right: 4px;
-  top: 4px;
-  padding: 2px 5px;
-  opacity: 0;
-}
-
-.post-rail-left .blip-media-slot:hover .blip-media-expand,
-.post-rail-left .blip-media-slot:focus-visible .blip-media-expand {
-  opacity: 1;
-}
-
-.post-rail-left .scene-blip-text {
-  margin: 0;
-  flex: 1;
-  min-width: 0;
-  font-family: var(--font-body);
-  font-size: 12.5px;
-  line-height: 1.48;
-  color: var(--text);
-  display: -webkit-box;
-  -webkit-line-clamp: 4;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  overflow-wrap: break-word;
-  -webkit-font-smoothing: antialiased;
-}
-
-.post-rail-left .scene-blip-foot {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  padding-top: 8px;
-  border-top: 1px solid var(--rule);
-  color: var(--muted);
-  flex-wrap: wrap;
-}
-
-.post-rail-left .crosspost-links {
-  display: inline-flex;
-  gap: 8px;
-  align-items: center;
-}
-
-.post-rail-left .crosspost-links a {
-  color: var(--muted);
-  text-decoration: none;
-  transition: color 0.16s ease;
-}
-
-.post-rail-left .crosspost-links a:hover,
-.post-rail-left .text-btn:hover {
-  color: var(--accent);
-}
+/* Recent Blips inside .post-rail-left inherits exact homepage .blip-column-card sizing & styling */
 
 /* --------------------------------------------------------------------------
    3. RIGHT STICKY COLUMN: blog.humbleha.us-STYLE READING / CHAPTER TOC RAIL
