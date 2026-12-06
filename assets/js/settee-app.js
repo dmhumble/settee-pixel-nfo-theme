@@ -700,6 +700,54 @@
         }
         this.scheduleAutoCycle();
         this.loadExtraScenes();
+        this.initUpdatesCard();
+      },
+
+      async initUpdatesCard() {
+        const verEl = document.getElementById("updates-ver");
+        const sumEl = document.getElementById("updates-summary");
+        const dateEl = document.getElementById("updates-date");
+        const cntEl = document.getElementById("updates-counter");
+        const prevBtn = document.getElementById("updates-prev");
+        const nextBtn = document.getElementById("updates-next");
+        if (!verEl || !sumEl) return;
+
+        let entries = [
+          { v: "v1.3.1", date: "2026-12-06", short: "Compact SITE UPDATES sidebar card reading /changelog.json" }
+        ];
+        let idx = 0;
+
+        const render = () => {
+          const item = entries[idx] || entries[0];
+          if (!item) return;
+          verEl.textContent = item.v || "";
+          sumEl.textContent = item.short || "";
+          if (dateEl) dateEl.textContent = item.date || "";
+          if (cntEl) cntEl.textContent = `${idx + 1}/${entries.length}`;
+        };
+
+        if (prevBtn) prevBtn.onclick = () => {
+          idx = (idx - 1 + entries.length) % entries.length;
+          render();
+          tactileAudio.tick(580, 0.02, 0.025);
+        };
+        if (nextBtn) nextBtn.onclick = () => {
+          idx = (idx + 1) % entries.length;
+          render();
+          tactileAudio.tick(520, 0.02, 0.025);
+        };
+
+        try {
+          const res = await fetch("/changelog.json", { credentials: "omit" });
+          if (res.ok) {
+            const data = await res.json();
+            if (Array.isArray(data?.entries) && data.entries.length) {
+              entries = data.entries;
+              idx = 0;
+            }
+          }
+        } catch (_) {}
+        render();
       },
 
       async loadExtraScenes() {

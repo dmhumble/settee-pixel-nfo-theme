@@ -144,7 +144,27 @@ window.SETTEE_DATA = {
             </div>
           </div>
 
-          <!-- Reorderable Block 2: Transmedia -->
+          <!-- Reorderable Block 2: Compact Site Updates Card (reads /changelog.json) -->
+          <div class="sidebar-block updates-card" id="updates-card" data-block-id="updates" draggable="true" aria-label="Site Updates">
+            <div class="updates-head">
+              <span class="section-kicker micro">SITE UPDATES</span>
+              <div class="soma-head-right">
+                <span class="micro updates-ver" id="updates-ver">v1.3.1</span>
+                <span class="sidebar-drag-handle micro" title="Drag to reorder sidebar block" aria-hidden="true">⋮⋮</span>
+              </div>
+            </div>
+            <p class="updates-summary" id="updates-summary">All 365 Gen-X scenes live + scene-reactive 365 | $5 Gumroad ribbon.</p>
+            <div class="updates-foot micro">
+              <span id="updates-date" style="color:var(--muted);">2026-12-06</span>
+              <div class="updates-pager">
+                <button type="button" class="text-btn micro updates-nav-btn" id="updates-prev" aria-label="Newer update">&lt;</button>
+                <span id="updates-counter" style="color:var(--muted);">1/1</span>
+                <button type="button" class="text-btn micro updates-nav-btn" id="updates-next" aria-label="Older update">&gt;</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Reorderable Block 3: Transmedia -->
           <div class="sidebar-block" data-block-id="transmedia" draggable="true">
             <div class="section-head">
               <span class="section-kicker micro">TRANSMEDIA</span>
