@@ -1,7 +1,12 @@
 {
-  "version": "v1.3.3",
+  "version": "v1.3.4",
   "updated": "2026-12-06",
   "entries": [
+    {
+      "v": "v1.3.4",
+      "date": "2026-12-06",
+      "short": "Larger 3D wireframe logo lowered & flush-aligned with Recent Blips"
+    },
     {
       "v": "v1.3.3",
       "date": "2026-12-06",
