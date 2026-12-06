@@ -1,7 +1,12 @@
 {
-  "version": "v1.2.7",
+  "version": "v1.2.8",
   "updated": "2026-12-06",
   "entries": [
+    {
+      "v": "v1.2.8",
+      "date": "2026-12-06",
+      "short": "Async 365-scene Gen-X deck loader + 365-way rotating OG cards"
+    },
     {
       "v": "v1.2.7",
       "date": "2026-12-06",

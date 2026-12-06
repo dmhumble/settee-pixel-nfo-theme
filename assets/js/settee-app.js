@@ -699,6 +699,56 @@
           _stageEl.addEventListener("click", (ev) => { if (!ev.target.closest("button, a")) window.location.href = "/"; });
         }
         this.scheduleAutoCycle();
+        this.loadExtraScenes();
+      },
+
+      async loadExtraScenes() {
+        const workerBase = (window.SETTEE_LIVE_WORKER || "https://live.sett.ee").replace(/\/+$/, "");
+        const FX_PRESETS = {
+          rain:  { rain: 0.72, rainColor: "180, 220, 255", mist: 0.65, mistColor: "170, 200, 235", glows: [{ x: 0.5, y: 0.36, r: 0.28, color: "92, 225, 230", alpha: 0.12, speed: 1.4, phase: 0, imgSpace: true }] },
+          snow:  { snow: 0.75, mist: 0.55, mistColor: "200, 220, 250", glows: [{ x: 0.5, y: 0.4, r: 0.26, color: "160, 210, 255", alpha: 0.11, speed: 1.1, phase: 0.5, imgSpace: true }] },
+          stars: { mist: 0.35, mistColor: "150, 185, 240", glows: [{ x: 0.55, y: 0.28, r: 0.32, color: "251, 191, 36", alpha: 0.12, speed: 0.9, phase: 0, imgSpace: true }] },
+          neon:  { mist: 0.50, mistColor: "190, 160, 235", searchlight: true, glows: [{ x: 0.42, y: 0.35, r: 0.28, color: "255, 43, 214", alpha: 0.14, speed: 1.6, phase: 0, flicker: true, imgSpace: true }] },
+          fog:   { mist: 0.95, mistColor: "175, 195, 220", glows: [{ x: 0.48, y: 0.42, r: 0.30, color: "148, 195, 235", alpha: 0.11, speed: 1.0, phase: 1.1, imgSpace: true }] },
+          warm:  { mist: 0.55, mistColor: "235, 185, 140", glows: [{ x: 0.52, y: 0.38, r: 0.30, color: "249, 115, 22", alpha: 0.13, speed: 1.2, phase: 0.4, imgSpace: true }] },
+          ocean: { mist: 0.70, mistColor: "160, 210, 240", glows: [{ x: 0.50, y: 0.45, r: 0.28, color: "56, 189, 248", alpha: 0.12, speed: 1.1, phase: 0.8, imgSpace: true }] },
+          crt:   { mist: 0.35, mistColor: "140, 220, 200", glows: [{ x: 0.50, y: 0.44, r: 0.26, color: "0, 240, 255", alpha: 0.13, speed: 2.2, phase: 0, flicker: true, imgSpace: true }] }
+        };
+        try {
+          const res = await fetch(`${workerBase}/api/scenes`, { credentials: "omit" });
+          if (!res.ok) return;
+          const data = await res.json();
+          const extras = Array.isArray(data?.extraScenes) ? data.extraScenes : [];
+          if (!extras.length) return;
+          const existing = new Set(SCENES.map(s => s.slug));
+          let added = 0;
+          for (const item of extras) {
+            if (!item || !item.slug || existing.has(item.slug)) continue;
+            existing.add(item.slug);
+            SCENES.push({
+              id: String(item.id),
+              slug: item.slug,
+              name: item.name,
+              blipLabel: `:: ${item.name} // RECENT BLIPS`,
+              footerTag: `SCENE ${item.id}: ${item.name} (${item.year || ""})`.trim(),
+              accent: item.accent || "#00f0ff",
+              accent2: item.accent2 || "#fbbf24",
+              fx: FX_PRESETS[item.fx] || FX_PRESETS.neon,
+              image: `assets/scenes/${item.slug}.jpg`,
+              look: "ambient",
+              titleFont: "plex",
+              tone: "dark"
+            });
+            added++;
+          }
+          if (added > 0) {
+            const slider = document.getElementById("scene-slider");
+            if (slider) slider.max = String(SCENES.length - 1);
+            const cur = SCENES[this.sceneIdx] || SCENES[0];
+            const numEl = document.getElementById("scene-num");
+            if (numEl && cur) numEl.textContent = `#${cur.id}/${String(SCENES.length).padStart(2, "0")}`;
+          }
+        } catch (_) {}
       },
 
       loadSettings() {
