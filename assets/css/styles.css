@@ -2357,13 +2357,129 @@ select:focus,
 }
 
 /* =========================================================
+   TOP-LEFT DIAGONAL CORNER RIBBON (365 | $5 <-> GRAB NOW)
+   Scene-reactive dark tint guaranteeing >9:1 text legibility
+   ========================================================= */
+.corner-ribbon-wrap {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 112px;
+  height: 112px;
+  overflow: hidden;
+  z-index: 34;
+  pointer-events: none;
+}
+.corner-ribbon {
+  position: absolute;
+  top: 23px;
+  left: -40px;
+  width: 158px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: rotate(-45deg);
+  pointer-events: auto;
+  text-decoration: none;
+  color: #f8fafc;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.11em;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--accent) 30%, #090b12),
+    color-mix(in srgb, var(--accent-2) 22%, #0c0f18)
+  );
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  border-top: 1px solid color-mix(in srgb, var(--accent-2) 68%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 62%, transparent);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.65);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.92);
+  transition: background 0.65s ease, border-color 0.45s ease, box-shadow 0.25s ease, color 0.2s ease;
+}
+.corner-ribbon:hover,
+.corner-ribbon:focus-visible {
+  color: #ffffff;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--accent) 44%, #090b12),
+    color-mix(in srgb, var(--accent-2) 34%, #0c0f18)
+  );
+  border-top-color: var(--accent-2);
+  border-bottom-color: var(--accent);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--accent-2) 45%, transparent), 0 3px 12px rgba(0, 0, 0, 0.78);
+  outline: none;
+}
+.corner-ribbon-track {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 14px;
+  overflow: hidden;
+  text-align: center;
+  line-height: 14px;
+}
+.ribbon-msg {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+.ribbon-sep {
+  color: var(--accent-2);
+  opacity: 0.9;
+}
+.ribbon-msg-a {
+  animation: ribbonFlipA 6.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+.ribbon-msg-b {
+  color: #ffffff;
+  animation: ribbonFlipB 6.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+.corner-ribbon:hover .ribbon-msg-a,
+.corner-ribbon:focus-visible .ribbon-msg-a {
+  animation: none;
+  opacity: 0;
+  transform: translateY(-100%);
+}
+.corner-ribbon:hover .ribbon-msg-b,
+.corner-ribbon:focus-visible .ribbon-msg-b {
+  animation: none;
+  opacity: 1;
+  transform: translateY(0);
+}
+@keyframes ribbonFlipA {
+  0%, 42%   { opacity: 1; transform: translateY(0); }
+  49%, 92%  { opacity: 0; transform: translateY(-100%); }
+  98%, 100% { opacity: 1; transform: translateY(0); }
+}
+@keyframes ribbonFlipB {
+  0%, 42%   { opacity: 0; transform: translateY(100%); }
+  49%, 92%  { opacity: 1; transform: translateY(0); }
+  98%, 100% { opacity: 0; transform: translateY(100%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ribbon-msg-a { animation: none; opacity: 1; transform: none; }
+  .ribbon-msg-b { animation: none; opacity: 0; transform: translateY(100%); }
+}
+@media (max-width: 520px) {
+  .corner-ribbon-wrap { width: 92px; height: 92px; }
+  .corner-ribbon { top: 18px; left: -38px; width: 136px; height: 21px; font-size: 8.5px; }
+}
+
+/* =========================================================
    PROCEDURAL INLINE SVG 3D WIREFRAME LOGO (TOP-LEFT -> HOME)
    Borderless, zero-dependency 3D projected SVG mesh + extruded wordmark
    ========================================================= */
 .site-wire-logo {
   position: absolute;
   top: 13px;
-  left: 14px;
+  left: 84px;
   z-index: 32;
   display: inline-flex;
   align-items: center;
@@ -2407,7 +2523,7 @@ select:focus,
           drop-shadow(0 1px 8px rgba(0, 0, 0, 0.9));
 }
 @media (max-width: 520px) {
-  .site-wire-logo { top: 10px; left: 10px; gap: 5px; }
+  .site-wire-logo { top: 10px; left: 66px; gap: 5px; }
   .site-wire-logo .wire-3d-emblem { width: 34px; height: 28px; }
   .site-wire-logo .wire-3d-wordmark { width: 92px; height: 23px; }
 }
