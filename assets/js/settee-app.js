@@ -857,9 +857,9 @@
         const bStat = document.getElementById("settings-body-status");
         if (bStat) bStat.textContent = `${this.bodyFont.toUpperCase()} / ${this.bodyTone.toUpperCase()}`;
         document.querySelectorAll("[data-logo-btn]").forEach(b => b.classList.toggle("active", b.dataset.logoBtn === String(this.logoStyle)));
-        const logoNames = ["TESSERACT", "OCTAHEDRON", "MONOLITH", "ICOSAHEDRON", "TORUS", "3D SETTEE"];
+        const logoNames = ["TESSERACT", "OCTAHEDRON", "MONOLITH", "ICOSAHEDRON", "TORUS", "3D SETTEE", "DNA HELIX", "CRT TERMINAL", "PYRAMID", "SATURN", "VHS TAPE", "STARFIGHTER"];
         const lStat = document.getElementById("settings-logo-status");
-        if (lStat) lStat.textContent = this.logoStyle === "auto" ? "AUTO" : `0${Number(this.logoStyle) + 1} · ${logoNames[Number(this.logoStyle)] || ""}`;
+        if (lStat) lStat.textContent = this.logoStyle === "auto" ? "AUTO" : `${String(Number(this.logoStyle) + 1).padStart(2, "0")} · ${logoNames[Number(this.logoStyle)] || ""}`;
         this.applyLogoStyle();
         document.querySelectorAll("[data-cycle-btn]").forEach(b => b.classList.toggle("active", Number(b.dataset.cycleBtn) === this.cycleSeconds));
         document.querySelectorAll("[data-tr-btn]").forEach(b => b.classList.toggle("active", b.dataset.trBtn === this.transitionStyle));
@@ -2062,7 +2062,121 @@
           return { verts, edges };
         };
 
-        const MESHES = [buildTesseract(), buildOctahedron(), buildMonolith(), buildIcosahedron(), buildTorus(), buildSettee()];
+        const buildDnaHelix = () => {
+          const verts = [], edges = [], steps = 8;
+          for (let i = 0; i < steps; i++) {
+            const t = (i / (steps - 1)) * Math.PI * 2.2;
+            const y = -0.98 + (i / (steps - 1)) * 1.96;
+            const r = 0.56;
+            verts.push([Math.cos(t) * r, y, Math.sin(t) * r]);
+            verts.push([Math.cos(t + Math.PI) * r, y, Math.sin(t + Math.PI) * r]);
+            edges.push([i * 2, i * 2 + 1, 1]);
+            if (i > 0) {
+              edges.push([(i - 1) * 2, i * 2, 0]);
+              edges.push([(i - 1) * 2 + 1, i * 2 + 1, 0]);
+            }
+          }
+          return { verts, edges };
+        };
+        const buildCrtTerminal = () => {
+          // 1980s 3D wireframe CRT monitor + inner glowing screen + slanted keyboard base
+          const verts = [
+            [-0.82,-0.82,-0.55],[0.82,-0.82,-0.55],[0.82,0.34,-0.55],[-0.82,0.34,-0.55],
+            [-0.82,-0.82,0.45],[0.82,-0.82,0.45],[0.82,0.34,0.45],[-0.82,0.34,0.45],
+            [-0.62,-0.62,0.46],[0.62,-0.62,0.46],[0.62,0.14,0.46],[-0.62,0.14,0.46],
+            [-0.90,0.46,0.22],[0.90,0.46,0.22],[0.94,0.82,0.86],[-0.94,0.82,0.86]
+          ];
+          const edges = [
+            [0,1,0],[1,2,0],[2,3,0],[3,0,0],[4,5,0],[5,6,0],[6,7,0],[7,4,0],
+            [0,4,0],[1,5,0],[2,6,0],[3,7,0],
+            [8,9,1],[9,10,1],[10,11,1],[11,8,1],
+            [12,13,0],[13,14,0],[14,15,0],[15,12,0],[7,12,0],[6,13,0]
+          ];
+          return { verts, edges };
+        };
+        const buildPyramid = () => {
+          // Stepped Mayan Tyrell megapyramid + floating capstone
+          const verts = [
+            [-1.02,0.78,-1.02],[1.02,0.78,-1.02],[1.02,0.78,1.02],[-1.02,0.78,1.02],
+            [-0.64,0.08,-0.64],[0.64,0.08,-0.64],[0.64,0.08,0.64],[-0.64,0.08,0.64],
+            [-0.32,-0.54,-0.32],[0.32,-0.54,-0.32],[0.32,-0.54,0.32],[-0.32,-0.54,0.32],
+            [0,-1.05,0]
+          ];
+          const edges = [
+            [0,1,0],[1,2,0],[2,3,0],[3,0,0],
+            [4,5,1],[5,6,1],[6,7,1],[7,4,1],
+            [8,9,0],[9,10,0],[10,11,0],[11,8,0],
+            [0,4,0],[1,5,0],[2,6,0],[3,7,0],
+            [4,8,0],[5,9,0],[6,10,0],[7,11,0],
+            [8,12,1],[9,12,1],[10,12,1],[11,12,1]
+          ];
+          return { verts, edges };
+        };
+        const buildSaturn = () => {
+          // 3D wireframe planet core + wide tilted accretion rings
+          const verts = [[0,-0.52,0],[0,0.52,0]], edges = [];
+          for (let i = 0; i < 6; i++) {
+            const a = (i / 6) * Math.PI * 2;
+            verts.push([Math.cos(a) * 0.52, 0, Math.sin(a) * 0.52]);
+            edges.push([0, 2 + i, 0], [1, 2 + i, 0], [2 + i, 2 + ((i + 1) % 6), 0]);
+          }
+          for (const [rad, acc] of [[0.86, 1], [1.18, 1]]) {
+            const base = verts.length;
+            for (let i = 0; i < 10; i++) {
+              const a = (i / 10) * Math.PI * 2;
+              verts.push([Math.cos(a) * rad, Math.sin(a) * rad * 0.26, Math.sin(a) * rad]);
+              edges.push([base + i, base + ((i + 1) % 10), acc]);
+            }
+          }
+          return { verts, edges };
+        };
+        const buildVhsTape = () => {
+          // 3D wireframe cassette / VHS shell with twin reel hubs
+          const verts = [
+            [-1.02,-0.60,-0.20],[1.02,-0.60,-0.20],[1.02,0.60,-0.20],[-1.02,0.60,-0.20],
+            [-1.02,-0.60,0.20],[1.02,-0.60,0.20],[1.02,0.60,0.20],[-1.02,0.60,0.20]
+          ];
+          const edges = [
+            [0,1,0],[1,2,0],[2,3,0],[3,0,0],[4,5,0],[5,6,0],[6,7,0],[7,4,0],
+            [0,4,0],[1,5,0],[2,6,0],[3,7,0]
+          ];
+          for (const cx of [-0.42, 0.42]) {
+            const b = verts.length;
+            for (let i = 0; i < 6; i++) {
+              const a = (i / 6) * Math.PI * 2;
+              verts.push([cx + Math.cos(a) * 0.24, Math.sin(a) * 0.24, 0.21]);
+              edges.push([b + i, b + ((i + 1) % 6), 1]);
+            }
+          }
+          return { verts, edges };
+        };
+        const buildStarfighter = () => {
+          // Classic 80s Elite / Star Wars delta-wing wireframe vector interceptor
+          const verts = [
+            [0, 0, 1.18],           // 0 nose
+            [-0.28, -0.18, 0.12],   // 1 cockpit L
+            [0.28, -0.18, 0.12],    // 2 cockpit R
+            [-0.32, 0.16, -0.78],   // 3 hull rear L
+            [0.32, 0.16, -0.78],    // 4 hull rear R
+            [0, -0.22, -0.72],      // 5 dorsal fin base
+            [0, -0.58, -0.88],      // 6 dorsal fin tip
+            [-1.16, 0.14, -0.68],   // 7 wingtip L
+            [1.16, 0.14, -0.68]     // 8 wingtip R
+          ];
+          const edges = [
+            [0,1,0],[0,2,0],[1,2,1],[0,7,0],[0,8,0],
+            [1,5,0],[2,5,0],[1,3,0],[2,4,0],[3,4,1],
+            [3,7,0],[4,8,0],[5,6,1],[6,3,0],[6,4,0],
+            [1,7,1],[2,8,1]
+          ];
+          return { verts, edges };
+        };
+
+        const MESHES = [
+          buildTesseract(), buildOctahedron(), buildMonolith(), buildIcosahedron(),
+          buildTorus(), buildSettee(), buildDnaHelix(), buildCrtTerminal(),
+          buildPyramid(), buildSaturn(), buildVhsTape(), buildStarfighter()
+        ];
 
         // Procedural 3D extruded wireframe vector glyph definitions for "sett.ee"
         // Each stroke is [x1, y1, x2, y2, isAccent] in local pixel units centered around x=0..98, y=-7..7
@@ -2172,27 +2286,30 @@
           }
 
           const depthZ = hovered ? 3.2 : 2.1;
-          const projW = (x, y, z) => project3D(x - 49, y, z, wRx, wRy, 1.02, 54, 15.5, 190);
+          const wordStyle = activeMeshIdx % 4; // 0: VECTOR, 1: BLOCKY, 2: CYBER ITALIC, 3: NEON RIDGE
+          const shearX = wordStyle === 2 ? -0.22 : 0;
+          const projW = (x, y, z) => project3D(x - 49 + y * shearX, y, z, wRx, wRy, 1.02, 54, 15.5, 190);
           for (let i = 0; i < wordSegs.length; i++) {
             const [x1, y1, x2, y2, acc] = wordSegs[i];
             const f1 = projW(x1, y1, -depthZ), f2 = projW(x2, y2, -depthZ);
             const b1 = projW(x1, y1, depthZ), b2 = projW(x2, y2, depthZ);
             const normX = ((x1 + x2) * 0.5) / 98;
             const scanHit = scanPhase >= 0 && Math.abs(normX - scanPhase) < 0.16;
+            const topRidge = wordStyle === 3 && y1 <= -4.5 && y2 <= -4.5;
 
             const bl = wordBackLines[i];
             bl.setAttribute("x1", b1[0].toFixed(1)); bl.setAttribute("y1", b1[1].toFixed(1));
             bl.setAttribute("x2", b2[0].toFixed(1)); bl.setAttribute("y2", b2[1].toFixed(1));
-            bl.setAttribute("stroke", acc || hovered || scanHit ? "var(--accent-2)" : "currentColor");
-            bl.setAttribute("stroke-width", "0.95");
-            bl.setAttribute("stroke-opacity", hovered || scanHit ? "0.48" : "0.24");
+            bl.setAttribute("stroke", acc || hovered || scanHit || wordStyle === 1 ? "var(--accent-2)" : "currentColor");
+            bl.setAttribute("stroke-width", wordStyle === 1 ? "1.15" : "0.95");
+            bl.setAttribute("stroke-opacity", hovered || scanHit ? "0.52" : (wordStyle === 1 ? "0.34" : "0.26"));
 
             const fl = wordFrontLines[i];
             fl.setAttribute("x1", f1[0].toFixed(1)); fl.setAttribute("y1", f1[1].toFixed(1));
             fl.setAttribute("x2", f2[0].toFixed(1)); fl.setAttribute("y2", f2[1].toFixed(1));
-            fl.setAttribute("stroke", acc || scanHit ? "var(--accent-2)" : "currentColor");
-            fl.setAttribute("stroke-width", acc ? "1.5" : "1.35");
-            fl.setAttribute("stroke-opacity", acc ? "1" : "0.95");
+            fl.setAttribute("stroke", acc || scanHit || topRidge ? "var(--accent-2)" : "currentColor");
+            fl.setAttribute("stroke-width", acc ? "1.65" : (wordStyle === 1 ? "1.6" : "1.4"));
+            fl.setAttribute("stroke-opacity", acc ? "1" : "0.97");
           }
           for (let i = 0; i < strutPts.length; i++) {
             const [x, y, acc] = strutPts[i];
@@ -2255,13 +2372,19 @@
 
       pickSceneLogoIndex(scene) {
         const s = (scene && (scene.slug || scene.name) || "").toLowerCase();
-        if (/blade|tron|matrix|akira|fifth|ghost-in|recall/.test(s)) return 0; // Tesseract
-        if (/bttf|twin-pines|close-encounters|interstellar|2001|stranger|et\b/.test(s)) return 1; // Flux Octahedron
-        if (/wargames|terminator|robocop|sneakers|hackers|antitrust/.test(s)) return 2; // Mainframe Monolith
-        if (/alien|nostromo|star-wars|thing|jaws|top-gun|escape/.test(s)) return 3; // Orbital Icosahedron
-        if (/knight|miami|jurassic|taxi|mad-max|drive/.test(s)) return 4; // Scanner Torus
-        if (/ghostbusters|breakfast|goonies|stand-by|beetlejuice|elm-street|halloween|big-trouble|twin-peaks/.test(s)) return 5; // 3D Settee
-        return this.sceneIdx % 6;
+        if (/blade|tron|matrix|akira|fifth|ghost-in|recall|cyberpunk|neuromancer/.test(s)) return 0; // Tesseract
+        if (/bttf|twin-pines|close-encounters|2001|et\b|donnie|primer|tenet/.test(s)) return 1; // Flux Octahedron
+        if (/wargames|terminator|robocop|sneakers|hackers|antitrust|severance|devs/.test(s)) return 2; // Mainframe Monolith
+        if (/alien|nostromo|thing|jaws|escape|prometheus|abyss/.test(s)) return 3; // Orbital Icosahedron
+        if (/knight|miami|taxi|mad-max|drive|baby-driver|fury/.test(s)) return 4; // Scanner Torus
+        if (/ghostbusters|breakfast|goonies|stand-by|beetlejuice|elm-street|halloween|big-trouble|twin-peaks|settee/.test(s)) return 5; // 3D Settee
+        if (/gattaca|jurassic|ex-machina|annihilation|the-fly|re-animator|scanners|substance/.test(s)) return 6; // DNA Helix
+        if (/videodrome|poltergeist|real-genius|weird-science|mr-robot|halt-catch|black-mirror|lain|pi\b/.test(s)) return 7; // CRT Terminal
+        if (/dune|stargate|metropolis|br2049|bladerunner|fifth|arrival/.test(s)) return 8; // Pyramid
+        if (/interstellar|solaris|gravity|ad-astra|event-horizon|contact|moon\b|martian|sunshine|hail-mary/.test(s)) return 9; // Saturn / Black Hole
+        if (/stranger|guardians|kung-fury|almost-famous|waynes|ferris|lostboys|bill-and-ted/.test(s)) return 10; // VHS Tape
+        if (/starwars|empire|jedi|last-starfighter|battlestar|topgun|maverick|cowboy-bebop|firefly|expanse|galaxy/.test(s)) return 11; // Starfighter
+        return this.sceneIdx % 12;
       },
 
       applyLogoStyle() {
