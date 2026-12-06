@@ -1,0 +1,41 @@
+{
+  "version": "v1.2.7",
+  "updated": "2026-12-06",
+  "entries": [
+    {
+      "v": "v1.2.7",
+      "date": "2026-12-06",
+      "short": "Root version badge + /changelog.json feed for sidebar updates"
+    },
+    {
+      "v": "v1.2.6",
+      "date": "2026-12-06",
+      "short": "Exact hero LCP preload (01-bladerunner-1440w.webp)"
+    },
+    {
+      "v": "v1.2.5",
+      "date": "2026-12-06",
+      "short": "PageSpeed mobile/desktop boost, A11y 100 & Agentic Browsing 3/3"
+    },
+    {
+      "v": "v1.2.4",
+      "date": "2026-12-06",
+      "short": "Procedural 3D wireframe SVG logo + extruded sett.ee wordmark"
+    },
+    {
+      "v": "v1.2.3",
+      "date": "2026-12-06",
+      "short": "Rotating 8-bit OG cards, llms.txt & single-line mobile audio bar"
+    },
+    {
+      "v": "v1.2.2",
+      "date": "2026-12-06",
+      "short": "Inlined critical CSS (zero FOUC, zero burger-menu flash)"
+    },
+    {
+      "v": "v1.2.0",
+      "date": "2026-12-06",
+      "short": "36 Gen-X scenes live + 54/54 AI-narrated audio blog posts"
+    }
+  ]
+}
