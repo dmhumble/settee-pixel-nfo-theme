@@ -793,8 +793,7 @@
             added++;
           }
           if (added > 0) {
-            const slider = document.getElementById("scene-slider");
-            if (slider) slider.max = String(SCENES.length - 1);
+            this.syncSceneSlider();
             const cur = SCENES[this.sceneIdx] || SCENES[0];
             const numEl = document.getElementById("scene-num");
             if (numEl && cur) numEl.textContent = `#${cur.id}/${String(SCENES.length).padStart(2, "0")}`;
