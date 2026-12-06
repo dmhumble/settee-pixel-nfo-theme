@@ -533,8 +533,10 @@
   color: var(--text-soft);
 }
 
-/* Base prose tokens — responsive to data-body-font & data-body-tone */
-.single-post .prose {
+/* Base prose tokens — responsive to data-body-font & data-body-tone
+   High-specificity + !important defeats legacy Micro.blog /custom.css (.e-content { color: #333 !important; }) */
+.single-post .prose,
+.single-post .prose.e-content {
   --post-body-font: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --post-body-size: 17px;
   --post-body-leading: 1.78;
@@ -543,10 +545,12 @@
   --post-heading-color: #f2f5fb;
   --post-muted-color: #9ba4b8;
 
-  font-family: var(--post-body-font);
-  font-size: var(--post-body-size);
-  line-height: var(--post-body-leading);
-  color: var(--post-body-color);
+  display: block !important;
+  font-family: var(--post-body-font) !important;
+  font-size: var(--post-body-size) !important;
+  line-height: var(--post-body-leading) !important;
+  color: var(--post-body-color) !important;
+  font-weight: 400 !important;
   letter-spacing: -0.005em;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -603,12 +607,13 @@
   --post-muted-color: #575d6a;
 }
 
-/* Paragraphs: inherit font, size, line-height & tone cleanly (fixes styles.css .prose p override!) */
-.single-post .prose p {
-  font-family: inherit;
-  font-size: inherit;
-  line-height: inherit;
-  color: inherit;
+/* Paragraphs: inherit font, size, line-height & tone cleanly (defeats styles.css & legacy custom.css) */
+.single-post .prose p,
+.single-post .prose.e-content p {
+  font-family: var(--post-body-font) !important;
+  font-size: var(--post-body-size) !important;
+  line-height: var(--post-body-leading) !important;
+  color: var(--post-body-color) !important;
   margin: 0 0 1.35em;
 }
 
