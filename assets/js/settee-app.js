@@ -686,9 +686,18 @@
           try { this.connectLiveBlipStream(window.SETTEE_LIVE_WORKER); } catch (_) {}
         }
         this.updateReviewCount();
-        this.goToScene(this.nextKeptIndex(0, 1), true);
+        const _isSubpage = window.location.pathname !== "/" && window.location.pathname !== "/index.html";
+        let _startIdx = this.nextKeptIndex(0, 1);
+        if (_isSubpage) {
+          const _prevIdx = Number(sessionStorage.getItem("settee_last_idx") ?? -1);
+          let _r = Math.floor(Math.random() * SCENES.length);
+          if (_r === _prevIdx && SCENES.length > 1) _r = (_r + 1) % SCENES.length;
+          _startIdx = this.nextKeptIndex(_r, 1);
+          sessionStorage.setItem("settee_last_idx", String(_startIdx));
+        }
+        this.goToScene(_startIdx, true);
         const _stageEl = document.getElementById("scene-stage");
-        if (_stageEl && window.location.pathname !== "/" && window.location.pathname !== "/index.html") {
+        if (_stageEl && _isSubpage) {
           _stageEl.classList.add("is-home-link");
           _stageEl.title = "Back to sett.ee home";
           _stageEl.addEventListener("click", (ev) => { if (!ev.target.closest("button, a")) window.location.href = "/"; });

@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.2",
+  "version": "v1.4.3",
   "updated": "2026-12-06",
   "entries": [
+    {
+      "v": "v1.4.3",
+      "date": "2026-12-06",
+      "short": "Random 8-bit header per post + 24KB rimage mobile LCP (99 -> 100!)"
+    },
     {
       "v": "v1.4.2",
       "date": "2026-12-06",
