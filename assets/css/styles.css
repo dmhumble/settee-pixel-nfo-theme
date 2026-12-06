@@ -533,6 +533,12 @@ a { color: inherit; text-decoration: none; }
   .soma-hb-visible .scene-rail {
     top: 34px;
   }
+  .soma-hb-visible .corner-ribbon-wrap {
+    top: 34px;
+  }
+  .soma-hb-visible .site-wire-logo {
+    top: 47px;
+  }
   .soma-hb-visible .top-drawer-root:not(.is-open) .top-drawer-handle {
     top: calc(100% + 49px);
   }
@@ -2409,24 +2415,26 @@ select:focus,
 
 /* =========================================================
    TOP-LEFT DIAGONAL CORNER RIBBON (365 | $5 <-> GRAB NOW)
-   Scene-reactive dark tint guaranteeing >9:1 text legibility
+   Attached to 8-bit hero corner; clears desktop/mobile hellobars;
+   scene-reactive dark tint guaranteeing >9:1 text legibility
    ========================================================= */
 .corner-ribbon-wrap {
   position: absolute;
   top: 0;
   left: 0;
-  width: 112px;
-  height: 112px;
+  width: 146px;
+  height: 146px;
   overflow: hidden;
   z-index: 34;
   pointer-events: none;
+  transition: top 0.2s ease;
 }
 .corner-ribbon {
   position: absolute;
-  top: 23px;
-  left: -40px;
-  width: 158px;
-  height: 24px;
+  top: 34px;
+  left: -48px;
+  width: 204px;
+  height: 32px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2434,20 +2442,21 @@ select:focus,
   pointer-events: auto;
   text-decoration: none;
   color: #f8fafc;
-  font-size: 9.5px;
+  zoom: 1;
+  font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.11em;
+  letter-spacing: 0.1em;
   background: linear-gradient(
     135deg,
-    color-mix(in srgb, var(--accent) 30%, #090b12),
-    color-mix(in srgb, var(--accent-2) 22%, #0c0f18)
+    color-mix(in srgb, var(--accent) 34%, #090b12),
+    color-mix(in srgb, var(--accent-2) 24%, #0c0f18)
   );
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
-  border-top: 1px solid color-mix(in srgb, var(--accent-2) 68%, transparent);
-  border-bottom: 1px solid color-mix(in srgb, var(--accent) 62%, transparent);
-  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.65);
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.92);
+  border-top: 1px solid color-mix(in srgb, var(--accent-2) 72%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 65%, transparent);
+  box-shadow: 0 3px 14px rgba(0, 0, 0, 0.72);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.94);
   transition: background 0.65s ease, border-color 0.45s ease, box-shadow 0.25s ease, color 0.2s ease;
 }
 .corner-ribbon:hover,
@@ -2455,22 +2464,22 @@ select:focus,
   color: #ffffff;
   background: linear-gradient(
     135deg,
-    color-mix(in srgb, var(--accent) 44%, #090b12),
-    color-mix(in srgb, var(--accent-2) 34%, #0c0f18)
+    color-mix(in srgb, var(--accent) 48%, #090b12),
+    color-mix(in srgb, var(--accent-2) 36%, #0c0f18)
   );
   border-top-color: var(--accent-2);
   border-bottom-color: var(--accent);
-  box-shadow: 0 0 14px color-mix(in srgb, var(--accent-2) 45%, transparent), 0 3px 12px rgba(0, 0, 0, 0.78);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--accent-2) 50%, transparent), 0 3px 14px rgba(0, 0, 0, 0.82);
   outline: none;
 }
 .corner-ribbon-track {
   position: relative;
   display: block;
   width: 100%;
-  height: 14px;
+  height: 18px;
   overflow: hidden;
   text-align: center;
-  line-height: 14px;
+  line-height: 18px;
 }
 .ribbon-msg {
   position: absolute;
@@ -2478,12 +2487,12 @@ select:focus,
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 4px;
   white-space: nowrap;
 }
 .ribbon-sep {
   color: var(--accent-2);
-  opacity: 0.9;
+  opacity: 0.95;
 }
 .ribbon-msg-a {
   animation: ribbonFlipA 6.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
@@ -2519,18 +2528,18 @@ select:focus,
   .ribbon-msg-b { animation: none; opacity: 0; transform: translateY(100%); }
 }
 @media (max-width: 520px) {
-  .corner-ribbon-wrap { width: 92px; height: 92px; }
-  .corner-ribbon { top: 18px; left: -38px; width: 136px; height: 21px; font-size: 8.5px; }
+  .corner-ribbon-wrap { width: 118px; height: 118px; }
+  .corner-ribbon { top: 26px; left: -40px; width: 168px; height: 27px; font-size: 9.5px; }
 }
 
 /* =========================================================
    PROCEDURAL INLINE SVG 3D WIREFRAME LOGO (TOP-LEFT -> HOME)
-   Borderless, zero-dependency 3D projected SVG mesh + extruded wordmark
+   Aligned with the left edge of RECENT BLIPS below; clears ribbon
    ========================================================= */
 .site-wire-logo {
   position: absolute;
   top: 13px;
-  left: 84px;
+  left: max(124px, calc((100% - var(--wide)) / 2 + 24px));
   z-index: 32;
   display: inline-flex;
   align-items: center;
@@ -2574,7 +2583,7 @@ select:focus,
           drop-shadow(0 1px 8px rgba(0, 0, 0, 0.9));
 }
 @media (max-width: 520px) {
-  .site-wire-logo { top: 10px; left: 66px; gap: 5px; }
+  .site-wire-logo { top: 10px; left: 96px; gap: 5px; }
   .site-wire-logo .wire-3d-emblem { width: 34px; height: 28px; }
   .site-wire-logo .wire-3d-wordmark { width: 92px; height: 23px; }
 }
