@@ -1819,7 +1819,7 @@
         root.setProperty("--accent-2", s.accent2);
         document.documentElement.setAttribute("data-scene", s.id);
         const blipLabelEl = document.getElementById("scene-blip-label");
-        if (blipLabelEl) blipLabelEl.textContent = s.blipLabel || ":: RECENT BLIPS";
+        if (blipLabelEl) blipLabelEl.textContent = ":: RECENT BLIPS";
 
         // Dual-layer high-detail pixel-art header + complementary footer transitions
         const stage = document.getElementById("scene-stage");
