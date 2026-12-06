@@ -1,7 +1,12 @@
 {
-  "version": "v1.3.10",
+  "version": "v1.3.11",
   "updated": "2026-12-06",
   "entries": [
+    {
+      "v": "v1.3.11",
+      "date": "2026-12-06",
+      "short": "Fixed scene slider hiding behind Recent Blips on 881-1220px screens"
+    },
     {
       "v": "v1.3.10",
       "date": "2026-12-06",
