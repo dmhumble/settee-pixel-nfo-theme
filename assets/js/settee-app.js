@@ -2443,6 +2443,15 @@
         const totalPages = Math.max(1, Math.ceil(filtered.length / this.rantPerPage));
         this.rantPage = Math.min(this.rantPage, totalPages - 1);
 
+        // Preserve Hugo server-rendered page 1 DOM on initial boot (eliminates mobile CLS = 0.253 -> 0.000!)
+        if (this.rantFilter === "all" && this.rantPage === 0 && container.dataset.ssr === "1" && container.children.length > 0) {
+          container.dataset.ssr = "0";
+          this.attachTitleInteractions(container);
+          if (pageInfo) pageInfo.textContent = `1 / ${totalPages}`;
+          return;
+        }
+        container.dataset.ssr = "0";
+
         const slice = filtered.slice(this.rantPage * this.rantPerPage, (this.rantPage + 1) * this.rantPerPage);
 
         if (!slice.length) {

@@ -214,7 +214,7 @@ window.SETTEE_DATA = {
 
         <div class="posts-stage" id="posts-stage">
           <div class="glide-pill" id="glide-pill"></div>
-          <div class="post-groups" id="rant-list"></div>
+          <div class="post-groups" id="rant-list" data-ssr="1">{{- $ssrPosts := first 12 $rantings -}}{{- $prevMonth := "" -}}{{- range $i, $p := $ssrPosts -}}{{- $m := $p.Date.Format "Jan 2006" | upper -}}{{- if ne $m $prevMonth -}}{{- if ne $prevMonth "" }}</ul></div>{{ end -}}<div class="month-group"><div class="month-heading micro">{{ $m }}</div><ul class="post-list">{{- $prevMonth = $m -}}{{- end -}}{{- $lt := $p.Title | htmlUnescape | lower -}}<li class="post-row"><a class="post-title-link" href="{{ $p.Permalink }}" title="{{ $lt }}" data-original="{{ $lt }}" data-fx="{{ mod $i 3 }}"><span class="post-title-text">{{ $lt }}</span></a></li>{{- end -}}{{- if ne $prevMonth "" }}</ul></div>{{ end -}}</div>
         </div>
 
         <div class="pager-row micro">

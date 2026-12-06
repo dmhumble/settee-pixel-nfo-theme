@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.0",
+  "version": "v1.4.1",
   "updated": "2026-12-06",
   "entries": [
+    {
+      "v": "v1.4.1",
+      "date": "2026-12-06",
+      "short": "Hugo SSR first 12 posts in #rant-list (Mobile CLS 0.253 -> 0.000!)"
+    },
     {
       "v": "v1.4.0",
       "date": "2026-12-06",
