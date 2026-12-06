@@ -1840,7 +1840,7 @@
             pre.onerror = runTransition;
           }
         } else {
-          if (hBg.getAttribute("src") !== fallback) { hBg.srcset = srcset; hBg.src = fallback; }
+          if (s.slug !== "01-bladerunner" || !hBg.getAttribute("src")) { hBg.srcset = srcset; hBg.src = fallback; }
           const applyFooterBg = () => { fBg.srcset = srcset; fBg.src = fallback; };
           if (!this._footerBgLoaded && "IntersectionObserver" in window && fBg) {
             if (!this._footerBgObs) {
@@ -2175,7 +2175,9 @@
         const tick = (ts) => {
           if (!reducedMotion) requestAnimationFrame(tick);
           if (!isVisible || document.hidden) { lastTs = ts; return; }
-          const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+          const minStep = (hovered || burstVel > 0 || scanPhase >= 0) ? 16 : 66;
+          if (lastTs && (ts - lastTs) < minStep) return;
+          const dt = lastTs ? Math.min(0.08, (ts - lastTs) / 1000) : 0.016;
           lastTs = ts;
           renderFrame(dt);
         };
