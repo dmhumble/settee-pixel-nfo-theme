@@ -2605,10 +2605,16 @@ select:focus,
     drop-shadow(0 0 10px color-mix(in srgb, var(--accent-2) 60%, transparent))
     drop-shadow(0 4px 12px rgba(0, 0, 0, 0.92));
 }
-@media (max-width: 520px) {
-  .site-wire-logo { top: 10px; left: 96px; gap: 5px; }
-  .site-wire-logo .wire-3d-emblem { width: 34px; height: 28px; }
-  .site-wire-logo .wire-3d-wordmark { width: 92px; height: 23px; }
+@media (max-width: 768px) {
+  .site-wire-logo {
+    top: auto;
+    bottom: 25px;
+    left: 25px;
+    gap: 10px;
+    padding: 0;
+  }
+  .site-wire-logo .wire-3d-emblem { width: 54px; height: 44px; margin-left: -4px; }
+  .site-wire-logo .wire-3d-wordmark { width: 138px; height: 35px; }
 }
 /* Colorized RSS & Feed pills inside burger menu */
 .rss-feed-pills {

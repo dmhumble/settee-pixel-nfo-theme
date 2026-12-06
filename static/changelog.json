@@ -1,7 +1,12 @@
 {
-  "version": "v1.3.9",
+  "version": "v1.3.10",
   "updated": "2026-12-06",
   "entries": [
+    {
+      "v": "v1.3.10",
+      "date": "2026-12-06",
+      "short": "Mobile-only larger 3D logo anchored bottom-left of 8-bit hero (25px inset)"
+    },
     {
       "v": "v1.3.9",
       "date": "2026-12-06",
