@@ -263,6 +263,7 @@
   color: color-mix(in srgb, #cdd5e3 82%, var(--accent-2) 18%);
   transition: color 0.85s ease;
   text-transform: lowercase;
+  text-wrap: balance;
   overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -287,28 +288,27 @@
   color: #0e1015;
 }
 
-/* Minimal hairline audio post player (zero layout shift when hidden) */
+@media (max-width: 640px) {
+  .single-post .post-hero-title {
+    font-size: clamp(36px, 8.6vw, 48px);
+    line-height: 1.1;
+  }
+}
+
+/* Minimal borderless audio post player (zero layout shift when hidden) */
 .post-audio-slot[hidden] {
   display: none !important;
 }
 
 .post-audio-slot {
-  margin: -16px 0 32px;
+  margin: -14px 0 32px;
 }
 
 .post-audio-bar {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 0;
-  border-top: 1px solid var(--rule);
-  border-bottom: 1px solid var(--rule);
-  transition: border-color 0.2s ease;
-}
-
-.post-audio-bar.is-playing {
-  border-top-color: color-mix(in srgb, var(--accent-2) 34%, var(--rule));
-  border-bottom-color: color-mix(in srgb, var(--accent-2) 34%, var(--rule));
+  padding: 6px 0;
 }
 
 .post-audio-bar audio {
