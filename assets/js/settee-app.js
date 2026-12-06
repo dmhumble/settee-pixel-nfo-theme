@@ -656,7 +656,14 @@
         backdrop.onclick = () => setOpen(false);
         closeBtn.onclick = () => setOpen(false);
         window.addEventListener("keydown", (e) => {
-          if (e.key === "Escape" && this.drawerOpen) setOpen(false);
+          if (e.key !== "Escape") return;
+          if (this.modalOpen) return;
+          const ae = document.activeElement;
+          if (ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA" || ae.isContentEditable)) {
+            ae.blur();
+          }
+          e.preventDefault();
+          setOpen(!this.drawerOpen);
         });
       },
 
