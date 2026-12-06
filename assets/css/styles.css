@@ -3348,8 +3348,8 @@ select:hover, select:focus {
     grid-template-columns: minmax(0, 700px);
     gap: 0;
   }
-  .post-rail-left,
-  .post-rail-right {
+  .post-three-col .post-rail-left,
+  .post-three-col .post-rail-right {
     display: none !important;
   }
 }
