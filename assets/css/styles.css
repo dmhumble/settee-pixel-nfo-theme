@@ -2858,11 +2858,18 @@ select:hover, select:focus {
   opacity: 0.65;
   cursor: not-allowed;
 }
-.mb-conversation-wrap input[type="submit"],
-.mb-conversation-wrap button[type="submit"],
 .microblog_reply_button {
-  align-self: flex-start;
+  border: none !important;
+  background: transparent !important;
+  padding: 0 !important;
   margin-top: 4px;
+  display: inline-flex;
+  align-self: flex-start;
+}
+.mb-conversation-wrap input[type="submit"],
+.mb-conversation-wrap button[type="submit"] {
+  align-self: flex-start;
+  margin-top: 0;
   padding: 7px 16px;
   background: rgba(92, 225, 230, 0.08) !important;
   color: var(--accent-2, #5ce1e6) !important;
