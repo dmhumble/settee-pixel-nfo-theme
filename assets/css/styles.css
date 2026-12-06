@@ -734,6 +734,9 @@ a { color: inherit; text-decoration: none; }
   -webkit-user-select: text;
   user-select: text;
 }
+.blip-column-card .scene-blip-body {
+  min-height: 128px;
+}
 
 #scene-blip-media:empty,
 #mobile-blip-media:empty {

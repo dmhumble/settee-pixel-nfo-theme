@@ -699,8 +699,11 @@
           _stageEl.addEventListener("click", (ev) => { if (!ev.target.closest("button, a")) window.location.href = "/"; });
         }
         this.scheduleAutoCycle();
-        this.loadExtraScenes();
-        this.initUpdatesCard();
+        const deferBg = window.requestIdleCallback || ((fn) => setTimeout(fn, 600));
+        deferBg(() => {
+          this.loadExtraScenes();
+          this.initUpdatesCard();
+        }, { timeout: 1500 });
       },
 
       async initUpdatesCard() {
