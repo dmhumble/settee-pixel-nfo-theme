@@ -2350,26 +2350,26 @@ select:focus,
 }
 
 /* =========================================================
-   TRANSPARENT 3D WIREFRAME VECTOR LOGO (TOP-LEFT -> HOME)
-   Borderless, ultra-light inline SVG, subtle 3D motion & hover tilt
+   PROCEDURAL INLINE SVG 3D WIREFRAME LOGO (TOP-LEFT -> HOME)
+   Borderless, zero-dependency 3D projected SVG mesh + extruded wordmark
    ========================================================= */
 .site-wire-logo {
   position: absolute;
-  top: 15px;
-  left: 15px;
+  top: 13px;
+  left: 14px;
   z-index: 32;
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   padding: 4px 6px;
   background: transparent;
-  color: rgba(242, 246, 255, 0.90);
+  color: rgba(244, 248, 255, 0.94);
   text-decoration: none;
   border: none;
   outline: none;
   box-shadow: none;
-  perspective: 260px;
-  transition: color 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  cursor: pointer;
+  transition: color 0.3s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .site-wire-logo:hover,
 .site-wire-logo:focus {
@@ -2378,67 +2378,32 @@ select:focus,
   outline: none;
   transform: translateY(-1px);
 }
-.site-wire-logo .wire-mark {
-  display: none;
-  width: 32px;
-  height: 25px;
-  flex-shrink: 0;
-  transform-style: preserve-3d;
-  filter: drop-shadow(0 1px 8px rgba(0, 0, 0, 0.78));
-  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.6s ease;
-}
-.site-wire-logo:hover .wire-mark {
-  transform: rotateY(22deg) rotateX(-10deg) scale(1.1);
-}
-.site-wire-logo[data-logo-style="0"] .wire-mark-0,
-.site-wire-logo[data-logo-style="1"] .wire-mark-1,
-.site-wire-logo[data-logo-style="2"] .wire-mark-2,
-.site-wire-logo[data-logo-style="3"] .wire-mark-3,
-.site-wire-logo[data-logo-style="4"] .wire-mark-4,
-.site-wire-logo[data-logo-style="5"] .wire-mark-5 {
+.site-wire-logo .wire-3d-emblem {
   display: block;
-  animation: wireFadeIn 0.75s ease, wire3dIdle 7.5s ease-in-out 0.75s infinite;
+  width: 42px;
+  height: 34px;
+  flex-shrink: 0;
+  overflow: visible;
+  filter: drop-shadow(0 1px 7px rgba(0, 0, 0, 0.85));
 }
-.site-wire-logo .wire-wordmark {
-  font-family: var(--font-body, "IBM Plex Sans", sans-serif);
-  font-size: 13.5px;
-  font-weight: 500;
-  letter-spacing: 0.14em;
-  text-transform: lowercase;
-  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.82);
+.site-wire-logo .wire-3d-wordmark {
+  display: block;
+  width: 112px;
+  height: 28px;
+  flex-shrink: 0;
+  overflow: visible;
+  filter: drop-shadow(0 1px 8px rgba(0, 0, 0, 0.88));
 }
-.site-wire-logo .wire-dot {
-  color: var(--accent-2);
-  transition: color 0.8s ease;
+.site-wire-logo:hover .wire-3d-emblem,
+.site-wire-logo:hover .wire-3d-wordmark {
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--accent-2) 55%, transparent))
+          drop-shadow(0 1px 8px rgba(0, 0, 0, 0.9));
 }
-
-/* Subtle ambient idle animations + hover reactions */
-@keyframes wireFadeIn {
-  from { opacity: 0; transform: scale(0.92); }
-  to { opacity: 1; transform: scale(1); }
+@media (max-width: 520px) {
+  .site-wire-logo { top: 10px; left: 10px; gap: 5px; }
+  .site-wire-logo .wire-3d-emblem { width: 34px; height: 28px; }
+  .site-wire-logo .wire-3d-wordmark { width: 92px; height: 23px; }
 }
-@keyframes wireBreathe {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-1.4px); }
-}
-@keyframes wireOrbit {
-  0%, 100% { stroke-dashoffset: 0; }
-  50% { stroke-dashoffset: 18; }
-}
-@keyframes wire3dIdle {
-  0%, 100% { transform: rotateY(-10deg) rotateX(4deg); }
-  50% { transform: rotateY(12deg) rotateX(-5deg); }
-}
-@keyframes wirePulse {
-  0%, 100% { opacity: 0.55; }
-  50% { opacity: 1; }
-}
-.wire-mark .w-pulse { animation: wirePulse 2.8s ease-in-out infinite; }
-.wire-mark .w-float { animation: wireBreathe 3.8s ease-in-out infinite; }
-.wire-mark .w-orbit-a,
-.wire-mark .w-orbit-b { stroke-dasharray: 28 8; animation: wireOrbit 6.5s linear infinite; }
-.wire-mark .w-wave { stroke-dasharray: 42; animation: wireOrbit 5s ease-in-out infinite; }
-.wire-mark .w-scan { animation: wirePulse 3.2s ease-in-out infinite; }
 /* Colorized RSS & Feed pills inside burger menu */
 .rss-feed-pills {
   display: flex;

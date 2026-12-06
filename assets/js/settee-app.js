@@ -757,8 +757,9 @@
         const bStat = document.getElementById("settings-body-status");
         if (bStat) bStat.textContent = `${this.bodyFont.toUpperCase()} / ${this.bodyTone.toUpperCase()}`;
         document.querySelectorAll("[data-logo-btn]").forEach(b => b.classList.toggle("active", b.dataset.logoBtn === String(this.logoStyle)));
+        const logoNames = ["TESSERACT", "OCTAHEDRON", "MONOLITH", "ICOSAHEDRON", "TORUS", "3D SETTEE"];
         const lStat = document.getElementById("settings-logo-status");
-        if (lStat) lStat.textContent = this.logoStyle === "auto" ? "AUTO" : `0${Number(this.logoStyle) + 1}`;
+        if (lStat) lStat.textContent = this.logoStyle === "auto" ? "AUTO" : `0${Number(this.logoStyle) + 1} · ${logoNames[Number(this.logoStyle)] || ""}`;
         this.applyLogoStyle();
         document.querySelectorAll("[data-cycle-btn]").forEach(b => b.classList.toggle("active", Number(b.dataset.cycleBtn) === this.cycleSeconds));
         document.querySelectorAll("[data-tr-btn]").forEach(b => b.classList.toggle("active", b.dataset.trBtn === this.transitionStyle));
@@ -1804,11 +1805,353 @@
         if (!instant) this.scheduleAutoCycle();
       },
 
+      initWireLogo3D() {
+        if (this._wire3d) return this._wire3d;
+        const logoEl = document.getElementById("site-wire-logo");
+        const emblemG = document.getElementById("wire-emblem-edges");
+        const wordBackG = document.getElementById("wire-word-back");
+        const wordStrutG = document.getElementById("wire-word-struts");
+        const wordFrontG = document.getElementById("wire-word-front");
+        if (!logoEl || !emblemG || !wordFrontG) return null;
+
+        const NS = "http://www.w3.org/2000/svg";
+        const mkLine = (g) => {
+          const el = document.createElementNS(NS, "line");
+          g.appendChild(el);
+          return el;
+        };
+
+        // 6 procedural 3D wireframe polyhedra: { verts: [[x,y,z]], edges: [[a,b,accentFlag]] }
+        const buildTesseract = () => {
+          const verts = [];
+          for (const s of [0.88, 0.44]) {
+            for (const x of [-s, s]) for (const y of [-s, s]) for (const z of [-s, s]) verts.push([x, y, z]);
+          }
+          const cubeEdges = [[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]];
+          const edges = [
+            ...cubeEdges.map(([a,b]) => [a, b, 0]),
+            ...cubeEdges.map(([a,b]) => [a+8, b+8, 1]),
+            ...[0,1,2,3,4,5,6,7].map(i => [i, i+8, 1])
+          ];
+          return { verts, edges };
+        };
+        const buildOctahedron = () => {
+          const verts = [[0,-1.08,0],[0,1.08,0],[0.92,0,0],[-0.92,0,0],[0,0,0.92],[0,0,-0.92]];
+          const edges = [
+            [0,2,0],[0,3,0],[0,4,0],[0,5,0],
+            [1,2,0],[1,3,0],[1,4,0],[1,5,0],
+            [2,4,0],[4,3,0],[3,5,0],[5,2,0]
+          ];
+          const ringStart = verts.length;
+          for (let i = 0; i < 8; i++) {
+            const a = (i / 8) * Math.PI * 2;
+            verts.push([Math.cos(a) * 1.18, Math.sin(a) * 0.24, Math.sin(a) * 1.18]);
+            edges.push([ringStart + i, ringStart + ((i + 1) % 8), 1]);
+          }
+          return { verts, edges };
+        };
+        const buildMonolith = () => {
+          const verts = [];
+          for (const x of [-0.46, 0.46]) for (const y of [-1.06, 1.06]) for (const z of [-0.22, 0.22]) verts.push([x, y, z]);
+          const edges = [[0,1,0],[2,3,0],[4,5,0],[6,7,0],[0,2,0],[1,3,0],[4,6,0],[5,7,0],[0,4,0],[1,5,0],[2,6,0],[3,7,0]];
+          for (const yy of [-0.46, 0, 0.46]) {
+            const b = verts.length;
+            verts.push([-0.68, yy, -0.36], [0.68, yy, -0.36], [0.68, yy, 0.36], [-0.68, yy, 0.36]);
+            edges.push([b, b+1, 1], [b+1, b+2, 1], [b+2, b+3, 1], [b+3, b, 1]);
+          }
+          return { verts, edges };
+        };
+        const buildIcosahedron = () => {
+          const t = (1 + Math.sqrt(5)) / 2;
+          const raw = [
+            [-1,t,0],[1,t,0],[-1,-t,0],[1,-t,0],
+            [0,-1,t],[0,1,t],[0,-1,-t],[0,1,-t],
+            [t,0,-1],[t,0,1],[-t,0,-1],[-t,0,1]
+          ];
+          const scale = 1.06 / Math.hypot(1, t);
+          const verts = raw.map(([x,y,z]) => [x*scale, y*scale, z*scale]);
+          const faces = [
+            [0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],
+            [1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],
+            [3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],
+            [4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]
+          ];
+          const seen = new Set();
+          const edges = [];
+          for (const f of faces) {
+            for (let i = 0; i < 3; i++) {
+              const a = f[i], b = f[(i + 1) % 3];
+              const key = a < b ? `${a}-${b}` : `${b}-${a}`;
+              if (!seen.has(key)) {
+                seen.add(key);
+                const isBelt = (Math.abs(verts[a][1]) < 0.6 && Math.abs(verts[b][1]) < 0.6) ? 1 : 0;
+                edges.push([a, b, isBelt]);
+              }
+            }
+          }
+          return { verts, edges };
+        };
+        const buildTorus = () => {
+          const R = 0.78, r = 0.28, segU = 8, segV = 4;
+          const verts = [], edges = [];
+          for (let i = 0; i < segU; i++) {
+            const u = (i / segU) * Math.PI * 2;
+            const cu = Math.cos(u), su = Math.sin(u);
+            for (let j = 0; j < segV; j++) {
+              const v = (j / segV) * Math.PI * 2;
+              const rr = R + r * Math.cos(v);
+              verts.push([rr * cu, r * Math.sin(v), rr * su]);
+            }
+          }
+          for (let i = 0; i < segU; i++) {
+            const ni = (i + 1) % segU;
+            for (let j = 0; j < segV; j++) {
+              const nj = (j + 1) % segV;
+              const idx = i * segV + j;
+              edges.push([idx, ni * segV + j, j === 2 ? 1 : 0]);
+              if (i % 2 === 0) edges.push([idx, i * segV + nj, 0]);
+            }
+          }
+          return { verts, edges };
+        };
+        const buildSettee = () => {
+          // True 3D wireframe mid-century settee (sofa): seat, backrest, arms, 4 legs
+          const verts = [
+            // Seat frame (0..3)
+            [-0.95, 0.22, -0.42], [0.95, 0.22, -0.42], [0.95, 0.22, 0.44], [-0.95, 0.22, 0.44],
+            // Seat base (4..7)
+            [-0.95, 0.44, -0.42], [0.95, 0.44, -0.42], [0.95, 0.44, 0.44], [-0.95, 0.44, 0.44],
+            // Backrest top (8..9)
+            [-0.95, -0.58, -0.46], [0.95, -0.58, -0.46],
+            // Left & right armrests (10..13)
+            [-0.95, -0.14, -0.42], [-0.95, -0.14, 0.44],
+            [0.95, -0.14, -0.42], [0.95, -0.14, 0.44],
+            // 4 legs feet (14..17)
+            [-0.86, 0.82, -0.34], [0.86, 0.82, -0.34], [0.86, 0.82, 0.36], [-0.86, 0.82, 0.36],
+            // Center cushion seam (18..19)
+            [0, 0.22, -0.42], [0, 0.22, 0.44]
+          ];
+          const edges = [
+            [0,1,1],[1,2,1],[2,3,1],[3,0,1],[18,19,1],
+            [4,5,0],[5,6,0],[6,7,0],[7,4,0],
+            [0,4,0],[1,5,0],[2,6,0],[3,7,0],
+            [0,8,0],[1,9,0],[8,9,0],
+            [0,10,0],[10,11,0],[11,3,0],
+            [1,12,0],[12,13,0],[13,2,0],
+            [4,14,0],[5,15,0],[6,16,0],[7,17,0]
+          ];
+          return { verts, edges };
+        };
+
+        const MESHES = [buildTesseract(), buildOctahedron(), buildMonolith(), buildIcosahedron(), buildTorus(), buildSettee()];
+
+        // Procedural 3D extruded wireframe vector glyph definitions for "sett.ee"
+        // Each stroke is [x1, y1, x2, y2, isAccent] in local pixel units centered around x=0..98, y=-7..7
+        const wordSegs = [];
+        const addPoly = (ox, pts, accent = 0) => {
+          for (let i = 0; i < pts.length - 1; i++) {
+            wordSegs.push([ox + pts[i][0], pts[i][1], ox + pts[i+1][0], pts[i+1][1], accent]);
+          }
+        };
+        const addSeg = (ox, x1, y1, x2, y2, accent = 0) => wordSegs.push([ox + x1, y1, ox + x2, y2, accent]);
+        // s (ox=2)
+        addPoly(2, [[11,-5],[2,-5],[0,-3],[0,-1],[2,0],[9,0],[11,1.5],[11,4],[9,6],[0,6]]);
+        // e (ox=18)
+        addPoly(18, [[11,-1.5],[11,-4],[9,-5],[2,-5],[0,-3],[0,4],[2,6],[10,6]]);
+        addSeg(18, 0, -0.5, 11, -0.5);
+        // t (ox=34)
+        addPoly(34, [[4,-8.5],[4,4.5],[5.5,6],[9.5,6]]);
+        addSeg(34, 0, -4.5, 9, -4.5);
+        // t (ox=47)
+        addPoly(47, [[4,-8.5],[4,4.5],[5.5,6],[9.5,6]]);
+        addSeg(47, 0, -4.5, 9, -4.5);
+        // . (3D accent diamond at ox=60)
+        addPoly(60, [[2.5,2.2],[4.8,4.2],[2.5,6.2],[0.2,4.2],[2.5,2.2]], 1);
+        // e (ox=69)
+        addPoly(69, [[11,-1.5],[11,-4],[9,-5],[2,-5],[0,-3],[0,4],[2,6],[10,6]]);
+        addSeg(69, 0, -0.5, 11, -0.5);
+        // e (ox=85)
+        addPoly(85, [[11,-1.5],[11,-4],[9,-5],[2,-5],[0,-3],[0,4],[2,6],[10,6]]);
+        addSeg(85, 0, -0.5, 11, -0.5);
+
+        // Extract unique corner vertices for sparse, clean 3D depth struts
+        const strutPts = [];
+        const seenStrut = new Set();
+        wordSegs.forEach(([x1, y1, x2, y2, acc], i) => {
+          if (i % 2 === 0 || acc) {
+            const k = `${x1},${y1}`;
+            if (!seenStrut.has(k)) { seenStrut.add(k); strutPts.push([x1, y1, acc]); }
+          }
+        });
+
+        const wordBackLines = wordSegs.map(() => mkLine(wordBackG));
+        const wordStrutLines = strutPts.map(() => mkLine(wordStrutG));
+        const wordFrontLines = wordSegs.map(() => mkLine(wordFrontG));
+
+        let emblemLines = [];
+        let activeMeshIdx = 0;
+        let hovered = false;
+        let pointerX = 0, pointerY = 0;
+        let rx = 0.36, ry = 0.52;
+        let wRx = 0.08, wRy = -0.12;
+        let burstVel = 0;
+        let scanPhase = -1; // 0..1 sweeps across sett.ee on scene change
+        let isVisible = true;
+        const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+        const syncEmblemPool = (mesh) => {
+          while (emblemLines.length < mesh.edges.length) emblemLines.push(mkLine(emblemG));
+          for (let i = 0; i < emblemLines.length; i++) {
+            emblemLines[i].style.display = i < mesh.edges.length ? "" : "none";
+          }
+        };
+
+        const project3D = (x, y, z, aX, aY, scale, cx, cy, fov) => {
+          const cyA = Math.cos(aY), syA = Math.sin(aY);
+          const x1 = x * cyA - z * syA;
+          const z1 = x * syA + z * cyA;
+          const cxA = Math.cos(aX), sxA = Math.sin(aX);
+          const y2 = y * cxA - z1 * sxA;
+          const z2 = y * sxA + z1 * cxA;
+          const p = fov / (fov + z2);
+          return [cx + x1 * scale * p, cy + y2 * scale * p, z2];
+        };
+
+        const renderFrame = (dt) => {
+          const mesh = MESHES[activeMeshIdx] || MESHES[0];
+          const baseSpin = hovered ? 1.05 : 0.19;
+          ry += (baseSpin + burstVel) * dt;
+          rx += ((hovered ? (0.32 + pointerY * 0.55) : 0.36 + Math.sin(ry * 0.5) * 0.12) - rx) * Math.min(1, dt * 5);
+          burstVel *= Math.pow(0.08, dt);
+          if (burstVel < 0.005) burstVel = 0;
+
+          // Project emblem
+          const proj = mesh.verts.map(([x, y, z]) => project3D(x, y, z, rx, ry, 11.4, 21, 17, 4.4));
+          for (let i = 0; i < mesh.edges.length; i++) {
+            const [a, b, acc] = mesh.edges[i];
+            const pa = proj[a], pb = proj[b];
+            const zAvg = (pa[2] + pb[2]) * 0.5;
+            const depth = Math.max(0.24, Math.min(1, 0.64 - zAvg * 0.28));
+            const line = emblemLines[i];
+            line.setAttribute("x1", pa[0].toFixed(1));
+            line.setAttribute("y1", pa[1].toFixed(1));
+            line.setAttribute("x2", pb[0].toFixed(1));
+            line.setAttribute("y2", pb[1].toFixed(1));
+            line.setAttribute("stroke", acc ? "var(--accent-2)" : "currentColor");
+            line.setAttribute("stroke-width", (acc ? 1.15 : 1.05).toFixed(2));
+            line.setAttribute("stroke-opacity", (acc ? Math.min(1, depth + 0.15) : depth).toFixed(2));
+          }
+
+          // Project 3D extruded "sett.ee" wordmark (minimal rest tilt, smooth interactive hover tilt)
+          const targetWRx = hovered ? (-pointerY * 0.26) : 0.07;
+          const targetWRy = hovered ? (pointerX * 0.28) : -0.10;
+          wRx += (targetWRx - wRx) * Math.min(1, dt * 7);
+          wRy += (targetWRy - wRy) * Math.min(1, dt * 7);
+          if (scanPhase >= 0) {
+            scanPhase += dt * 1.15;
+            if (scanPhase > 1.25) scanPhase = -1;
+          }
+
+          const depthZ = hovered ? 3.2 : 2.1;
+          const projW = (x, y, z) => project3D(x - 49, y, z, wRx, wRy, 1.02, 54, 15.5, 190);
+          for (let i = 0; i < wordSegs.length; i++) {
+            const [x1, y1, x2, y2, acc] = wordSegs[i];
+            const f1 = projW(x1, y1, -depthZ), f2 = projW(x2, y2, -depthZ);
+            const b1 = projW(x1, y1, depthZ), b2 = projW(x2, y2, depthZ);
+            const normX = ((x1 + x2) * 0.5) / 98;
+            const scanHit = scanPhase >= 0 && Math.abs(normX - scanPhase) < 0.16;
+
+            const bl = wordBackLines[i];
+            bl.setAttribute("x1", b1[0].toFixed(1)); bl.setAttribute("y1", b1[1].toFixed(1));
+            bl.setAttribute("x2", b2[0].toFixed(1)); bl.setAttribute("y2", b2[1].toFixed(1));
+            bl.setAttribute("stroke", acc || hovered || scanHit ? "var(--accent-2)" : "currentColor");
+            bl.setAttribute("stroke-width", "0.95");
+            bl.setAttribute("stroke-opacity", hovered || scanHit ? "0.48" : "0.24");
+
+            const fl = wordFrontLines[i];
+            fl.setAttribute("x1", f1[0].toFixed(1)); fl.setAttribute("y1", f1[1].toFixed(1));
+            fl.setAttribute("x2", f2[0].toFixed(1)); fl.setAttribute("y2", f2[1].toFixed(1));
+            fl.setAttribute("stroke", acc || scanHit ? "var(--accent-2)" : "currentColor");
+            fl.setAttribute("stroke-width", acc ? "1.5" : "1.35");
+            fl.setAttribute("stroke-opacity", acc ? "1" : "0.95");
+          }
+          for (let i = 0; i < strutPts.length; i++) {
+            const [x, y, acc] = strutPts[i];
+            const f = projW(x, y, -depthZ), b = projW(x, y, depthZ);
+            const sl = wordStrutLines[i];
+            sl.setAttribute("x1", f[0].toFixed(1)); sl.setAttribute("y1", f[1].toFixed(1));
+            sl.setAttribute("x2", b[0].toFixed(1)); sl.setAttribute("y2", b[1].toFixed(1));
+            sl.setAttribute("stroke", acc || hovered ? "var(--accent-2)" : "currentColor");
+            sl.setAttribute("stroke-width", "0.8");
+            sl.setAttribute("stroke-opacity", hovered ? "0.42" : "0.18");
+          }
+        };
+
+        logoEl.addEventListener("pointerenter", () => { hovered = true; });
+        logoEl.addEventListener("pointerleave", () => { hovered = false; pointerX = 0; pointerY = 0; });
+        logoEl.addEventListener("pointermove", (e) => {
+          const r = logoEl.getBoundingClientRect();
+          pointerX = Math.max(-1, Math.min(1, ((e.clientX - r.left) / Math.max(1, r.width)) * 2 - 1));
+          pointerY = Math.max(-1, Math.min(1, ((e.clientY - r.top) / Math.max(1, r.height)) * 2 - 1));
+        });
+
+        if ("IntersectionObserver" in window) {
+          const io = new IntersectionObserver((entries) => {
+            isVisible = !!(entries[0] && entries[0].isIntersecting);
+          }, { threshold: 0.01 });
+          io.observe(logoEl);
+        }
+
+        syncEmblemPool(MESHES[0]);
+        renderFrame(0.016);
+
+        let lastTs = 0;
+        const tick = (ts) => {
+          if (!reducedMotion) requestAnimationFrame(tick);
+          if (!isVisible || document.hidden) { lastTs = ts; return; }
+          const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+          lastTs = ts;
+          renderFrame(dt);
+        };
+        if (!reducedMotion) requestAnimationFrame(tick);
+
+        this._wire3d = {
+          setStyle(idx, triggerBurst = false) {
+            const next = ((Number(idx) || 0) % MESHES.length + MESHES.length) % MESHES.length;
+            if (next !== activeMeshIdx) {
+              activeMeshIdx = next;
+              syncEmblemPool(MESHES[activeMeshIdx]);
+            }
+            if (triggerBurst && !reducedMotion) {
+              burstVel = 4.2;
+              scanPhase = 0;
+            }
+            if (reducedMotion) renderFrame(0.016);
+          }
+        };
+        return this._wire3d;
+      },
+
+      pickSceneLogoIndex(scene) {
+        const s = (scene && (scene.slug || scene.name) || "").toLowerCase();
+        if (/blade|tron|matrix|akira|fifth|ghost-in|recall/.test(s)) return 0; // Tesseract
+        if (/bttf|twin-pines|close-encounters|interstellar|2001|stranger|et\b/.test(s)) return 1; // Flux Octahedron
+        if (/wargames|terminator|robocop|sneakers|hackers|antitrust/.test(s)) return 2; // Mainframe Monolith
+        if (/alien|nostromo|star-wars|thing|jaws|top-gun|escape/.test(s)) return 3; // Orbital Icosahedron
+        if (/knight|miami|jurassic|taxi|mad-max|drive/.test(s)) return 4; // Scanner Torus
+        if (/ghostbusters|breakfast|goonies|stand-by|beetlejuice|elm-street|halloween|big-trouble|twin-peaks/.test(s)) return 5; // 3D Settee
+        return this.sceneIdx % 6;
+      },
+
       applyLogoStyle() {
         const el = document.getElementById("site-wire-logo");
         if (!el) return;
-        const idx = this.logoStyle === "auto" ? (this.sceneIdx % 6) : Number(this.logoStyle || 0);
+        const scene = SCENES[this.sceneIdx] || SCENES[0];
+        const idx = this.logoStyle === "auto" ? this.pickSceneLogoIndex(scene) : Number(this.logoStyle || 0);
+        const prev = el.getAttribute("data-logo-style");
         el.setAttribute("data-logo-style", String(idx));
+        const engine = this.initWireLogo3D();
+        if (engine) engine.setStyle(idx, prev !== null && prev !== String(idx));
       },
 
       updateChannelVisibility() {
