@@ -23,8 +23,8 @@
   initial-value: #5ce1e6;
 }
 
-/* sett.ee pixel .nfo theme styles — v1.1.8 */
 :root {
+  --theme-rev: 119;
   --hero-h: clamp(275px, calc(40vh + 15px), 445px);
   --bg: #0b0c10;
   --bg-soft: #11131a;
