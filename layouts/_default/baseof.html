@@ -416,7 +416,7 @@
 
   
   {{- $js := resources.Get "js/bundle.js" | js.Build (dict "minify" true "target" "es2020") | fingerprint -}}
-  <script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" defer></script>
+  <script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" defer onerror="var s=document.createElement('script');s.src='{{ $js.RelPermalink }}?r='+Date.now();s.defer=true;document.body.appendChild(s);"></script>
   {{- if .HasShortcode "github-audio" }}<script src="{{ "js/github-audio.js" | relURL }}" defer></script>{{ end }}
   {{- if .HasShortcode "yt" }}<script src="{{ "js/video-facade.js" | relURL }}" defer></script>{{ end }}
 </body>
