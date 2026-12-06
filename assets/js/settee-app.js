@@ -479,6 +479,156 @@
           ],
           blinks: []
         }
+      },
+      {
+        id: "27", slug: "27-jaws-amity", name: "JAWS // AMITY HARBOR",
+        blipLabel: ":: AMITY // RECENT BLIPS",
+        footerTag: "SCENE 27: JAWS 1975",
+        accent: "#58b8e8", accent2: "#ff9b54",
+        fx: {
+          rain: 0, mist: 0.95, mistColor: "145, 185, 220",
+          pulseColor: "88, 184, 232",
+          glows: [
+            { x: 0.68, y: 0.44, r: 0.24, color: "255, 155, 84", alpha: 0.15, speed: 1.1, phase: 0.3, flicker: true, imgSpace: true },
+            { x: 0.32, y: 0.56, r: 0.22, color: "88, 184, 232", alpha: 0.12, speed: 0.9, phase: 1.7, flicker: false, imgSpace: true }
+          ],
+          blinks: []
+        }
+      },
+      {
+        id: "28", slug: "28-elmstreet", name: "ELM STREET // MIDNIGHT",
+        blipLabel: ":: 1428 ELM // RECENT BLIPS",
+        footerTag: "SCENE 28: ELM STREET 1984",
+        accent: "#ff6b4a", accent2: "#ffd07b",
+        fx: {
+          rain: 0, mist: 1.05, mistColor: "155, 165, 195",
+          pulseColor: "255, 107, 74",
+          glows: [
+            { x: 0.38, y: 0.34, r: 0.28, color: "255, 195, 102", alpha: 0.16, speed: 2.3, phase: 0.4, flicker: true, imgSpace: true },
+            { x: 0.64, y: 0.48, r: 0.20, color: "255, 107, 74", alpha: 0.13, speed: 1.4, phase: 1.9, flicker: false, imgSpace: true }
+          ],
+          blinks: []
+        }
+      },
+      {
+        id: "29", slug: "29-beetlejuice", name: "BEETLEJUICE // HILLTOP",
+        blipLabel: ":: MAITLAND // RECENT BLIPS",
+        footerTag: "SCENE 29: BEETLEJUICE 1988",
+        accent: "#b86bff", accent2: "#4dff9e",
+        fx: {
+          rain: 0, mist: 1.0, mistColor: "150, 125, 195",
+          pulseColor: "184, 107, 255", lightning: true,
+          glows: [
+            { x: 0.52, y: 0.34, r: 0.26, color: "77, 255, 158", alpha: 0.16, speed: 1.6, phase: 0.2, flicker: true, imgSpace: true },
+            { x: 0.42, y: 0.46, r: 0.28, color: "184, 107, 255", alpha: 0.14, speed: 1.2, phase: 1.5, flicker: false, imgSpace: true }
+          ],
+          blinks: []
+        }
+      },
+      {
+        id: "30", slug: "30-breakfastclub", name: "BREAKFAST CLUB // LIBRARY",
+        blipLabel: ":: SHERMER // RECENT BLIPS",
+        footerTag: "SCENE 30: BREAKFAST CLUB 1985",
+        accent: "#ffb85c", accent2: "#7ab8ff",
+        fx: {
+          rain: 0, mist: 0.45, mistColor: "215, 185, 145",
+          pulseColor: "255, 184, 92", fireflies: true,
+          glows: [
+            { x: 0.50, y: 0.26, r: 0.30, color: "122, 184, 255", alpha: 0.12, speed: 0.9, phase: 0.0, flicker: false, imgSpace: true },
+            { x: 0.36, y: 0.58, r: 0.22, color: "255, 184, 92", alpha: 0.15, speed: 1.4, phase: 1.2, flicker: true, imgSpace: true }
+          ],
+          blinks: []
+        }
+      },
+      {
+        id: "31", slug: "31-escape-ny", name: "ESCAPE FROM NY // BRIDGE",
+        blipLabel: ":: 1997 NYC // RECENT BLIPS",
+        footerTag: "SCENE 31: ESCAPE FROM NY 1981",
+        accent: "#ff7e42", accent2: "#8ec5ff",
+        fx: {
+          rain: 0, mist: 0.9, mistColor: "135, 145, 170",
+          pulseColor: "255, 126, 66", searchlight: true,
+          glows: [
+            { x: 0.34, y: 0.62, r: 0.24, color: "255, 126, 66", alpha: 0.17, speed: 2.2, phase: 0.5, flicker: true, imgSpace: true },
+            { x: 0.66, y: 0.58, r: 0.22, color: "255, 154, 82", alpha: 0.15, speed: 1.8, phase: 1.9, flicker: true, imgSpace: true }
+          ],
+          blinks: []
+        }
+      },
+      {
+        id: "32", slug: "32-fifth-element", name: "FIFTH ELEMENT // SKY LANES",
+        blipLabel: ":: 2263 NYC // RECENT BLIPS",
+        footerTag: "SCENE 32: FIFTH ELEMENT 1997",
+        accent: "#ff8c38", accent2: "#4ce6ff",
+        fx: {
+          rain: 0.18, rainColor: "160, 225, 255", mist: 0.85, mistColor: "110, 155, 210",
+          pulseColor: "76, 230, 255",
+          glows: [
+            { x: 0.48, y: 0.46, r: 0.28, color: "255, 140, 56", alpha: 0.16, speed: 1.6, phase: 0.3, flicker: true, imgSpace: true },
+            { x: 0.72, y: 0.38, r: 0.26, color: "76, 230, 255", alpha: 0.15, speed: 1.9, phase: 1.4, flicker: false, imgSpace: true }
+          ],
+          blinks: []
+        }
+      },
+      {
+        id: "33", slug: "33-topgun-deck", name: "TOP GUN // FLIGHT DECK",
+        blipLabel: ":: MIRAMAR // RECENT BLIPS",
+        footerTag: "SCENE 33: TOP GUN 1986",
+        accent: "#ff844b", accent2: "#ff5ca8",
+        fx: {
+          rain: 0, mist: 0.75, mistColor: "190, 140, 185",
+          pulseColor: "255, 132, 75",
+          glows: [
+            { x: 0.54, y: 0.56, r: 0.26, color: "255, 152, 76", alpha: 0.16, speed: 1.5, phase: 0.2, flicker: true, imgSpace: true },
+            { x: 0.76, y: 0.30, r: 0.20, color: "255, 68, 92", alpha: 0.15, speed: 2.0, phase: 1.3, flicker: true, imgSpace: true }
+          ],
+          blinks: []
+        }
+      },
+      {
+        id: "34", slug: "34-taxidriver", name: "TAXI DRIVER // 1976 NYC",
+        blipLabel: ":: MIDTOWN // RECENT BLIPS",
+        footerTag: "SCENE 34: TAXI DRIVER 1976",
+        accent: "#ff4757", accent2: "#ffd15c",
+        fx: {
+          rain: 0.55, rainColor: "205, 195, 220", mist: 0.95, mistColor: "180, 170, 190",
+          pulseColor: "255, 71, 87",
+          glows: [
+            { x: 0.34, y: 0.38, r: 0.26, color: "255, 71, 87", alpha: 0.16, speed: 1.7, phase: 0.1, flicker: true, imgSpace: true },
+            { x: 0.56, y: 0.56, r: 0.24, color: "255, 209, 92", alpha: 0.15, speed: 1.3, phase: 1.6, flicker: true, imgSpace: true }
+          ],
+          blinks: []
+        }
+      },
+      {
+        id: "35", slug: "35-standbyme", name: "STAND BY ME // TRESTLE",
+        blipLabel: ":: CASTLE ROCK // RECENT BLIPS",
+        footerTag: "SCENE 35: STAND BY ME 1986",
+        accent: "#ff9a44", accent2: "#7ec8e3",
+        fx: {
+          rain: 0, mist: 0.75, mistColor: "135, 165, 195",
+          pulseColor: "255, 154, 68", fireflies: true,
+          glows: [
+            { x: 0.34, y: 0.66, r: 0.24, color: "255, 148, 62", alpha: 0.17, speed: 2.4, phase: 0.4, flicker: true, imgSpace: true },
+            { x: 0.68, y: 0.44, r: 0.22, color: "255, 220, 150", alpha: 0.13, speed: 1.1, phase: 1.8, flicker: false, imgSpace: true }
+          ],
+          blinks: []
+        }
+      },
+      {
+        id: "36", slug: "36-halloween-1978", name: "HALLOWEEN // HADDONFIELD",
+        blipLabel: ":: HADDONFIELD // RECENT BLIPS",
+        footerTag: "SCENE 36: HALLOWEEN 1978",
+        accent: "#ff8533", accent2: "#7bb3e8",
+        fx: {
+          rain: 0, mist: 0.70, mistColor: "130, 155, 195",
+          pulseColor: "255, 133, 51",
+          glows: [
+            { x: 0.36, y: 0.56, r: 0.22, color: "255, 133, 51", alpha: 0.16, speed: 2.1, phase: 0.3, flicker: true, imgSpace: true },
+            { x: 0.64, y: 0.52, r: 0.22, color: "255, 148, 66", alpha: 0.15, speed: 1.8, phase: 1.7, flicker: true, imgSpace: true }
+          ],
+          blinks: []
+        }
       }
     ];
 
