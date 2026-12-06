@@ -520,6 +520,7 @@
         this.initSceneSlider();
         this.initHeroSwipe();
         this.initSomaPlayer();
+        this.initSomaPjax();
         this.initSidebarReorder();
         try { this.initBlipDragAndPin(); } catch (_) {}
         this.initTopDrawer();
@@ -1044,16 +1045,6 @@
       },
 
       initSomaPlayer() {
-        const select = document.getElementById("soma-channel-select");
-        const playBtn = document.getElementById("soma-play-btn");
-        const muteBtn = document.getElementById("soma-mute-btn");
-        const volSlider = document.getElementById("soma-vol");
-        const statusEl = document.getElementById("soma-status");
-        const trackEl = document.getElementById("soma-track");
-        const listenersEl = document.getElementById("soma-listeners");
-        const eqEl = document.getElementById("soma-eq");
-        if (!select || !playBtn || !muteBtn || !volSlider) return;
-
         const FALLBACK_CHANNELS = [
           { id: "groovesalad", title: "Groove Salad", description: "a nicely chilled plate of ambient/downtempo beats and grooves.", listeners: "" },
           { id: "defcon", title: "DEF CON Radio", description: "music for hacking. the def con year-round channel.", listeners: "" },
@@ -1067,151 +1058,415 @@
           { id: "synphaera", title: "Synphaera Radio", description: "focused on modern synthesizer, electronic and ambient soundscapes.", listeners: "" }
         ];
 
-        let channels = FALLBACK_CHANNELS.slice();
-        let prefs = { channel: "groovesalad", volume: 0.72, muted: false };
-        try {
-          const saved = JSON.parse(localStorage.getItem("settee_soma_prefs") || "{}");
-          if (saved.channel) prefs.channel = String(saved.channel);
-          if (typeof saved.volume === "number") prefs.volume = Math.min(1, Math.max(0, saved.volume));
-          if (typeof saved.muted === "boolean") prefs.muted = saved.muted;
-        } catch (_) {}
+        if (!this._soma) {
+          let prefs = { channel: "groovesalad", volume: 0.05, muted: false };
+          try {
+            const saved = JSON.parse(localStorage.getItem("settee_soma_prefs") || "{}");
+            if (saved.channel) prefs.channel = String(saved.channel);
+            if (typeof saved.muted === "boolean") prefs.muted = saved.muted;
+          } catch (_) {}
 
-        const savePrefs = () => {
-          try { localStorage.setItem("settee_soma_prefs", JSON.stringify(prefs)); } catch (_) {}
-        };
+          const audio = new Audio();
+          audio.preload = "none";
+          audio.crossOrigin = "anonymous";
+          audio.volume = prefs.volume;
+          audio.muted = prefs.muted;
+          this._somaAudio = audio;
 
-        const audio = new Audio();
-        audio.preload = "none";
-        audio.crossOrigin = "anonymous";
-        audio.volume = prefs.volume;
-        audio.muted = prefs.muted;
-        this._somaAudio = audio;
-        let isPlaying = false;
-        let triedBackup = false;
+          const st = {
+            channels: FALLBACK_CHANNELS.slice(),
+            prefs,
+            audio,
+            isPlaying: false,
+            active: false,
+            triedBackup: false,
+            statusText: "READY // 128K MP3",
+            savePrefs() {
+              try { localStorage.setItem("settee_soma_prefs", JSON.stringify(st.prefs)); } catch (_) {}
+            },
+            getChannel(id) {
+              return st.channels.find(c => c.id === id) || st.channels[0];
+            },
+            streamUrl(id, backup = false) {
+              return `https://${backup ? "ice1" : "ice2"}.somafm.com/${encodeURIComponent(id)}-128-mp3`;
+            },
+            syncBarVisibility() {
+              const card = document.getElementById("soma-card") || document.querySelector(".soma-player-card");
+              const cardMissingOrPast = !card || card.offsetParent === null || card.getBoundingClientRect().bottom <= 36;
+              const showDesktop = !!(st.active && cardMissingOrPast);
+              const hb = document.getElementById("soma-hellobar");
+              if (hb) {
+                hb.hidden = !showDesktop;
+                hb.classList.toggle("is-active", showDesktop);
+              }
+              document.documentElement.classList.toggle("soma-hb-visible", showDesktop);
+              const mobStrip = document.getElementById("mobile-soma-strip");
+              if (mobStrip) {
+                mobStrip.classList.toggle("hidden", !st.active);
+              }
+            },
+            updateReadout(stateLabel) {
+              if (stateLabel) st.statusText = stateLabel;
+              const ch = st.getChannel(st.prefs.channel);
+              const stationTitle = (ch ? ch.title : st.prefs.channel).toUpperCase();
 
-        const getChannel = (id) => channels.find(c => c.id === id) || channels[0];
-        const streamUrl = (id, backup = false) => `https://${backup ? "ice1" : "ice2"}.somafm.com/${encodeURIComponent(id)}-128-mp3`;
+              // Sidebar card (if present on current page)
+              const select = document.getElementById("soma-channel-select");
+              const playBtn = document.getElementById("soma-play-btn");
+              const muteBtn = document.getElementById("soma-mute-btn");
+              const volSlider = document.getElementById("soma-vol");
+              const statusEl = document.getElementById("soma-status");
+              const trackEl = document.getElementById("soma-track");
+              const listenersEl = document.getElementById("soma-listeners");
+              const eqEl = document.getElementById("soma-eq");
 
-        const updateReadout = (stateLabel) => {
-          const ch = getChannel(select.value || prefs.channel);
-          if (listenersEl) {
-            listenersEl.textContent = ch && ch.listeners ? `${ch.listeners} ON` : (isPlaying ? "ON AIR" : "LIVE");
-          }
-          if (trackEl && ch) {
-            const info = ch.lastPlaying || ch.description || ch.title;
-            trackEl.textContent = String(info).toLowerCase();
-          }
-          if (statusEl && stateLabel) statusEl.textContent = stateLabel;
-          playBtn.textContent = isPlaying ? "■ STOP" : "▶ PLAY";
-          playBtn.setAttribute("aria-pressed", isPlaying ? "true" : "false");
-          playBtn.classList.toggle("is-playing", isPlaying);
-          if (eqEl) eqEl.classList.toggle("is-active", isPlaying);
-          muteBtn.textContent = audio.muted ? "MUTE" : "VOL";
-          muteBtn.setAttribute("aria-pressed", audio.muted ? "true" : "false");
-          muteBtn.classList.toggle("is-muted", audio.muted);
-        };
+              if (select && ch && select.value !== ch.id && st.channels.some(c => c.id === ch.id)) {
+                select.value = ch.id;
+              }
+              if (listenersEl) {
+                listenersEl.textContent = ch && ch.listeners ? `${ch.listeners} ON` : (st.isPlaying ? "ON AIR" : "LIVE");
+              }
+              if (trackEl && ch) {
+                const info = ch.lastPlaying || ch.description || ch.title;
+                trackEl.textContent = String(info).toLowerCase();
+              }
+              if (statusEl) statusEl.textContent = st.statusText;
+              if (playBtn) {
+                playBtn.textContent = st.isPlaying ? "■ STOP" : "▶ PLAY";
+                playBtn.setAttribute("aria-pressed", st.isPlaying ? "true" : "false");
+                playBtn.classList.toggle("is-playing", st.isPlaying);
+              }
+              if (eqEl) eqEl.classList.toggle("is-active", st.isPlaying);
+              if (muteBtn) {
+                muteBtn.textContent = st.audio.muted ? "MUTE" : "VOL";
+                muteBtn.setAttribute("aria-pressed", st.audio.muted ? "true" : "false");
+                muteBtn.classList.toggle("is-muted", st.audio.muted);
+              }
+              if (volSlider) volSlider.value = String(st.prefs.volume);
 
-        const populateSelect = () => {
-          const currentVal = prefs.channel;
-          select.innerHTML = channels.map(c =>
-            `<option value="${c.id.replace(/"/g, "&quot;")}">${c.title}</option>`
-          ).join("");
-          if (channels.some(c => c.id === currentVal)) {
-            select.value = currentVal;
-          } else {
-            select.value = channels[0].id;
-            prefs.channel = select.value;
-          }
-          updateReadout(isPlaying ? `STREAMING // ${select.value.toUpperCase()}` : "READY // 128K MP3");
-        };
+              // Desktop HelloBar (#soma-hellobar)
+              const hbStation = document.getElementById("soma-hb-station");
+              const hbDot = document.getElementById("soma-hb-dot");
+              const hbPlay = document.getElementById("soma-hb-play");
+              const hbMute = document.getElementById("soma-hb-mute");
+              if (hbStation) hbStation.textContent = stationTitle;
+              if (hbDot) hbDot.classList.toggle("is-playing", st.isPlaying);
+              if (hbPlay) {
+                hbPlay.textContent = st.isPlaying ? "❚❚ PAUSE" : "▶ PLAY";
+                hbPlay.setAttribute("aria-pressed", st.isPlaying ? "true" : "false");
+                hbPlay.classList.toggle("is-playing", st.isPlaying);
+              }
+              if (hbMute) {
+                hbMute.textContent = st.audio.muted ? "MUTE" : "VOL";
+                hbMute.setAttribute("aria-pressed", st.audio.muted ? "true" : "false");
+                hbMute.classList.toggle("is-muted", st.audio.muted);
+              }
 
-        const startStream = (backup = false) => {
-          const id = select.value || prefs.channel;
-          triedBackup = backup;
-          audio.src = streamUrl(id, backup);
-          updateReadout("TUNING // BUFFERING...");
-          audio.play().then(() => {
-            isPlaying = true;
-            updateReadout(`ON AIR // ${id.toUpperCase()}`);
-          }).catch(() => {
-            if (!triedBackup) {
-              startStream(true);
-            } else {
-              isPlaying = false;
-              updateReadout("STREAM BLOCKED // RETRY");
+              // Mobile Unified Combo Strip (#mobile-soma-strip inside #mobile-hellobar)
+              const mobStation = document.getElementById("mobile-soma-station");
+              const mobDot = document.getElementById("mobile-soma-dot");
+              const mobPlay = document.getElementById("mobile-soma-play");
+              const mobMute = document.getElementById("mobile-soma-mute");
+              if (mobStation) mobStation.textContent = stationTitle;
+              if (mobDot) mobDot.classList.toggle("is-playing", st.isPlaying);
+              if (mobPlay) {
+                mobPlay.textContent = st.isPlaying ? "❚❚" : "▶";
+                mobPlay.setAttribute("aria-pressed", st.isPlaying ? "true" : "false");
+                mobPlay.classList.toggle("is-playing", st.isPlaying);
+              }
+              if (mobMute) {
+                mobMute.textContent = st.audio.muted ? "MUTE" : "VOL";
+                mobMute.setAttribute("aria-pressed", st.audio.muted ? "true" : "false");
+                mobMute.classList.toggle("is-muted", st.audio.muted);
+              }
+
+              st.syncBarVisibility();
+            },
+            populateSelect() {
+              const select = document.getElementById("soma-channel-select");
+              if (!select) return;
+              const currentVal = st.prefs.channel;
+              select.innerHTML = st.channels.map(c =>
+                `<option value="${c.id.replace(/"/g, "&quot;")}">${c.title}</option>`
+              ).join("");
+              if (st.channels.some(c => c.id === currentVal)) {
+                select.value = currentVal;
+              } else {
+                select.value = st.channels[0].id;
+                st.prefs.channel = select.value;
+              }
+              st.updateReadout(st.isPlaying ? `ON AIR // ${select.value.toUpperCase()}` : st.statusText);
+            },
+            startStream(backup = false) {
+              const id = st.prefs.channel || st.channels[0].id;
+              st.active = true;
+              st.triedBackup = backup;
+              st.audio.src = st.streamUrl(id, backup);
+              st.updateReadout("TUNING // BUFFERING...");
+              st.audio.play().then(() => {
+                st.isPlaying = true;
+                st.updateReadout(`ON AIR // ${id.toUpperCase()}`);
+              }).catch(() => {
+                if (!st.triedBackup) {
+                  st.startStream(true);
+                } else {
+                  st.isPlaying = false;
+                  st.updateReadout("STREAM BLOCKED // RETRY");
+                }
+              });
+            },
+            pauseStream() {
+              st.audio.pause();
+              st.audio.removeAttribute("src");
+              st.audio.load();
+              st.isPlaying = false;
+              st.updateReadout("PAUSED // 128K MP3");
+            },
+            stopAndClose() {
+              st.audio.pause();
+              st.audio.removeAttribute("src");
+              st.audio.load();
+              st.isPlaying = false;
+              st.active = false;
+              st.updateReadout("STOPPED // 128K MP3");
+            },
+            toggleMute() {
+              st.audio.muted = !st.audio.muted;
+              st.prefs.muted = st.audio.muted;
+              st.savePrefs();
+              st.updateReadout();
+              tactileAudio.tick(st.audio.muted ? 360 : 580, 0.02, 0.025);
+            },
+            stepChannel(dir) {
+              if (!st.channels.length) return;
+              const idx = Math.max(0, st.channels.findIndex(c => c.id === st.prefs.channel));
+              const next = st.channels[(idx + dir + st.channels.length) % st.channels.length];
+              st.prefs.channel = next.id;
+              st.savePrefs();
+              tactileAudio.tick(540, 0.02, 0.025);
+              if (st.isPlaying) st.startStream(false);
+              else st.updateReadout("READY // 128K MP3");
+            }
+          };
+
+          audio.addEventListener("error", () => {
+            if (st.isPlaying && !st.triedBackup) {
+              st.startStream(true);
+            } else if (st.isPlaying) {
+              st.isPlaying = false;
+              st.updateReadout("SIGNAL LOST // RETRY");
             }
           });
-        };
 
-        const stopStream = () => {
-          audio.pause();
-          audio.removeAttribute("src");
-          audio.load();
-          isPlaying = false;
-          updateReadout("STOPPED // 128K MP3");
-        };
+          // Bind persistent Desktop HelloBar controls once
+          const hbPrev = document.getElementById("soma-hb-prev");
+          const hbNext = document.getElementById("soma-hb-next");
+          const hbPlay = document.getElementById("soma-hb-play");
+          const hbMute = document.getElementById("soma-hb-mute");
+          const hbClose = document.getElementById("soma-hb-close");
+          if (hbPrev) hbPrev.onclick = () => st.stepChannel(-1);
+          if (hbNext) hbNext.onclick = () => st.stepChannel(1);
+          if (hbPlay) hbPlay.onclick = () => {
+            tactileAudio.tick(st.isPlaying ? 420 : 620, 0.022, 0.03);
+            if (st.isPlaying) st.pauseStream();
+            else st.startStream(false);
+          };
+          if (hbMute) hbMute.onclick = () => st.toggleMute();
+          if (hbClose) hbClose.onclick = () => {
+            tactileAudio.tick(380, 0.022, 0.03);
+            st.stopAndClose();
+          };
 
-        audio.addEventListener("error", () => {
-          if (isPlaying && !triedBackup) {
-            startStream(true);
-          } else if (isPlaying) {
-            isPlaying = false;
-            updateReadout("SIGNAL LOST // RETRY");
+          // Bind persistent Mobile Unified Combo Strip controls once
+          const mobPlay = document.getElementById("mobile-soma-play");
+          const mobMute = document.getElementById("mobile-soma-mute");
+          const mobClose = document.getElementById("mobile-soma-close");
+          if (mobPlay) mobPlay.onclick = () => {
+            tactileAudio.tick(st.isPlaying ? 420 : 620, 0.022, 0.03);
+            if (st.isPlaying) st.pauseStream();
+            else st.startStream(false);
+          };
+          if (mobMute) mobMute.onclick = () => st.toggleMute();
+          if (mobClose) mobClose.onclick = () => {
+            tactileAudio.tick(380, 0.022, 0.03);
+            st.stopAndClose();
+          };
+
+          window.addEventListener("scroll", () => st.syncBarVisibility(), { passive: true });
+          window.addEventListener("resize", () => st.syncBarVisibility(), { passive: true });
+
+          this._soma = st;
+
+          // Fetch live SomaFM channel directory once (falls back silently if offline/blocked)
+          fetch("https://somafm.com/channels.json")
+            .then(r => r.ok ? r.json() : null)
+            .then(data => {
+              if (!data || !Array.isArray(data.channels) || !data.channels.length) return;
+              st.channels = data.channels
+                .filter(c => c && c.id && c.title)
+                .sort((a, b) => Number(b.listeners || 0) - Number(a.listeners || 0))
+                .map(c => ({
+                  id: c.id,
+                  title: c.title,
+                  description: c.description || "",
+                  lastPlaying: c.lastPlaying || "",
+                  listeners: c.listeners || ""
+                }));
+              st.populateSelect();
+              st.updateReadout();
+            })
+            .catch(() => {});
+        }
+
+        const st = this._soma;
+        const select = document.getElementById("soma-channel-select");
+        const playBtn = document.getElementById("soma-play-btn");
+        const muteBtn = document.getElementById("soma-mute-btn");
+        const volSlider = document.getElementById("soma-vol");
+
+        if (select && playBtn && muteBtn && volSlider) {
+          volSlider.value = String(st.prefs.volume);
+          st.populateSelect();
+
+          playBtn.onclick = () => {
+            tactileAudio.tick(st.isPlaying ? 420 : 620, 0.022, 0.03);
+            if (st.isPlaying) st.stopAndClose();
+            else st.startStream(false);
+          };
+
+          muteBtn.onclick = () => st.toggleMute();
+
+          volSlider.oninput = () => {
+            const v = Number(volSlider.value);
+            st.audio.volume = v;
+            if (v > 0 && st.audio.muted) { st.audio.muted = false; st.prefs.muted = false; }
+            st.prefs.volume = v;
+            st.savePrefs();
+            st.updateReadout();
+          };
+
+          select.onchange = () => {
+            st.prefs.channel = select.value;
+            st.savePrefs();
+            tactileAudio.tick(540, 0.02, 0.025);
+            if (st.isPlaying) st.startStream(false);
+            else st.updateReadout("READY // 128K MP3");
+          };
+        }
+
+        st.updateReadout();
+      },
+
+      initSomaPjax() {
+        if (this._somaPjaxBound) return;
+        this._somaPjaxBound = true;
+        this._pjaxReqId = 0;
+
+        document.addEventListener("click", (e) => {
+          const audio = this._somaAudio;
+          if (!audio || audio.paused) return;
+          if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+
+          const link = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+          if (!link) return;
+          if (link.hasAttribute("download")) return;
+          const target = (link.getAttribute("target") || "").toLowerCase();
+          if (target === "_blank" || (target && target !== "_self")) return;
+
+          const rawHref = (link.getAttribute("href") || "").trim();
+          if (!rawHref || rawHref.startsWith("#") || /^(mailto:|tel:|javascript:)/i.test(rawHref)) return;
+
+          let url;
+          try {
+            url = new URL(link.href, window.location.href);
+          } catch (_) {
+            return;
+          }
+          if (url.origin !== window.location.origin) return;
+          if (url.pathname.includes("/feed.") || url.pathname.includes("/podcast.")) return;
+          if (url.pathname === window.location.pathname && url.search === window.location.search && url.hash) return;
+
+          e.preventDefault();
+          this.pjaxNavigate(url.href, true);
+        });
+
+        window.addEventListener("popstate", (e) => {
+          const audio = this._somaAudio;
+          if (audio && !audio.paused) {
+            this.pjaxNavigate(window.location.href, false);
+          } else if (e.state && e.state.somaPjax) {
+            window.location.reload();
           }
         });
+      },
 
-        volSlider.value = String(prefs.volume);
-        populateSelect();
+      async pjaxNavigate(url, pushState = true) {
+        const reqId = ++this._pjaxReqId;
+        try {
+          const res = await fetch(url, {
+            headers: { "X-Requested-With": "SomaPJAX" },
+            credentials: "same-origin"
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const ct = res.headers.get("content-type") || "";
+          if (ct && !ct.includes("text/html")) throw new Error("Non-HTML response");
+          const html = await res.text();
+          if (reqId !== this._pjaxReqId) return;
 
-        playBtn.onclick = () => {
-          tactileAudio.tick(isPlaying ? 420 : 620, 0.022, 0.03);
-          if (isPlaying) stopStream();
-          else startStream(false);
-        };
+          const doc = new DOMParser().parseFromString(html, "text/html");
+          const newMain = doc.querySelector("main#main-content, main.page-wrap, main");
+          const curMain = document.querySelector("main#main-content, main.page-wrap, main");
+          if (!newMain || !curMain) throw new Error("Missing <main>");
 
-        muteBtn.onclick = () => {
-          audio.muted = !audio.muted;
-          prefs.muted = audio.muted;
-          savePrefs();
-          updateReadout();
-          tactileAudio.tick(audio.muted ? 360 : 580, 0.02, 0.025);
-        };
+          // Inject any page-specific stylesheets not yet in document.head (e.g. /css/post-page.css)
+          const existingHrefs = new Set(
+            Array.from(document.head.querySelectorAll('link[rel="stylesheet"]'))
+              .map(l => l.href)
+              .filter(Boolean)
+          );
+          doc.head.querySelectorAll('link[rel="stylesheet"]').forEach((linkEl) => {
+            const raw = linkEl.getAttribute("href");
+            if (!raw) return;
+            let resolved;
+            try { resolved = new URL(raw, url).href; } catch (_) { resolved = raw; }
+            if (existingHrefs.has(resolved)) return;
+            const clone = document.createElement("link");
+            clone.rel = "stylesheet";
+            clone.href = resolved;
+            document.head.appendChild(clone);
+            existingHrefs.add(resolved);
+          });
 
-        volSlider.addEventListener("input", () => {
-          const v = Number(volSlider.value);
-          audio.volume = v;
-          if (v > 0 && audio.muted) { audio.muted = false; prefs.muted = false; }
-          prefs.volume = v;
-          savePrefs();
-          updateReadout();
-        });
+          const importedMain = document.importNode(newMain, true);
+          curMain.replaceWith(importedMain);
 
-        select.addEventListener("change", () => {
-          prefs.channel = select.value;
-          savePrefs();
-          tactileAudio.tick(540, 0.02, 0.025);
-          if (isPlaying) startStream(false);
-          else updateReadout("READY // 128K MP3");
-        });
+          if (doc.title) document.title = doc.title;
+          if (pushState) {
+            history.pushState({ somaPjax: true, url }, doc.title || "", url);
+          }
 
-        // Fetch live SomaFM channel directory (falls back silently if offline/blocked)
-        fetch("https://somafm.com/channels.json")
-          .then(r => r.ok ? r.json() : null)
-          .then(data => {
-            if (!data || !Array.isArray(data.channels) || !data.channels.length) return;
-            channels = data.channels
-              .filter(c => c && c.id && c.title)
-              .sort((a, b) => Number(b.listeners || 0) - Number(a.listeners || 0))
-              .map(c => ({
-                id: c.id,
-                title: c.title,
-                description: c.description || "",
-                lastPlaying: c.lastPlaying || "",
-                listeners: c.listeners || ""
-              }));
-            populateSelect();
-          })
-          .catch(() => {});
+          // Execute inline scripts inside the newly swapped <main> (TOC, audio slot, window.SETTEE_DATA)
+          importedMain.querySelectorAll("script").forEach((oldScript) => {
+            const fresh = document.createElement("script");
+            for (const attr of oldScript.attributes) {
+              fresh.setAttribute(attr.name, attr.value);
+            }
+            fresh.textContent = oldScript.textContent;
+            oldScript.replaceWith(fresh);
+          });
+
+          // Re-hydrate home/shared widgets without interrupting live SomaFM audio
+          try { try { this.renderBlip(); } catch (_) {} } catch (_) {}
+          try { try { this.renderRantings(); } catch (_) {} } catch (_) {}
+          try { try { this.renderVisuals(); } catch (_) {} } catch (_) {}
+          try { this.initSidebarReorder(); } catch (_) {}
+          try { this.bindMainEvents(); } catch (_) {}
+          try { this.initSomaPlayer(); } catch (_) {}
+
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        } catch (_) {
+          window.location.href = url;
+        }
       },
 
       initSidebarReorder() {
@@ -1301,7 +1556,8 @@
         root.setProperty("--accent", s.accent);
         root.setProperty("--accent-2", s.accent2);
         document.documentElement.setAttribute("data-scene", s.id);
-        (document.getElementById("scene-blip-label") || {}).textContent = s.blipLabel || ":: RECENT BLIPS";
+        const blipLabelEl = document.getElementById("scene-blip-label");
+        if (blipLabelEl) blipLabelEl.textContent = s.blipLabel || ":: RECENT BLIPS";
 
         // Dual-layer high-detail pixel-art header + complementary footer transitions
         const stage = document.getElementById("scene-stage");
@@ -1407,6 +1663,10 @@
       },
 
       renderRantings() {
+        const container = document.getElementById("rant-list");
+        if (!container) return;
+        if (!container) return;
+        const pageInfo = document.getElementById("rant-page-info");
         const all = (window.SETTEE_DATA && window.SETTEE_DATA.rantings) || [];
         const filtered = this.rantFilter === "all"
           ? all
@@ -1416,12 +1676,10 @@
         this.rantPage = Math.min(this.rantPage, totalPages - 1);
 
         const slice = filtered.slice(this.rantPage * this.rantPerPage, (this.rantPage + 1) * this.rantPerPage);
-        const container = document.getElementById("rant-list");
-        if (!container) return;
 
         if (!slice.length) {
           container.innerHTML = `<div class="micro" style="color:var(--muted);">NO MATCHING POSTS</div>`;
-          document.getElementById("rant-page-info").textContent = `1 / 1`;
+          if (pageInfo) pageInfo.textContent = `1 / 1`;
           return;
         }
 
@@ -1459,7 +1717,7 @@
         `).join("");
 
         this.attachTitleInteractions(container);
-        document.getElementById("rant-page-info").textContent = `${this.rantPage + 1} / ${totalPages}`;
+        if (pageInfo) pageInfo.textContent = `${this.rantPage + 1} / ${totalPages}`;
       },
 
       /* Gliding magnetic hover pill + gentle eased textual re-order + soft audio tick */
@@ -1597,25 +1855,32 @@
           `;
         }
 
-        // Desktop Recent Blips (left column top)
-        if (!document.getElementById("scene-blip-counter")) return;
-        document.getElementById("scene-blip-counter").textContent = counterText;
-        document.getElementById("scene-blip-text").textContent = text;
-        document.getElementById("scene-blip-date").textContent = dateLine;
+        // Desktop Recent Blips (left column top, only present on home page)
+        const sCounter = document.getElementById("scene-blip-counter");
+        const sText = document.getElementById("scene-blip-text");
+        const sDate = document.getElementById("scene-blip-date");
         const desktopMediaEl = document.getElementById("scene-blip-media");
-        desktopMediaEl.innerHTML = mediaHtml;
+        if (sCounter) sCounter.textContent = counterText;
+        if (sText) sText.textContent = text;
+        if (sDate) sDate.textContent = dateLine;
+        if (desktopMediaEl) desktopMediaEl.innerHTML = mediaHtml;
 
-        // Mobile / Tablet HelloBar Push-Down Recent Blips
-        document.getElementById("mobile-hb-ago").textContent = ago || "BLIP";
-        document.getElementById("mobile-hb-preview").textContent = text;
-        document.getElementById("mobile-blip-counter").textContent = counterText;
-        document.getElementById("mobile-blip-text").textContent = text;
-        document.getElementById("mobile-blip-date").textContent = dateLine;
+        // Mobile / Tablet HelloBar Push-Down Recent Blips (always outside <main>)
+        const mAgo = document.getElementById("mobile-hb-ago");
+        const mPrev = document.getElementById("mobile-hb-preview");
+        const mCounter = document.getElementById("mobile-blip-counter");
+        const mText = document.getElementById("mobile-blip-text");
+        const mDate = document.getElementById("mobile-blip-date");
         const mobileMediaEl = document.getElementById("mobile-blip-media");
-        mobileMediaEl.innerHTML = mediaHtml;
+        if (mAgo) mAgo.textContent = ago || "BLIP";
+        if (mPrev) mPrev.textContent = text;
+        if (mCounter) mCounter.textContent = counterText;
+        if (mText) mText.textContent = text;
+        if (mDate) mDate.textContent = dateLine;
+        if (mobileMediaEl) mobileMediaEl.innerHTML = mediaHtml;
 
         // Bind modal click on rendered media slots
-        [desktopMediaEl, mobileMediaEl].forEach((wrap) => {
+        [desktopMediaEl, mobileMediaEl].filter(Boolean).forEach((wrap) => {
           const btn = wrap.querySelector("[data-open-blip-modal]");
           if (btn) btn.onclick = () => this.openMediaModal(b);
         });
@@ -1629,8 +1894,10 @@
         if (b.url)   links.push(`<a href="${b.url}" target="_blank" rel="noopener" title="Permalink on sett.ee">SETT.EE</a>`);
         const linksHtml = links.join("");
 
-        document.getElementById("scene-blip-crossposts").innerHTML = linksHtml;
-        document.getElementById("mobile-blip-crossposts").innerHTML = linksHtml;
+        const sCp = document.getElementById("scene-blip-crossposts");
+        const mCp = document.getElementById("mobile-blip-crossposts");
+        if (sCp) sCp.innerHTML = linksHtml;
+        if (mCp) mCp.innerHTML = linksHtml;
 
         const preview = document.getElementById("chill-blip-preview");
         if (preview) preview.textContent = text;
@@ -1921,9 +2188,10 @@
       },
 
       renderVisuals() {
+        const grid = document.getElementById("visuals-grid");
+        if (!grid) return;
         const blips = ((window.SETTEE_DATA && window.SETTEE_DATA.blips) || []).filter(b => b.image);
-        const vg = document.getElementById("visuals-grid"); if (!vg) return;
-        vg.innerHTML = blips.map(b => `
+        grid.innerHTML = blips.map(b => `
           <a class="visual-tile" href="${b.url}" target="_blank" rel="noopener">
             <img src="${b.image}" alt="" loading="lazy" />
             <span class="micro">${b.date}</span>
@@ -1941,14 +2209,19 @@
         let tick = 0;
         const render = () => {
           const hhmm = new Date().toTimeString().slice(0, 5);
-          const pc = document.getElementById("pulse-clock"); if (!pc) return;
-          pc.textContent = hhmm;
-          document.getElementById("drawer-clock").textContent = hhmm;
+          const pClock = document.getElementById("pulse-clock");
+          const dClock = document.getElementById("drawer-clock");
+          if (pClock) pClock.textContent = hhmm;
+          if (dClock) dClock.textContent = hhmm;
           const html = [0, 1, 2].map(o => `<div class="pulse-line"><span class="ts">${hhmm}</span><span>${lines[(tick + o) % lines.length]}</span></div>`).join("");
-          document.getElementById("home-ai-log").innerHTML = html;
-          document.getElementById("drawer-ai-log").innerHTML = html;
-          document.getElementById("live-ai-log").innerHTML = html;
-          document.getElementById("tel-speed").textContent = `${38 + Math.floor(Math.sin(tick * 0.7) * 9)} MPH`;
+          const hLog = document.getElementById("home-ai-log");
+          const dLog = document.getElementById("drawer-ai-log");
+          const lLog = document.getElementById("live-ai-log");
+          const tSpd = document.getElementById("tel-speed");
+          if (hLog) hLog.innerHTML = html;
+          if (dLog) dLog.innerHTML = html;
+          if (lLog) lLog.innerHTML = html;
+          if (tSpd) tSpd.textContent = `${38 + Math.floor(Math.sin(tick * 0.7) * 9)} MPH`;
           tick++;
         };
         render();
@@ -2126,14 +2399,8 @@
         if (sfxBtn) sfxBtn.onclick = toggleSfx;
         if (dSfxBtn) dSfxBtn.onclick = toggleSfx;
 
-        // Expandable quiet drawer (Looks 01 & 02)
-        const drawerBtn = document.getElementById("drawer-toggle-btn");
-        const drawer = document.getElementById("chill-drawer");
-        if (drawerBtn && drawer) drawerBtn.onclick = () => {
-          const open = drawer.classList.toggle("hidden");
-          drawerBtn.textContent = open ? "+ EXPAND" : "− HIDE";
-          tactileAudio.tick(open ? 420 : 580, 0.022, 0.03);
-        };
+        // Expandable quiet drawer (Looks 01 & 02) + <main> home controls (re-bindable after PJAX)
+        this.bindMainEvents();
 
         // Tone toggle (persisted; guarded if button absent)
         const toneBtn = document.getElementById("tone-toggle-btn");
@@ -2169,20 +2436,72 @@
         }
 
         const stepBlip = (d) => { this.blipIdx += d; try { this.renderBlip(); } catch (_) {} tactileAudio.tick(500, 0.018, 0.025); };
-        (document.getElementById("scene-blip-prev") || {}).onclick = () => stepBlip(-1);
-        (document.getElementById("scene-blip-next") || {}).onclick = () => stepBlip(1);
-        (document.getElementById("mobile-blip-prev") || {}).onclick = () => stepBlip(-1);
-        (document.getElementById("mobile-blip-next") || {}).onclick = () => stepBlip(1);
+        const mPrev = document.getElementById("mobile-blip-prev");
+        const mNext = document.getElementById("mobile-blip-next");
+        if (mPrev) mPrev.onclick = () => stepBlip(-1);
+        if (mNext) mNext.onclick = () => stepBlip(1);
 
         // Keep Blipbox relative time fresh every 60s
         setInterval(() => this.renderBlip(), 60000);
+
+        window.addEventListener("keydown", (e) => {
+          const ae = document.activeElement;
+          const isTyping = ae && (
+            ae.isContentEditable ||
+            ae.tagName === "TEXTAREA" ||
+            (ae.tagName === "INPUT" && !["range", "button", "checkbox", "radio", "submit"].includes((ae.type || "text").toLowerCase()))
+          );
+          if (isTyping) return;
+          if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+            // Never let focused SomaFM <select> or volume slider hijack scene arrow keys
+            if (ae && (ae.id === "soma-channel-select" || ae.id === "soma-vol" || ae.closest?.("#soma-card, #soma-hellobar, #mobile-soma-strip"))) {
+              e.preventDefault();
+              ae.blur();
+            } else if (ae && ae.tagName === "SELECT") {
+              return;
+            }
+            const dir = e.key === "ArrowRight" ? 1 : -1;
+            if (this.modalOpen) {
+              e.preventDefault();
+              this.stepModalBlip(dir);
+              return;
+            }
+            if (this.blipHovered) {
+              e.preventDefault();
+              stepBlip(dir);
+            } else {
+              e.preventDefault();
+              this.goToScene(this.nextKeptIndex(this.sceneIdx + dir, dir));
+            }
+          }
+        });
+      },
+
+      bindMainEvents() {
+        const stepBlip = (d) => { this.blipIdx += d; try { this.renderBlip(); } catch (_) {} tactileAudio.tick(500, 0.018, 0.025); };
+        const drawerBtn = document.getElementById("drawer-toggle-btn");
+        const drawer = document.getElementById("chill-drawer");
+        if (drawerBtn && drawer) {
+          if (drawerBtn && drawer) drawerBtn.onclick = () => {
+            const open = drawer.classList.toggle("hidden");
+            drawerBtn.textContent = open ? "+ EXPAND" : "− HIDE";
+            tactileAudio.tick(open ? 420 : 580, 0.022, 0.03);
+          };
+        }
+        const sPrev = document.getElementById("scene-blip-prev");
+        const sNext = document.getElementById("scene-blip-next");
+        if (sPrev) sPrev.onclick = () => stepBlip(-1);
+        if (sNext) sNext.onclick = () => stepBlip(1);
+
         const dp = document.getElementById("drawer-blip-prev");
         const dn = document.getElementById("drawer-blip-next");
         if (dp) dp.onclick = () => stepBlip(-1);
         if (dn) dn.onclick = () => stepBlip(1);
 
-        (document.getElementById("rant-prev") || {}).onclick = () => { if (this.rantPage > 0) { this.rantPage--; try { this.renderRantings(); } catch (_) {} } };
-        (document.getElementById("rant-next") || {}).onclick = () => { this.rantPage++; try { this.renderRantings(); } catch (_) {} };
+        const rPrev = document.getElementById("rant-prev");
+        const rNext = document.getElementById("rant-next");
+        if (rPrev) rPrev.onclick = () => { if (this.rantPage > 0) { this.rantPage--; try { this.renderRantings(); } catch (_) {} } };
+        if (rNext) rNext.onclick = () => { this.rantPage++; try { this.renderRantings(); } catch (_) {} };
 
         document.querySelectorAll("#rant-filters .text-btn").forEach(btn => {
           btn.onclick = () => {
@@ -2198,26 +2517,9 @@
         const blipCard = document.getElementById("scene-blip-sign");
         this.blipHovered = false;
         if (blipCard) {
-          blipCard.addEventListener("mouseenter", () => { this.blipHovered = true; });
-          blipCard.addEventListener("mouseleave", () => { this.blipHovered = false; });
+          blipCard.onmouseenter = () => { this.blipHovered = true; };
+          blipCard.onmouseleave = () => { this.blipHovered = false; };
         }
-
-        window.addEventListener("keydown", (e) => {
-          if (document.activeElement && ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
-          if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
-            const dir = e.key === "ArrowRight" ? 1 : -1;
-            if (this.modalOpen) {
-              e.preventDefault();
-              this.stepModalBlip(dir);
-              return;
-            }
-            if (this.blipHovered) {
-              stepBlip(dir);
-            } else {
-              this.goToScene(this.nextKeptIndex(this.sceneIdx + dir, dir));
-            }
-          }
-        });
       }
     };
 

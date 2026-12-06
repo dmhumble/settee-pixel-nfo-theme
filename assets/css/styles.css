@@ -139,6 +139,7 @@ a { color: inherit; text-decoration: none; }
   height: var(--hero-h);
   overflow: hidden;
   background: #050609;
+  -webkit-user-select: none;
   user-select: none;
 }
 
@@ -422,6 +423,121 @@ a { color: inherit; text-decoration: none; }
 .stage-hud > * { pointer-events: auto; }
 
 /* =========================================================
+   0A. PERSISTENT DESKTOP SOMAFM HELLOBAR (> 768px)
+   Minimal 8-bit bar outside <main> that persists across PJAX
+   ========================================================= */
+.soma-hellobar {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 34px;
+  z-index: 45;
+  background: rgba(13, 15, 22, 0.94);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 52%, rgba(255, 255, 255, 0.12));
+  color: #edf1f8;
+}
+.soma-hellobar[hidden] {
+  display: none;
+}
+.soma-hellobar.is-active {
+  display: block;
+}
+[data-tone="paper"] .soma-hellobar {
+  background: rgba(245, 243, 238, 0.96);
+  color: #1b1d22;
+  border-bottom-color: color-mix(in srgb, var(--accent) 45%, rgba(0, 0, 0, 0.14));
+}
+.soma-hellobar-inner {
+  max-width: var(--wide);
+  height: 100%;
+  margin: 0 auto;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.soma-hb-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+}
+.soma-hb-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--muted);
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+}
+.soma-hb-dot.is-playing {
+  background: var(--accent-2);
+  box-shadow: 0 0 8px var(--accent-2);
+  animation: pulseDot 1.6s ease-in-out infinite;
+}
+.soma-hb-brand {
+  color: var(--accent-2);
+  flex-shrink: 0;
+}
+.soma-hb-station {
+  color: #edf1f8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+[data-tone="paper"] .soma-hb-station {
+  color: #1b1d22;
+}
+.soma-hb-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.soma-hb-btn {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--rule-strong);
+  border-radius: 3px;
+  color: inherit;
+  padding: 6px 10px;
+  cursor: pointer;
+  line-height: 1.2;
+  flex-shrink: 0;
+  transition: border-color 0.16s ease, color 0.16s ease, background-color 0.16s ease;
+}
+.soma-hb-btn:hover {
+  border-color: var(--accent-2);
+  color: var(--accent-2);
+}
+.soma-hb-btn.is-playing {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.soma-hb-btn.is-muted {
+  color: var(--muted);
+  border-color: var(--rule);
+}
+.soma-hb-close:hover {
+  border-color: #ff4b6e;
+  color: #ff4b6e;
+}
+@media (min-width: 769px) {
+  .soma-hb-visible .scene-rail {
+    top: 34px;
+  }
+  .soma-hb-visible .top-drawer-root:not(.is-open) .top-drawer-handle {
+    top: calc(100% + 49px);
+  }
+}
+
+/* =========================================================
    0. MOBILE / TABLET HELLOBAR PUSH-DOWN BLIPBOX (<= 768px)
    Pushes the pixel-art scene down cleanly instead of covering it!
    ========================================================= */
@@ -469,6 +585,45 @@ a { color: inherit; text-decoration: none; }
   flex: 1;
 }
 
+/* Integrated SomaFM combo strip inside #mobile-hellobar (<= 768px) */
+.mobile-soma-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 32px;
+  padding: 0 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: #0d0f16;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.mobile-soma-left {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+}
+.mobile-soma-label {
+  color: #dfe4ee;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.mobile-soma-label span {
+  color: var(--accent-2);
+}
+.mobile-soma-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
 .mobile-hellobar-panel {
   padding: 0 14px 14px;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
@@ -493,6 +648,7 @@ a { color: inherit; text-decoration: none; }
 }
 
 @media (max-width: 768px) {
+  .soma-hellobar { display: none !important; }
   .mobile-hellobar { display: block; }
   .scene-blip-sign { display: none !important; }
   /* Keep play/pause + burger menu inside the top-right of the 8-bit hero image below the mobile Recent Blips bar */
@@ -512,6 +668,7 @@ a { color: inherit; text-decoration: none; }
   z-index: 9;
   width: min(440px, calc(100% - 48px));
   padding: 11px 14px 10px;
+  -webkit-backdrop-filter: blur(11px);
   backdrop-filter: blur(11px);
   border-radius: 5px;
   display: flex;
@@ -521,6 +678,7 @@ a { color: inherit; text-decoration: none; }
   border: 1px solid rgba(255, 255, 255, 0.18);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
   transition: background-color 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+  -webkit-user-select: none;
   user-select: none;
 }
 
@@ -572,6 +730,7 @@ a { color: inherit; text-decoration: none; }
   flex-direction: column;
   align-items: stretch;
   gap: 11px;
+  -webkit-user-select: text;
   user-select: text;
 }
 
@@ -609,6 +768,7 @@ a { color: inherit; text-decoration: none; }
   left: 8px;
   bottom: 8px;
   background: rgba(6, 7, 10, 0.84);
+  -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
   color: var(--accent-2);
   padding: 4px 8px;
@@ -620,6 +780,7 @@ a { color: inherit; text-decoration: none; }
   right: 8px;
   top: 8px;
   background: rgba(6, 7, 10, 0.78);
+  -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
   color: #edf1f8;
   padding: 4px 8px;
@@ -689,6 +850,7 @@ a { color: inherit; text-decoration: none; }
   background: rgba(8, 9, 12, 0.66);
   color: #edf1f8;
   padding: 10px 16px; /* scaled 0.5 by .micro -> crisp 5px 8px */
+  -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   display: inline-flex;
   align-items: center;
@@ -1061,6 +1223,7 @@ a { color: inherit; text-decoration: none; }
   padding: 13px 14px 12px;
   border-radius: 6px;
   background: color-mix(in srgb, rgba(11, 13, 20, 0.90) 94%, var(--accent) 6%);
+  -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
   border: 1px solid color-mix(in srgb, var(--accent) 34%, transparent);
   box-shadow:
@@ -1149,6 +1312,7 @@ a { color: inherit; text-decoration: none; }
   padding: 2px 4px;
   border-radius: 3px;
   opacity: 0.65;
+  -webkit-user-select: none;
   user-select: none;
   transition: color 0.16s ease, opacity 0.16s ease, background-color 0.16s ease;
 }
@@ -1688,6 +1852,7 @@ select:focus,
   flex-shrink: 0;
   border: 1px solid rgba(255, 255, 255, 0.12);
   background: rgba(8, 9, 13, 0.62);
+  -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
@@ -1760,6 +1925,7 @@ select:focus,
   position: absolute;
   inset: 0;
   background: rgba(5, 6, 10, 0.52);
+  -webkit-backdrop-filter: blur(3px);
   backdrop-filter: blur(3px);
   opacity: 0;
   pointer-events: none;
@@ -1805,6 +1971,7 @@ select:focus,
   left: auto;
   transform: none;
   background: rgba(8, 9, 12, 0.66);
+  -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   color: #edf1f8;
   border: 1px solid rgba(255, 255, 255, 0.12);
@@ -2240,6 +2407,7 @@ select:focus,
   position: absolute;
   inset: 0;
   background: rgba(5, 6, 11, 0.78);
+  -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
 }
 

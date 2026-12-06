@@ -209,6 +209,24 @@
     </div>
   </div>
 
+  <!-- 0A. PERSISTENT DESKTOP SOMAFM HELLOBAR (> 768px, outside <main> for PJAX persistence) -->
+  <div class="soma-hellobar" id="soma-hellobar" hidden aria-label="SomaFM persistent player">
+    <div class="soma-hellobar-inner">
+      <div class="soma-hb-left">
+        <span class="soma-hb-dot" id="soma-hb-dot" aria-hidden="true"></span>
+        <span class="micro soma-hb-brand">SOMA.FM //</span>
+        <span class="micro soma-hb-station" id="soma-hb-station">GROOVE SALAD</span>
+      </div>
+      <div class="soma-hb-controls">
+        <button type="button" class="soma-hb-btn micro" id="soma-hb-prev" title="Previous station" aria-label="Previous station">&lt;</button>
+        <button type="button" class="soma-hb-btn micro" id="soma-hb-next" title="Next station" aria-label="Next station">&gt;</button>
+        <button type="button" class="soma-hb-btn soma-hb-play micro" id="soma-hb-play" aria-pressed="false" title="Play / Pause">❚❚ PAUSE</button>
+        <button type="button" class="soma-hb-btn micro" id="soma-hb-mute" aria-pressed="false" title="Mute / Unmute">VOL</button>
+        <button type="button" class="soma-hb-btn soma-hb-close micro" id="soma-hb-close" title="Stop &amp; close" aria-label="Stop and close">×</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 0. MOBILE / TABLET HELLOBAR PUSH-DOWN RECENT BLIPS (<= 768px) -->
   <div class="mobile-hellobar" id="mobile-hellobar">
     <div class="mobile-hellobar-bar" id="mobile-hellobar-toggle">
@@ -218,6 +236,17 @@
         <span class="mobile-hellobar-preview" id="mobile-hb-preview">loading latest blip...</span>
       </div>
       <span class="micro" id="mobile-hb-caret" style="color:var(--accent);flex-shrink:0;">OPEN v</span>
+    </div>
+    <div class="mobile-soma-strip hidden" id="mobile-soma-strip" aria-label="SomaFM Radio">
+      <div class="mobile-soma-left">
+        <span class="soma-hb-dot" id="mobile-soma-dot" aria-hidden="true"></span>
+        <span class="micro mobile-soma-label">♪ SOMA // <span id="mobile-soma-station">GROOVE SALAD</span></span>
+      </div>
+      <div class="mobile-soma-actions">
+        <button type="button" class="soma-hb-btn micro" id="mobile-soma-play" aria-pressed="false" title="Play / Pause">❚❚</button>
+        <button type="button" class="soma-hb-btn micro" id="mobile-soma-mute" aria-pressed="false" title="Mute / Unmute">VOL</button>
+        <button type="button" class="soma-hb-btn soma-hb-close micro" id="mobile-soma-close" title="Stop &amp; close" aria-label="Stop and close">×</button>
+      </div>
     </div>
     <div class="mobile-hellobar-panel hidden" id="mobile-hellobar-panel">
       <div class="scene-blip-head micro" style="cursor:default;padding-top:10px;">

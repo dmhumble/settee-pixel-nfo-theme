@@ -69,28 +69,101 @@ class PixelSceneFX {
       { x: 0.7756, y: 0.4961, color: "72, 255, 148",  speed: 3.25, phase: 2.2, mode: "activity" }
     ];
 
+    this._imgLayout = null;
+    this._stageImg = null;
+    this._resizeObserver = null;
+    this._rafId = null;
+
+    this._onResize = () => this.resize();
+    this._onImgLoad = () => this._invalidateImageLayout();
+
     this.resize();
-    window.addEventListener("resize", () => this.resize());
     this.initParticles();
+
+    if (typeof window !== "undefined") {
+      window.addEventListener("resize", this._onResize);
+      window.addEventListener("orientationchange", this._onResize);
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener("resize", this._onResize);
+      }
+    }
+
+    if (typeof ResizeObserver !== "undefined") {
+      this._resizeObserver = new ResizeObserver(() => this.resize());
+      if (this.hCanvas && this.hCanvas.parentElement) {
+        this._resizeObserver.observe(this.hCanvas.parentElement);
+      }
+      if (this.fCanvas && this.fCanvas.parentElement && this.fCanvas.parentElement !== (this.hCanvas && this.hCanvas.parentElement)) {
+        this._resizeObserver.observe(this.fCanvas.parentElement);
+      }
+    }
+
+    const stageImg = this._getStageImage();
+    if (stageImg) {
+      this._stageImg = stageImg;
+      stageImg.addEventListener("load", this._onImgLoad);
+    }
+
     this.loop = this.loop.bind(this);
-    requestAnimationFrame(this.loop);
+    if (typeof requestAnimationFrame !== "undefined") {
+      this._rafId = requestAnimationFrame(this.loop);
+    }
+  }
+
+  destroy() {
+    if (this._rafId && typeof cancelAnimationFrame !== "undefined") {
+      cancelAnimationFrame(this._rafId);
+      this._rafId = null;
+    }
+    this.cancelTransition();
+    if (this._resizeObserver) {
+      this._resizeObserver.disconnect();
+      this._resizeObserver = null;
+    }
+    if (typeof window !== "undefined") {
+      window.removeEventListener("resize", this._onResize);
+      window.removeEventListener("orientationchange", this._onResize);
+      if (window.visualViewport) {
+        window.visualViewport.removeEventListener("resize", this._onResize);
+      }
+    }
+    if (this._stageImg) {
+      this._stageImg.removeEventListener("load", this._onImgLoad);
+      this._stageImg = null;
+    }
   }
 
   resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 3);
-    const cell = Math.max(2, Math.round(dpr * 1.5));
+    const dpr = Math.min((typeof window !== "undefined" && window.devicePixelRatio) || 1, 2);
+    this.dpr = dpr;
 
-    const hRect = this.hCanvas.parentElement.getBoundingClientRect();
-    this.hW = Math.max(320, Math.min(2560, Math.round((hRect.width * dpr) / cell)));
-    this.hH = Math.max(120, Math.min(1440, Math.round((hRect.height * dpr) / cell)));
-    this.hCanvas.width = this.hW;
-    this.hCanvas.height = this.hH;
+    const prevHW = this.hW || 0;
+    const prevHH = this.hH || 0;
+    const prevFW = this.fW || 0;
 
-    const fRect = this.fCanvas.parentElement.getBoundingClientRect();
-    this.fW = Math.max(320, Math.min(2560, Math.round((fRect.width * dpr) / cell)));
-    this.fH = Math.max(120, Math.min(1080, Math.round((fRect.height * dpr) / cell)));
-    this.fCanvas.width = this.fW;
-    this.fCanvas.height = this.fH;
+    const hParent = this.hCanvas && this.hCanvas.parentElement;
+    const hRect = hParent ? hParent.getBoundingClientRect() : { width: 1440, height: 420 };
+    this.hW = Math.max(1, hRect.width || 1);
+    this.hH = Math.max(1, hRect.height || 1);
+    if (this.hCanvas) {
+      this.hCanvas.width = Math.max(1, Math.round(this.hW * dpr));
+      this.hCanvas.height = Math.max(1, Math.round(this.hH * dpr));
+    }
+    if (this.hCtx) {
+      this.hCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    const fParent = this.fCanvas && this.fCanvas.parentElement;
+    const fRect = fParent ? fParent.getBoundingClientRect() : { width: this.hW, height: 140 };
+    this.fW = Math.max(1, fRect.width || 1);
+    this.fH = Math.max(1, fRect.height || 1);
+    if (this.fCanvas) {
+      this.fCanvas.width = Math.max(1, Math.round(this.fW * dpr));
+      this.fCanvas.height = Math.max(1, Math.round(this.fH * dpr));
+    }
+    if (this.fCtx) {
+      this.fCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
 
     if (this.eCanvas) {
       this.eCanvas.width = 24;
@@ -104,33 +177,73 @@ class PixelSceneFX {
       this.cCanvas.height = this.cH;
     }
 
+    this._invalidateImageLayout();
+
+    // Rescale existing particle positions proportionally so orientation changes / address-bar
+    // collapses / mobile hellobar toggles keep particles evenly distributed with zero drift.
+    if (prevHW > 1 && prevHH > 1 && (prevHW !== this.hW || prevHH !== this.hH)) {
+      const rx = this.hW / prevHW;
+      const ry = this.hH / prevHH;
+      const rescaleXY = (arr) => {
+        if (!arr) return;
+        for (let i = 0; i < arr.length; i++) {
+          arr[i].x *= rx;
+          if (typeof arr[i].y === "number") arr[i].y *= ry;
+        }
+      };
+      rescaleXY(this.drops);
+      rescaleXY(this.ectoWisps);
+      rescaleXY(this.blizzard);
+      rescaleXY(this.fireflies);
+      rescaleXY(this.dustMotes);
+      if (this.mist) {
+        for (let i = 0; i < this.mist.length; i++) {
+          this.mist[i].x *= rx;
+        }
+      }
+    }
+    if (prevFW > 1 && prevFW !== this.fW) {
+      const frx = this.fW / prevFW;
+      if (this.taillights) {
+        for (let i = 0; i < this.taillights.length; i++) this.taillights[i].x *= frx;
+      }
+      if (this.ripples) {
+        for (let i = 0; i < this.ripples.length; i++) this.ripples[i].x *= frx;
+      }
+    }
+
     this.initMatrixCols();
   }
 
   initMatrixCols() {
-    const colSpacing = 7;
-    const count = Math.max(32, Math.floor((this.hW || 480) / colSpacing));
+    const s = this.imgScale();
+    const colSpacing = Math.max(8, Math.round(10 * Math.max(0.7, s)));
+    const count = Math.max(28, Math.floor((this.hW || 480) / colSpacing));
     this.matrixCols = Array.from({ length: count }, (_, i) => ({
       x: i * colSpacing + (i % 2),
       y: Math.random() * (this.hH || 240),
-      vy: 0.45 + Math.random() * 1.15,
+      vy: 0.6 + Math.random() * 1.4,
       len: 5 + Math.floor(Math.random() * 12),
       alpha: 0.14 + Math.random() * 0.24
     }));
   }
 
   initParticles() {
-    this.drops = Array.from({ length: 120 }, () => ({
-      x: Math.random() * 800,
-      y: Math.random() * 300,
-      len: 4 + Math.random() * 6,
-      vy: 1.5 + Math.random() * 1.9,
-      vx: -0.32 - Math.random() * 0.22,
+    const w = this.hW || 1440;
+    const h = this.hH || 420;
+    const fw = this.fW || w;
+
+    this.drops = Array.from({ length: 160 }, () => ({
+      x: Math.random() * w,
+      y: Math.random() * h,
+      len: 5 + Math.random() * 8,
+      vy: 2.0 + Math.random() * 2.4,
+      vx: -0.42 - Math.random() * 0.28,
       alpha: 0.14 + Math.random() * 0.24
     }));
 
     this.ripples = Array.from({ length: 18 }, () => ({
-      x: Math.random() * 600,
+      x: Math.random() * fw,
       y: Math.random() * 48,
       r: Math.random() * 8,
       maxR: 5 + Math.random() * 10,
@@ -138,16 +251,16 @@ class PixelSceneFX {
     }));
 
     this.mist = Array.from({ length: 28 }, () => ({
-      x: Math.random() * 700,
-      y: Math.random() * 160,
-      w: 28 + Math.random() * 60,
-      h: 4 + Math.random() * 8,
-      vx: 0.06 + Math.random() * 0.14,
+      x: Math.random() * w,
+      ny: Math.random(),
+      w: 36 + Math.random() * 72,
+      h: 5 + Math.random() * 10,
+      vx: 0.08 + Math.random() * 0.18,
       alpha: 0.03 + Math.random() * 0.055
     }));
 
     this.taillights = Array.from({ length: 8 }, (_, i) => ({
-      x: Math.random() * 600,
+      x: Math.random() * fw,
       y: 0.75 + (i % 4) * 0.05,
       vx: (i % 2 === 0 ? 0.65 : -0.5) * (0.7 + Math.random() * 0.6),
       len: 10 + Math.floor(Math.random() * 16),
@@ -175,31 +288,31 @@ class PixelSceneFX {
       x: 0.36 + Math.random() * 0.10,
       y: Math.random(),
       vy: 0.10 + Math.random() * 0.12,
-      w: 10 + Math.random() * 18,
-      h: 3 + Math.random() * 4,
+      w: 14 + Math.random() * 22,
+      h: 4 + Math.random() * 5,
       phase: Math.random() * Math.PI * 2,
       alpha: 0.04 + Math.random() * 0.06
     }));
 
     // 07 Ghostbusters: eerie rising ecto-plasma wisps
     this.ectoWisps = Array.from({ length: 18 }, () => ({
-      x: Math.random() * 700,
-      y: Math.random() * 260,
-      vy: 0.16 + Math.random() * 0.25,
+      x: Math.random() * w,
+      y: Math.random() * h,
+      vy: 0.22 + Math.random() * 0.32,
       phase: Math.random() * Math.PI * 2,
       size: 2 + Math.floor(Math.random() * 3),
       alpha: 0.16 + Math.random() * 0.24
     }));
 
     // 08 The Thing: multi-depth horizontal blowing Antarctic blizzard snow
-    this.blizzard = Array.from({ length: 240 }, (_, i) => {
+    this.blizzard = Array.from({ length: 280 }, (_, i) => {
       const near = i % 4 === 0;
       return {
-        x: Math.random() * 800,
-        y: Math.random() * 320,
-        vx: near ? (3.0 + Math.random() * 2.8) : (1.2 + Math.random() * 1.9),
-        vy: near ? (0.7 + Math.random() * 1.0) : (0.35 + Math.random() * 0.65),
-        len: near ? (3 + Math.floor(Math.random() * 4)) : (1 + Math.floor(Math.random() * 2)),
+        x: Math.random() * w,
+        y: Math.random() * h,
+        vx: near ? (3.8 + Math.random() * 3.4) : (1.5 + Math.random() * 2.3),
+        vy: near ? (0.85 + Math.random() * 1.15) : (0.4 + Math.random() * 0.75),
+        len: near ? (4 + Math.floor(Math.random() * 5)) : (2 + Math.floor(Math.random() * 2)),
         size: near ? 2 : 1,
         alpha: near ? (0.48 + Math.random() * 0.42) : (0.22 + Math.random() * 0.30)
       };
@@ -207,10 +320,10 @@ class PixelSceneFX {
 
     // 10 Twin Peaks: drifting golden fireflies / diner moths
     this.fireflies = Array.from({ length: 24 }, () => ({
-      x: Math.random() * 700,
-      y: Math.random() * 260,
-      vx: (Math.random() - 0.5) * 0.22,
-      vy: (Math.random() - 0.5) * 0.14,
+      x: Math.random() * w,
+      y: Math.random() * h,
+      vx: (Math.random() - 0.5) * 0.28,
+      vy: (Math.random() - 0.5) * 0.18,
       phase: Math.random() * Math.PI * 2,
       speed: 1.2 + Math.random() * 2.0,
       warm: Math.random() > 0.25
@@ -218,10 +331,10 @@ class PixelSceneFX {
 
     // 03 WarGames: floating dust motes in CRT glow
     this.dustMotes = Array.from({ length: 34 }, () => ({
-      x: Math.random() * 700,
-      y: Math.random() * 260,
-      vx: (Math.random() - 0.5) * 0.08,
-      vy: -0.04 - Math.random() * 0.08,
+      x: Math.random() * w,
+      y: Math.random() * h,
+      vx: (Math.random() - 0.5) * 0.10,
+      vy: -0.05 - Math.random() * 0.10,
       phase: Math.random() * Math.PI * 2
     }));
 
@@ -237,13 +350,14 @@ class PixelSceneFX {
 
   setScene(sceneConfig) {
     this.scene = sceneConfig;
+    this._invalidateImageLayout();
   }
 
   setEnabled(val) {
     this.enabled = val;
     if (!val) {
-      this.hCtx.clearRect(0, 0, this.hW, this.hH);
-      this.fCtx.clearRect(0, 0, this.fW, this.fH);
+      if (this.hCtx) this.hCtx.clearRect(0, 0, this.hW, this.hH);
+      if (this.fCtx) this.fCtx.clearRect(0, 0, this.fW, this.fH);
     }
   }
 
@@ -259,38 +373,138 @@ class PixelSceneFX {
       }
       if (this.eCtx) this.drawEmblem();
     }
-    requestAnimationFrame(this.loop);
+    this._rafId = requestAnimationFrame(this.loop);
   }
 
-  /* Map normalized 16:9 artwork coordinates (ix, iy) to exact canvas (x, y)
-     matching CSS `object-fit: cover; object-position: center 46%` at any viewport! */
-  imgToCanvas(ix, iy) {
-    const w = this.hW, h = this.hH;
-    const imgAspect = 16 / 9;
-    const stageAspect = w / h;
-    let rw, rh, ox, oy;
-    if (stageAspect > imgAspect) {
-      rw = w;
-      rh = w / imgAspect;
-      ox = 0;
-      oy = (h - rh) * 0.46;
-    } else {
-      rh = h;
-      rw = h * imgAspect;
-      ox = (w - rw) * 0.5;
-      oy = 0;
+  _getStageImage() {
+    if (this._stageImg && this._stageImg.isConnected !== false) return this._stageImg;
+    const parent = this.hCanvas && this.hCanvas.parentElement;
+    if (parent && typeof parent.querySelector === "function") {
+      const img = parent.querySelector("#header-backdrop, #hero-bg-img, .scene-backdrop");
+      if (img) return img;
     }
-    return [ox + ix * rw, oy + iy * rh];
+    if (typeof document !== "undefined") {
+      return document.getElementById("header-backdrop") || document.getElementById("hero-bg-img") || null;
+    }
+    return null;
+  }
+
+  _invalidateImageLayout() {
+    this._imgLayout = null;
+  }
+
+  _parsePositionAxis(token, freeSpace, defaultRatio) {
+    if (!token) return freeSpace * defaultRatio;
+    const t = String(token).trim().toLowerCase();
+    if (t === "left" || t === "top") return 0;
+    if (t === "center") return freeSpace * 0.5;
+    if (t === "right" || t === "bottom") return freeSpace;
+    if (t.endsWith("%")) {
+      const pct = parseFloat(t);
+      return Number.isFinite(pct) ? freeSpace * (pct / 100) : freeSpace * defaultRatio;
+    }
+    if (t.endsWith("px")) {
+      const px = parseFloat(t);
+      return Number.isFinite(px) ? px : freeSpace * defaultRatio;
+    }
+    const num = parseFloat(t);
+    return Number.isFinite(num) ? num : freeSpace * defaultRatio;
+  }
+
+  _getComputedObjectPosition(img) {
+    let posStr = "";
+    if (img) {
+      if (typeof window !== "undefined" && typeof window.getComputedStyle === "function") {
+        try {
+          posStr = window.getComputedStyle(img).objectPosition || "";
+        } catch (_) {
+          posStr = "";
+        }
+      }
+      if (!posStr && img.style && img.style.objectPosition) {
+        posStr = img.style.objectPosition;
+      }
+    }
+    const parts = posStr.trim() ? posStr.trim().split(/\s+/) : [];
+    return {
+      tokenX: parts[0] || "",
+      tokenY: parts.length > 1 ? parts[1] : (parts.length === 1 ? "50%" : "")
+    };
+  }
+
+  _getImageLayout() {
+    const w = this.hW || 1;
+    const h = this.hH || 1;
+    const img = this._getStageImage();
+    const natW = (img && img.naturalWidth > 0) ? img.naturalWidth : 0;
+    const natH = (img && img.naturalHeight > 0) ? img.naturalHeight : 0;
+    const imgAspect = (natW > 0 && natH > 0) ? (natW / natH) : (16 / 9);
+
+    if (
+      this._imgLayout &&
+      this._imgLayout.w === w &&
+      this._imgLayout.h === h &&
+      this._imgLayout.natW === natW &&
+      this._imgLayout.natH === natH
+    ) {
+      return this._imgLayout;
+    }
+
+    const stageAspect = w / h;
+    let drawW, drawH;
+    if (stageAspect > imgAspect) {
+      drawW = w;
+      drawH = w / imgAspect;
+    } else {
+      drawH = h;
+      drawW = h * imgAspect;
+    }
+
+    const { tokenX, tokenY } = this._getComputedObjectPosition(img);
+    const ox = this._parsePositionAxis(tokenX, w - drawW, 0.5);
+    const oy = this._parsePositionAxis(tokenY, h - drawH, 0.46);
+
+    this._imgLayout = {
+      w,
+      h,
+      natW,
+      natH,
+      imgAspect,
+      drawW,
+      drawH,
+      ox,
+      oy,
+      scale: drawW / 1440
+    };
+    return this._imgLayout;
+  }
+
+  /* Actual rendered artwork scale relative to the 1440px desktop reference width.
+     Used to scale pixel-locked FX (glows, K.I.T.T. scanner, WarGames LEDs, trails, etc.). */
+  imgScale() {
+    return this._getImageLayout().scale;
+  }
+
+  /* Map normalized artwork coordinates (ix, iy) to exact canvas CSS-pixel (x, y)
+     matching the stage image's actual natural aspect ratio and computed object-position
+     with CSS `object-fit: cover` at EVERY viewport aspect ratio and mobile crop! */
+  imgToCanvas(ix, iy) {
+    const layout = this._getImageLayout();
+    return [layout.ox + ix * layout.drawW, layout.oy + iy * layout.drawH];
   }
 
   /* ---------- TOP HEADER: DISTINCT PER-SCENE LIVING FX ---------- */
   drawHeader() {
     const ctx = this.hCtx;
+    if (!ctx) return;
     const w = this.hW, h = this.hH;
     ctx.clearRect(0, 0, w, h);
 
     const id = this.scene.id;
     const fx = this.scene.fx;
+    const layout = this._getImageLayout();
+    const s = layout.scale; // 1.0 at 1440px desktop, ~0.34 at 390x275 mobile
+    const widthFactor = Math.min(1.25, Math.max(0.32, w / 1000));
 
     // 1. Breathing volumetric light glow / neon fluorescent hum & gentle ballast flicker
     //    (supports `imgSpace: true` so lights lock pixel-exact onto 16:9 artwork objects!)
@@ -310,7 +524,10 @@ class PixelSceneFX {
       const allowStutter = id !== "04" && id !== "15";
       for (const g of glows) {
         const [cx, cy] = g.imgSpace ? this.imgToCanvas(g.x, g.y) : [w * g.x, h * g.y];
-        const rad = Math.min(w, h) * g.r * 1.15;
+        const rad = g.imgSpace
+          ? Math.max(10, 480 * s * g.r)
+          : Math.max(10, Math.min(w, h) * g.r * 1.1);
+        if (cx + rad < 0 || cx - rad > w || cy + rad < 0 || cy - rad > h) continue;
         const hum = 0.76 + 0.24 * Math.sin(this.t * g.speed + g.phase);
         const stutter = allowStutter && g.flicker && (Math.sin(this.t * 21.3 + g.phase) > 0.93 || Math.sin(this.t * 11.7 + g.phase * 1.9) > 0.96) ? 0.72 : 1.0;
         const alpha = Math.min(0.36, g.alpha * 1.45 * hum * stutter);
@@ -322,65 +539,71 @@ class PixelSceneFX {
       }
     }
 
-    // 2. Scene 01: Hovering LAPD Spinner cruiser silhouette in upper-right fog casting a real sweeping searchlight
+    // 2. Scene 01 & 26: Hovering LAPD Spinner cruiser silhouette in upper-right fog casting a sweeping searchlight
     if (fx.searchlight) {
       const driftX = 0.83 + Math.sin(this.t * 0.26) * 0.055;
       const driftY = 0.14 + Math.cos(this.t * 0.42) * 0.018;
       const [ox, oy] = this.imgToCanvas(driftX, driftY);
+      const u = Math.max(0.65, s * 1.45);
       const sweepAng = Math.sin(this.t * 0.48) * 0.46;
-      const tx = ox + Math.sin(sweepAng - 0.52) * w * 0.50;
+      const sweepThrow = Math.min(w * 0.55, 720 * s);
+      const tx = ox + Math.sin(sweepAng - 0.52) * sweepThrow;
       const ty = h * 0.98;
+      const topHalf = Math.max(1.2, 2.2 * u);
+      const botHalf = Math.max(12, 32 * u);
 
       // Volumetric searchlight cone originating directly from the hovering cruiser's belly
-      const grad = ctx.createLinearGradient(ox, oy + 2, tx, ty);
+      const grad = ctx.createLinearGradient(ox, oy + 2 * u, tx, ty);
       grad.addColorStop(0, "rgba(205, 244, 255, 0.26)");
       grad.addColorStop(0.55, "rgba(120, 220, 255, 0.09)");
       grad.addColorStop(1, "rgba(120, 220, 255, 0)");
       ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.moveTo(ox - 2, oy + 2);
-      ctx.lineTo(ox + 2, oy + 2);
-      ctx.lineTo(tx + 32, ty);
-      ctx.lineTo(tx - 32, ty);
+      ctx.moveTo(ox - topHalf, oy + 2 * u);
+      ctx.lineTo(ox + topHalf, oy + 2 * u);
+      ctx.lineTo(tx + botHalf, ty);
+      ctx.lineTo(tx - botHalf, ty);
       ctx.closePath();
       ctx.fill();
 
       // Tiny crisp pixel Spinner silhouette + blinking red/blue nav lights so the beam has a clear source
-      const sx = Math.floor(ox), sy = Math.floor(oy);
+      const sx = Math.round(ox), sy = Math.round(oy);
+      const px = Math.max(1, Math.round(u));
       ctx.fillStyle = "rgba(14, 18, 28, 0.92)";
-      ctx.fillRect(sx - 6, sy - 2, 12, 3);
-      ctx.fillRect(sx - 3, sy - 3, 6, 1);
+      ctx.fillRect(sx - 6 * px, sy - 2 * px, 12 * px, 3 * px);
+      ctx.fillRect(sx - 3 * px, sy - 3 * px, 6 * px, px);
       // Belly spotlight lens
       ctx.fillStyle = "rgba(235, 252, 255, 0.95)";
-      ctx.fillRect(sx - 1, sy + 1, 2, 1);
+      ctx.fillRect(sx - px, sy + px, 2 * px, px);
       // Alternating subtle red/blue police wingtip nav lights
       const navRed = Math.sin(this.t * 5.2) > 0;
       ctx.fillStyle = navRed ? "rgba(255, 62, 92, 0.92)" : "rgba(56, 220, 255, 0.35)";
-      ctx.fillRect(sx - 6, sy - 1, 1, 1);
+      ctx.fillRect(sx - 6 * px, sy - px, px, px);
       ctx.fillStyle = !navRed ? "rgba(56, 220, 255, 0.92)" : "rgba(255, 62, 92, 0.35)";
-      ctx.fillRect(sx + 5, sy - 1, 1, 1);
+      ctx.fillRect(sx + 5 * px, sy - px, px, px);
     }
 
-    // 3. Scene 07: Toned-down atmospheric Ecto-1 alternating red/blue lightbar pulse (anchored to bay)
+    // 3. Scene 07 & 23: Toned-down atmospheric Ecto-1 / cruiser alternating red/blue lightbar pulse
     if (fx.sirenSweep) {
       const phase = Math.sin(this.t * 2.1);
       const redA = Math.max(0, phase) * 0.11;
       const blueA = Math.max(0, -phase) * 0.12;
       const [rx, ry] = this.imgToCanvas(0.578, 0.556);
       const [bx, by] = this.imgToCanvas(0.552, 0.542);
-      if (redA > 0.01) {
-        const gR = ctx.createRadialGradient(rx, ry, 2, rx, ry, w * 0.24);
+      const rad = Math.max(24, layout.drawW * 0.24);
+      if (redA > 0.01 && rx + rad >= 0 && rx - rad <= w) {
+        const gR = ctx.createRadialGradient(rx, ry, 2, rx, ry, rad);
         gR.addColorStop(0, `rgba(255, 55, 78, ${redA})`);
         gR.addColorStop(1, "rgba(255, 55, 78, 0)");
         ctx.fillStyle = gR;
-        ctx.fillRect(Math.floor(rx - w * 0.24), Math.floor(ry - w * 0.24), Math.ceil(w * 0.48), Math.ceil(w * 0.48));
+        ctx.fillRect(Math.floor(rx - rad), Math.floor(ry - rad), Math.ceil(rad * 2), Math.ceil(rad * 2));
       }
-      if (blueA > 0.01) {
-        const gB = ctx.createRadialGradient(bx, by, 2, bx, by, w * 0.24);
+      if (blueA > 0.01 && bx + rad >= 0 && bx - rad <= w) {
+        const gB = ctx.createRadialGradient(bx, by, 2, bx, by, rad);
         gB.addColorStop(0, `rgba(70, 170, 255, ${blueA})`);
         gB.addColorStop(1, "rgba(70, 170, 255, 0)");
         ctx.fillStyle = gB;
-        ctx.fillRect(Math.floor(bx - w * 0.24), Math.floor(by - w * 0.24), Math.ceil(w * 0.48), Math.ceil(w * 0.48));
+        ctx.fillRect(Math.floor(bx - rad), Math.floor(by - rad), Math.ceil(rad * 2), Math.ceil(rad * 2));
       }
     }
 
@@ -388,12 +611,13 @@ class PixelSceneFX {
     //    Scene 03 (WarGames) skips the legacy generic blinks in index.html and renders tiny
     //    1px-2px server-rack LEDs locked directly onto the two right-hand racks via imgToCanvas.
     if (id === "03") {
-      const ledSize = w > 720 ? 2 : 1;
+      const ledSize = Math.max(1, Math.min(3, Math.round(2.1 * s)));
+      const pad = Math.max(1, Math.round(1.1 * s));
       for (const led of this.wargamesRackLeds) {
         const [lx, ly] = this.imgToCanvas(led.x, led.y);
         const px = Math.round(lx);
         const py = Math.round(ly);
-        if (px < 0 || px >= w || py < 0 || py >= h) continue;
+        if (px < -pad || px >= w + pad || py < -pad || py >= h + pad) continue;
         let on;
         if (led.mode === "activity") {
           const s1 = Math.sin(this.t * led.speed + led.phase);
@@ -408,7 +632,7 @@ class PixelSceneFX {
         }
         // Subtle 1px tight aura + crisp 1px-2px LED core (zero blocky halo)
         ctx.fillStyle = `rgba(${led.color}, ${(0.16 * on).toFixed(3)})`;
-        ctx.fillRect(px - 1, py - 1, ledSize + 2, ledSize + 2);
+        ctx.fillRect(px - pad, py - pad, ledSize + pad * 2, ledSize + pad * 2);
         ctx.fillStyle = `rgba(${led.color}, ${(0.92 * on).toFixed(3)})`;
         ctx.fillRect(px, py, ledSize, ledSize);
       }
@@ -423,11 +647,14 @@ class PixelSceneFX {
           on = b.soft ? (0.20 + 0.80 * (0.5 + 0.5 * wave)) : (wave > 0.12 ? 1 : 0.08);
         }
         const [fxX, fxY] = b.imgSpace ? this.imgToCanvas(b.x, b.y) : [w * b.x, h * b.y];
-        const px = Math.floor(fxX);
-        const py = Math.floor(fxY);
-        const sz = Math.max(2, b.size || 2);
+        const bScale = b.imgSpace ? s : Math.max(0.45, Math.min(1.2, w / 1200));
+        const sz = Math.max(1, Math.round((b.size || 2) * 1.35 * bScale));
+        const halo = Math.max(1, Math.round(3.5 * bScale));
+        const px = Math.round(fxX);
+        const py = Math.round(fxY);
+        if (px + sz + halo < 0 || px - halo > w || py + sz + halo < 0 || py - halo > h) continue;
         ctx.fillStyle = `rgba(${b.color}, ${0.28 * on})`;
-        ctx.fillRect(px - 3, py - 3, sz + 6, sz + 6);
+        ctx.fillRect(px - halo, py - halo, sz + halo * 2, sz + halo * 2);
         ctx.fillStyle = `rgba(${b.color}, ${0.95 * on})`;
         ctx.fillRect(px, py, sz, sz);
       }
@@ -436,12 +663,17 @@ class PixelSceneFX {
     // 5. Drifting feathered mist / steam / pine fog (soft elliptical gradients — zero hard rectangular blocks)
     if (fx.mist) {
       const mistAmp = typeof fx.mist === "number" ? fx.mist : 1;
-      for (const m of this.mist) {
-        m.x += m.vx * (fx.blizzardSnow ? 3.5 : 1);
-        if (m.x > w + m.w) m.x = -m.w;
-        const my = h * 0.44 + (m.y % (h * 0.52));
-        const rx = m.w * 0.65;
-        const ry = Math.max(4, m.h * 0.85);
+      const mistScale = Math.max(0.55, s * 1.35);
+      const mistCount = Math.min(this.mist.length, Math.max(10, Math.round(this.mist.length * widthFactor)));
+      for (let i = 0; i < mistCount; i++) {
+        const m = this.mist[i];
+        const mw = m.w * mistScale;
+        const mh = m.h * mistScale;
+        m.x += m.vx * (fx.blizzardSnow ? 3.5 : 1) * Math.max(0.65, s);
+        if (m.x > w + mw) m.x = -mw;
+        const my = h * (0.44 + m.ny * 0.52);
+        const rx = mw * 0.65;
+        const ry = Math.max(4, mh * 0.85);
         const a = Math.min(0.11, m.alpha * mistAmp * 0.72);
         ctx.save();
         ctx.translate(m.x + rx, my + ry);
@@ -459,28 +691,36 @@ class PixelSceneFX {
 
     // 6. Diagonal pixel rain (wet scenes only)
     if (fx.rain > 0) {
-      const count = Math.floor(this.drops.length * fx.rain);
+      const count = Math.min(this.drops.length, Math.max(14, Math.floor(this.drops.length * fx.rain * widthFactor)));
+      const dropPx = Math.max(1, Math.round(1.35 * s));
+      const lenScale = Math.max(0.65, s * 1.15);
+      const speedScale = Math.max(0.75, Math.min(1.2, s * 1.15));
       for (let i = 0; i < count; i++) {
         const d = this.drops[i];
-        d.x += d.vx;
-        d.y += d.vy;
-        if (d.y > h) {
-          d.y = -d.len;
+        d.x += d.vx * speedScale;
+        d.y += d.vy * speedScale;
+        const dLen = d.len * lenScale;
+        if (d.y > h + dLen) {
+          d.y = -dLen;
           d.x = Math.random() * (w + 40);
         }
         if (d.x < -10) d.x = w + 10;
 
         ctx.fillStyle = `rgba(${fx.rainColor}, ${d.alpha})`;
-        const steps = Math.ceil(d.len);
-        for (let s = 0; s < steps; s++) {
-          ctx.fillRect(Math.floor(d.x + (d.vx / d.vy) * s), Math.floor(d.y - s), 1, 1);
+        const steps = Math.max(3, Math.ceil(dLen));
+        const slope = d.vx / d.vy;
+        for (let k = 0; k < steps; k++) {
+          ctx.fillRect(Math.floor(d.x + slope * k), Math.floor(d.y - k), dropPx, dropPx);
         }
       }
     }
 
     // 7. Scene 03: WarGames floating dust motes in CRT beam
     if (fx.dustMotes) {
-      for (const m of this.dustMotes) {
+      const moteCount = Math.min(this.dustMotes.length, Math.max(14, Math.round(this.dustMotes.length * widthFactor)));
+      const moteSz = Math.max(1, Math.round(1.4 * s));
+      for (let i = 0; i < moteCount; i++) {
+        const m = this.dustMotes[i];
         m.x += m.vx + Math.sin(this.t * 0.7 + m.phase) * 0.05;
         m.y += m.vy;
         if (m.y < 0) { m.y = h; m.x = Math.random() * w; }
@@ -488,7 +728,7 @@ class PixelSceneFX {
         if (m.x > w) m.x = 0;
         const a = 0.15 + 0.25 * (0.5 + 0.5 * Math.sin(this.t * 1.9 + m.phase));
         ctx.fillStyle = `rgba(125, 255, 179, ${a})`;
-        ctx.fillRect(Math.floor(m.x), Math.floor(m.y), 1, 1);
+        ctx.fillRect(Math.floor(m.x), Math.floor(m.y), moteSz, moteSz);
       }
     }
 
@@ -496,15 +736,17 @@ class PixelSceneFX {
     if (fx.fluxArcs) {
       const trigger = Math.sin(this.t * 9.3) * Math.sin(this.t * 2.9);
       if (trigger > 0.78) {
+        const arcScale = Math.max(0.5, s);
         let ax = Math.floor(w * (0.56 + (Math.sin(this.t * 19) * 0.07)));
         let ay = Math.floor(h * 0.34);
         ctx.fillStyle = "rgba(110, 240, 255, 0.22)";
-        ctx.fillRect(ax - 18, ay - 12, 40, 26);
+        ctx.fillRect(Math.floor(ax - 18 * arcScale), Math.floor(ay - 12 * arcScale), Math.ceil(40 * arcScale), Math.ceil(26 * arcScale));
         ctx.fillStyle = "rgba(200, 252, 255, 0.95)";
+        const segSz = Math.max(1, Math.round(2 * arcScale));
         for (let seg = 0; seg < 12; seg++) {
-          ax += Math.floor((Math.random() - 0.35) * 7);
-          ay += Math.floor((Math.random() - 0.5) * 5);
-          ctx.fillRect(ax, ay, 2, 2);
+          ax += Math.floor((Math.random() - 0.35) * 7 * arcScale);
+          ay += Math.floor((Math.random() - 0.5) * 5 * arcScale);
+          ctx.fillRect(ax, ay, segSz, segSz);
         }
       }
     }
@@ -530,11 +772,11 @@ class PixelSceneFX {
       ctx.save();
       ctx.lineCap = "round";
       ctx.strokeStyle = `rgba(255, 34, 70, ${auraPulse})`;
-      ctx.lineWidth = Math.max(4, w * 0.011);
+      ctx.lineWidth = Math.max(2.5, 16 * s);
       ctx.beginPath();
-      for (let s = 0; s <= 28; s++) {
-        const [px, py] = pt(s / 28, 0);
-        if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      for (let k = 0; k <= 28; k++) {
+        const [px, py] = pt(k / 28, 0);
+        if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
       }
       ctx.stroke();
 
@@ -547,13 +789,13 @@ class PixelSceneFX {
         ctx.strokeStyle = b.hot
           ? `rgba(255, 224, 232, ${b.alpha * fade})`
           : `rgba(255, 38, 76, ${b.alpha * fade})`;
-        ctx.lineWidth = b.hot ? 1.5 : 2.4;
+        ctx.lineWidth = b.hot ? Math.max(1.0, 2.2 * s) : Math.max(1.4, 3.6 * s);
         ctx.beginPath();
         const segs = 12;
-        for (let s = 0; s <= segs; s++) {
-          const u = u0 + (u1 - u0) * (s / segs);
+        for (let k = 0; k <= segs; k++) {
+          const u = u0 + (u1 - u0) * (k / segs);
           const [px, py] = pt(u, b.offset);
-          if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
         }
         ctx.stroke();
       }
@@ -562,79 +804,94 @@ class PixelSceneFX {
 
     // 10. Scene 06: Moody Matrix — sparse ghostly emerald code drops + rising alley grate steam
     if (fx.matrixCode) {
+      const gw = Math.max(1, Math.round(1.5 * s));
+      const gh = Math.max(2, Math.round(2.8 * s));
+      const stepY = Math.max(3, Math.round(4.5 * s));
       for (let i = 0; i < this.matrixCols.length; i += 2) {
         const col = this.matrixCols[i];
-        col.y += col.vy * 0.55;
-        if (col.y - col.len * 3 > h) {
+        col.y += col.vy * 0.65;
+        if (col.y - col.len * stepY > h) {
           col.y = -Math.random() * 70;
         }
         const cx = Math.floor(col.x);
         const hy = Math.floor(col.y);
         if (hy >= 0 && hy < h) {
           ctx.fillStyle = `rgba(145, 235, 185, ${col.alpha * 0.85})`;
-          ctx.fillRect(cx, hy, 1, 2);
+          ctx.fillRect(cx, hy, gw, gh);
         }
         for (let k = 1; k < col.len; k++) {
-          const gy = hy - k * 3;
+          const gy = hy - k * stepY;
           if (gy < 0 || gy >= h) continue;
           const fade = (1 - k / col.len) * col.alpha * 0.52;
           ctx.fillStyle = `rgba(38, 175, 102, ${fade})`;
-          ctx.fillRect(cx, gy, 1, 2);
+          ctx.fillRect(cx, gy, gw, gh);
         }
       }
       // Rising steam wisps mapped directly to the wet alley sidewalk grate (0.41, 0.66)
-      for (const s of this.alleySteam) {
-        s.y = (s.y + s.vy * 0.016) % 1;
-        const [gx, gy] = this.imgToCanvas(s.x, 0.68 - s.y * 0.24);
-        const sx = Math.floor(gx + Math.sin(this.t * 0.9 + s.phase) * 8);
-        const a = s.alpha * Math.sin(s.y * Math.PI);
+      for (const st of this.alleySteam) {
+        st.y = (st.y + st.vy * 0.016) % 1;
+        const [gx, gy] = this.imgToCanvas(st.x, 0.68 - st.y * 0.24);
+        const sx = Math.floor(gx + Math.sin(this.t * 0.9 + st.phase) * 10 * s);
+        const sw = Math.max(5, Math.round(st.w * s));
+        const sh = Math.max(2, Math.round(st.h * s));
+        const a = st.alpha * Math.sin(st.y * Math.PI);
         ctx.fillStyle = `rgba(155, 205, 185, ${a})`;
-        ctx.fillRect(sx - Math.floor(s.w / 2), Math.floor(gy), Math.floor(s.w), Math.floor(s.h));
+        ctx.fillRect(sx - Math.floor(sw / 2), Math.floor(gy), sw, sh);
       }
     }
 
     // 11. Scene 07: Ghostbusters rising ecto-plasma ghostly wisps
     if (fx.ectoWisps) {
-      for (const e of this.ectoWisps) {
+      const wispCount = Math.min(this.ectoWisps.length, Math.max(8, Math.round(this.ectoWisps.length * widthFactor)));
+      const pad = Math.max(1, Math.round(2.4 * s));
+      for (let i = 0; i < wispCount; i++) {
+        const e = this.ectoWisps[i];
         e.y -= e.vy;
         if (e.y < -10) { e.y = h + 8; e.x = Math.random() * w; }
-        const ex = Math.floor(e.x + Math.sin(this.t * 1.6 + e.phase) * 7);
+        const ex = Math.floor(e.x + Math.sin(this.t * 1.6 + e.phase) * 7 * Math.max(0.6, s));
         const ey = Math.floor(e.y);
+        const sz = Math.max(1, Math.round(e.size * Math.max(0.55, s * 1.2)));
         const pulse = 0.55 + 0.45 * Math.sin(this.t * 2.5 + e.phase);
         ctx.fillStyle = `rgba(110, 255, 165, ${e.alpha * 1.6 * pulse})`;
-        ctx.fillRect(ex, ey, e.size, e.size);
+        ctx.fillRect(ex, ey, sz, sz);
         ctx.fillStyle = `rgba(110, 255, 165, ${e.alpha * 0.5 * pulse})`;
-        ctx.fillRect(ex - 2, ey - 2, e.size + 4, e.size + 4);
+        ctx.fillRect(ex - pad, ey - pad, sz + pad * 2, sz + pad * 2);
       }
     }
 
-    // 12. Scene 08: The Thing blowing Antarctic blizzard snow (flakes + wind streaks)
+    // 12. Scene 08 / 17 / 19: Blowing blizzard snow (flakes + wind streaks)
     if (fx.blizzardSnow) {
-      for (const s of this.blizzard) {
-        s.x += s.vx;
-        s.y += s.vy + Math.sin(this.t * 2.2 + s.x * 0.02) * 0.3;
-        if (s.x > w + 10) { s.x = -10; s.y = Math.random() * h; }
-        if (s.y > h + 4) { s.y = -4; s.x = Math.random() * w; }
-        ctx.fillStyle = `rgba(235, 246, 255, ${s.alpha})`;
-        ctx.fillRect(Math.floor(s.x), Math.floor(s.y), s.len, s.size);
+      const snowCount = Math.min(this.blizzard.length, Math.max(70, Math.round(this.blizzard.length * widthFactor)));
+      const snowScale = Math.max(0.55, Math.min(1.25, s * 1.15));
+      for (let i = 0; i < snowCount; i++) {
+        const fl = this.blizzard[i];
+        fl.x += fl.vx * snowScale;
+        fl.y += (fl.vy + Math.sin(this.t * 2.2 + fl.x * 0.02) * 0.3) * snowScale;
+        if (fl.x > w + 10) { fl.x = -10; fl.y = Math.random() * h; }
+        if (fl.y > h + 4) { fl.y = -4; fl.x = Math.random() * w; }
+        ctx.fillStyle = `rgba(235, 246, 255, ${fl.alpha})`;
+        const flLen = Math.max(1, Math.round(fl.len * snowScale));
+        const flSz = Math.max(1, Math.round(fl.size * snowScale));
+        ctx.fillRect(Math.floor(fl.x), Math.floor(fl.y), flLen, flSz);
       }
     }
 
     // 13. Scene 09: Poltergeist CRT TV snow static + spooky blue burst + VHS sync tear
     if (fx.tvStatic) {
-      const dots = 240;
+      const dots = Math.max(80, Math.min(360, Math.round((w * h) / 2200)));
+      const dotH = Math.max(1, Math.round(1.2 * s));
       for (let i = 0; i < dots; i++) {
         const sx = Math.floor(Math.random() * w);
         const sy = Math.floor(Math.random() * h);
         const bright = Math.random() > 0.45 ? 250 : 180;
         const a = 0.12 + Math.random() * 0.28;
         ctx.fillStyle = `rgba(${bright}, ${Math.min(255, bright + 8)}, 255, ${a})`;
-        ctx.fillRect(sx, sy, Math.random() > 0.6 ? 2 : 1, 1);
+        ctx.fillRect(sx, sy, Math.random() > 0.6 ? dotH * 2 : dotH, dotH);
       }
       if (Math.sin(this.t * 7.3) > 0.55) {
         const ty = Math.floor(((this.t * 54) % h));
         ctx.fillStyle = "rgba(210, 232, 255, 0.22)";
-        ctx.fillRect(0, ty, w, 4);
+        ctx.fillRect(0, ty, w, Math.max(2, Math.round(4 * Math.max(0.6, s))));
       }
       if (Math.sin(this.t * 17.1) * Math.cos(this.t * 5.9) > 0.86) {
         ctx.fillStyle = "rgba(150, 205, 255, 0.18)";
@@ -642,9 +899,13 @@ class PixelSceneFX {
       }
     }
 
-    // 14. Scene 10: Twin Peaks drifting golden fireflies & diner moths
+    // 14. Scene 10 & 18: Twin Peaks / E.T. drifting golden fireflies & diner moths
     if (fx.fireflies) {
-      for (const f of this.fireflies) {
+      const ffCount = Math.min(this.fireflies.length, Math.max(10, Math.round(this.fireflies.length * widthFactor)));
+      const core = Math.max(1, Math.round(2.4 * s));
+      const pad = Math.max(1, Math.round(2.4 * s));
+      for (let i = 0; i < ffCount; i++) {
+        const f = this.fireflies[i];
         f.x += f.vx + Math.sin(this.t * 0.9 + f.phase) * 0.18;
         f.y += f.vy + Math.cos(this.t * 1.1 + f.phase) * 0.14;
         if (f.x < 0) f.x = w;
@@ -655,9 +916,9 @@ class PixelSceneFX {
         const rgb = f.warm ? "255, 205, 115" : "96, 232, 215";
         const px = Math.floor(f.x), py = Math.floor(f.y);
         ctx.fillStyle = `rgba(${rgb}, ${0.34 * glow})`;
-        ctx.fillRect(px - 2, py - 2, 5, 5);
+        ctx.fillRect(px - pad, py - pad, core + pad * 2, core + pad * 2);
         ctx.fillStyle = `rgba(${rgb}, ${0.98 * glow})`;
-        ctx.fillRect(px, py, 2, 2);
+        ctx.fillRect(px, py, core, core);
       }
     }
 
@@ -669,7 +930,7 @@ class PixelSceneFX {
       const dy = y1 - y0;
       const len = Math.hypot(dx, dy);
       const ang = Math.atan2(dy, dx);
-      const slitH = Math.max(2.0, len * 0.16);
+      const slitH = Math.max(1.4, len * 0.16);
 
       // Ping-pong active head (0..1) + trailing direction
       const phase = this.t * 3.4;
@@ -692,6 +953,7 @@ class PixelSceneFX {
       // 6 discrete perspective LED bars with authentic trailing red phosphor decay
       const segs = 6;
       const segW = len / segs;
+      const gap = Math.min(0.9, segW * 0.22);
       const headPos = u * (segs - 1);
       for (let i = 0; i < segs; i++) {
         const delta = (headPos - i) * dir; // positive = behind head (tail), negative = ahead
@@ -703,8 +965,8 @@ class PixelSceneFX {
         } else if (delta < 0 && delta > -1.1) {
           brightness = (1 + delta / 1.1) * 0.25;
         }
-        const sx = i * segW + 0.4;
-        const sw = Math.max(1, segW - 0.9);
+        const sx = i * segW + gap * 0.5;
+        const sw = Math.max(0.75, segW - gap);
         ctx.fillStyle = `rgba(255, 22, 34, ${Math.min(1, brightness * 0.95)})`;
         ctx.fillRect(sx, -slitH * 0.45, sw, slitH * 0.9);
         if (brightness > 0.72) {
@@ -716,7 +978,7 @@ class PixelSceneFX {
 
       // Subtle, unclipped elliptical red reflection on the asphalt directly beneath K.I.T.T.'s nose
       const [rx, ry] = this.imgToCanvas(0.741 + u * 0.017, 0.546);
-      const rad = Math.max(16, w * 0.024);
+      const rad = Math.max(8, 34 * s);
       ctx.save();
       ctx.translate(rx, ry);
       ctx.scale(1.55, 0.42);
@@ -738,15 +1000,16 @@ class PixelSceneFX {
     if (fx.crtSweep) {
       const scanY = Math.floor((this.t * 22) % h);
       ctx.fillStyle = `rgba(${fx.pulseColor || "64, 255, 145"}, 0.08)`;
-      ctx.fillRect(0, scanY, w, 2);
+      ctx.fillRect(0, scanY, w, Math.max(1, Math.round(2 * Math.max(0.6, s))));
     }
 
-    // 16. Slow passing headlight sweep (LA Overpass / Akira)
+    // 18. Slow passing headlight sweep (LA Overpass / Nakatomi / Jurassic)
     if (fx.headlightSweep) {
       this.headlightPhase = (this.headlightPhase + 0.0032) % 1;
       if (this.headlightPhase < 0.28) {
-        const px = (this.headlightPhase / 0.28) * (w + 100) - 50;
-        const grad = ctx.createLinearGradient(px - 44, 0, px + 44, 0);
+        const halfBand = Math.max(28, w * 0.06);
+        const px = (this.headlightPhase / 0.28) * (w + halfBand * 2) - halfBand;
+        const grad = ctx.createLinearGradient(px - halfBand, 0, px + halfBand, 0);
         grad.addColorStop(0, "rgba(255, 220, 160, 0)");
         grad.addColorStop(0.5, "rgba(255, 205, 130, 0.09)");
         grad.addColorStop(1, "rgba(255, 220, 160, 0)");
@@ -1133,15 +1396,22 @@ class PixelSceneFX {
 
   _getCoverCrop(img, dstW, dstH) {
     if (!img || !img.complete || !img.naturalWidth || !img.naturalHeight) return null;
-    const imgAspect = img.naturalWidth / img.naturalHeight;
+    const natW = img.naturalWidth;
+    const natH = img.naturalHeight;
+    const imgAspect = natW / natH;
     const dstAspect = dstW / dstH;
-    let sx = 0, sy = 0, sw = img.naturalWidth, sh = img.naturalHeight;
+    const { tokenX, tokenY } = this._getComputedObjectPosition(img);
+    let sx = 0, sy = 0, sw = natW, sh = natH;
     if (dstAspect > imgAspect) {
-      sh = img.naturalWidth / dstAspect;
-      sy = (img.naturalHeight - sh) * 0.46;
+      const drawH = dstW / imgAspect;
+      const oy = this._parsePositionAxis(tokenY, dstH - drawH, 0.46);
+      sh = natW / dstAspect;
+      sy = Math.max(0, Math.min(natH - sh, (-oy / drawH) * natH));
     } else {
-      sw = img.naturalHeight * dstAspect;
-      sx = (img.naturalWidth - sw) * 0.5;
+      const drawW = dstH * imgAspect;
+      const ox = this._parsePositionAxis(tokenX, dstW - drawW, 0.5);
+      sw = natH * dstAspect;
+      sx = Math.max(0, Math.min(natW - sw, (-ox / drawW) * natW));
     }
     return { sx, sy, sw, sh };
   }
@@ -1470,4 +1740,9 @@ PixelSceneFX.TRANSITIONS = [
   { id: "checker", label: "CHECKER" }
 ];
 
-window.PixelSceneFX = PixelSceneFX;
+if (typeof window !== "undefined") {
+  window.PixelSceneFX = PixelSceneFX;
+}
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = PixelSceneFX;
+}

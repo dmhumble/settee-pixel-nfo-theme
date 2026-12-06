@@ -116,7 +116,7 @@ window.SETTEE_DATA = {
 
         <div class="sidebar-sortable" id="sidebar-sortable">
           <!-- Reorderable Block 1: Minimal 8-bit SomaFM Radio Player -->
-          <div class="sidebar-block soma-player-card" data-block-id="somafm" draggable="true" aria-label="SomaFM Radio Player">
+          <div class="sidebar-block soma-player-card" id="soma-card" data-block-id="somafm" draggable="true" aria-label="SomaFM Radio Player">
             <div class="soma-head">
               <span class="section-kicker micro soma-kicker">
                 <span class="soma-eq" id="soma-eq" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
@@ -135,7 +135,7 @@ window.SETTEE_DATA = {
             <div class="soma-controls">
               <button type="button" class="soma-btn micro" id="soma-play-btn" aria-pressed="false" title="Play / Pause stream">▶ PLAY</button>
               <button type="button" class="soma-btn soma-mute-btn micro" id="soma-mute-btn" aria-pressed="false" title="Mute / Unmute">VOL</button>
-              <input type="range" class="soma-vol" id="soma-vol" min="0" max="1" step="0.02" value="0.72" aria-label="Radio volume" />
+              <input type="range" class="soma-vol" id="soma-vol" min="0" max="1" step="0.01" value="0.05" aria-label="Radio volume" />
             </div>
             <div class="soma-readout">
               <span class="soma-status micro" id="soma-status">READY // 128K MP3</span>
