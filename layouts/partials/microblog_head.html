@@ -102,10 +102,13 @@
   <script type="application/ld+json">{{ $schema | jsonify | safeJS }}</script>
 {{- end -}}
 
-<link rel="stylesheet" href="{{ "custom.css" | relURL }}?{{ .Site.Params.theme_seconds }}">
+<link rel="sitemap" type="application/xml" title="Sitemap" href="{{ "sitemap.xml" | absURL }}">
+<link rel="stylesheet" href="{{ "custom.css" | relURL }}?{{ .Site.Params.theme_seconds }}" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="{{ "custom.css" | relURL }}?{{ .Site.Params.theme_seconds }}"></noscript>
 
 {{ range .Site.Params.plugins_css }}
-  <link rel="stylesheet" href="{{ . }}">
+  <link rel="stylesheet" href="{{ . }}" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="{{ . }}"></noscript>
 {{ end }}
 
 {{ range $filename := .Site.Params.plugins_html }}

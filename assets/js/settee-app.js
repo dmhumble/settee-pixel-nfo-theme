@@ -802,6 +802,7 @@
           this.drawerOpen = open;
           root.classList.toggle("is-open", open);
           root.setAttribute("aria-hidden", open ? "false" : "true");
+          root.inert = !open;
           handle.setAttribute("aria-expanded", open ? "true" : "false");
           tactileAudio.tick(open ? 560 : 420, 0.024, 0.03);
         };
@@ -1789,9 +1790,24 @@
             pre.onerror = runTransition;
           }
         } else {
-          hBg.srcset = srcset; hBg.src = fallback;
-          fBg.srcset = srcset; fBg.src = fallback;
-          this.fxEngine.setScene(s);
+          if (hBg.getAttribute("src") !== fallback) { hBg.srcset = srcset; hBg.src = fallback; }
+          const applyFooterBg = () => { fBg.srcset = srcset; fBg.src = fallback; };
+          if (!this._footerBgLoaded && "IntersectionObserver" in window && fBg) {
+            if (!this._footerBgObs) {
+              this._footerBgObs = new IntersectionObserver((entries) => {
+                if (entries[0] && entries[0].isIntersecting) {
+                  this._footerBgLoaded = true;
+                  this._footerBgObs.disconnect();
+                  if (this._pendingFooterBg) this._pendingFooterBg();
+                }
+              }, { rootMargin: "240px 0px" });
+              this._footerBgObs.observe(fBg);
+            }
+            this._pendingFooterBg = applyFooterBg;
+          } else {
+            applyFooterBg();
+          }
+          requestAnimationFrame(() => this.fxEngine.setScene(s));
         }
 
         document.getElementById("scene-num").textContent = `#${s.id}/${String(SCENES.length).padStart(2, "0")}`;
@@ -2511,6 +2527,7 @@
         this.modalOpen = true;
         modal.classList.add("is-open");
         modal.setAttribute("aria-hidden", "false");
+        modal.inert = false;
         tactileAudio.tick(620, 0.025, 0.032);
       },
 
@@ -2521,6 +2538,7 @@
         this.modalOpen = false;
         modal.classList.remove("is-open");
         modal.setAttribute("aria-hidden", "true");
+        modal.inert = true;
         setTimeout(() => {
           if (!this.modalOpen && stage) stage.innerHTML = "";
         }, 260);

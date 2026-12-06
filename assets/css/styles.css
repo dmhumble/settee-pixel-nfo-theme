@@ -35,7 +35,7 @@
   --title-muted: #adb6c7;
   --title-hover: #f2f5fb;
   --text-soft: #8d96a8;
-  --muted: #5e677a;
+  --muted: #8a95ad;
 
   /* Dynamic per-scene accents (smoothly interpolated on scene change) */
   --accent: #ff4fa3;
@@ -1052,6 +1052,13 @@ a { color: inherit; text-decoration: none; }
   cursor: pointer;
   padding: 4px 4px;
   transition: color 0.18s ease, transform 0.18s ease;
+}
+.rail-left .text-btn {
+  min-width: 28px;
+  min-height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 .text-btn:hover { color: var(--text); }
 .text-btn:active { transform: scale(0.95); }
