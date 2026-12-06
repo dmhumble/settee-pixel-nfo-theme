@@ -1,7 +1,12 @@
 {
-  "version": "v1.3.5",
+  "version": "v1.3.6",
   "updated": "2026-12-06",
   "entries": [
+    {
+      "v": "v1.3.6",
+      "date": "2026-12-06",
+      "short": "Restored top-right play/pause & burger menu buttons (overflow + inert fix)"
+    },
     {
       "v": "v1.3.5",
       "date": "2026-12-06",

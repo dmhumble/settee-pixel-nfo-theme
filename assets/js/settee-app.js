@@ -894,6 +894,7 @@
 
       initTopDrawer() {
         const root = document.getElementById("top-drawer-root");
+        const bodyEl = document.getElementById("top-drawer-body");
         const handle = document.getElementById("top-drawer-handle");
         const backdrop = document.getElementById("top-drawer-backdrop");
         const closeBtn = document.getElementById("top-drawer-close");
@@ -902,8 +903,10 @@
         const setOpen = (open) => {
           this.drawerOpen = open;
           root.classList.toggle("is-open", open);
-          root.setAttribute("aria-hidden", open ? "false" : "true");
-          root.inert = !open;
+          if (bodyEl) {
+            bodyEl.setAttribute("aria-hidden", open ? "false" : "true");
+            bodyEl.inert = !open;
+          }
           handle.setAttribute("aria-expanded", open ? "true" : "false");
           tactileAudio.tick(open ? 560 : 420, 0.024, 0.03);
         };
