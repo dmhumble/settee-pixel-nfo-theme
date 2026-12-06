@@ -302,7 +302,15 @@ window.SETTEE_DATA = {
 
       var labelEl = document.createElement("span");
       labelEl.className = "post-audio-label micro";
-      labelEl.textContent = "LISTEN \u00b7 AI CLONE OF PHIL'S VOICE";
+      labelEl.title = "Listen \u00b7 AI clone of Phil's voice";
+      var labelFull = document.createElement("span");
+      labelFull.className = "post-audio-label-full";
+      labelFull.textContent = "LISTEN \u00b7 AI CLONE OF PHIL'S VOICE";
+      var labelShort = document.createElement("span");
+      labelShort.className = "post-audio-label-short";
+      labelShort.textContent = "PHIL AI";
+      labelEl.appendChild(labelFull);
+      labelEl.appendChild(labelShort);
 
       var audio = document.createElement("audio");
       audio.preload = "none";

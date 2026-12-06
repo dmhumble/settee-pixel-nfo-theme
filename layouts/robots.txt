@@ -1,4 +1,5 @@
 User-agent: *
-Disallow: /
+Allow: /
 
-Sitemap: https://sett.ee/sitemap.xml
+Sitemap: {{ "sitemap.xml" | absURL }}
+# Agentic browsing & LLM index: {{ "llms.txt" | absURL }}

@@ -45,6 +45,63 @@
   {{ end }}
 {{ end }}
 
+<link rel="alternate" type="text/markdown" href="{{ "llms.txt" | absURL }}" title="{{ $.Site.Title }} — LLMs.txt">
+
+{{- $siteTagline := "gen-x, ai-pilled, transmedia, quantum-ready, streamed, real-time, mental health is mental wealth, everything is everything at once now" -}}
+{{- $authorName := .Site.Params.author.name | default "Phil" -}}
+{{- $siteUrl := .Site.BaseURL | default "https://sett.ee/" -}}
+{{- if .IsHome -}}
+  {{- $schema := dict
+    "@context" "https://schema.org"
+    "@graph" (slice
+      (dict
+        "@type" "WebSite"
+        "@id" (printf "%s#website" $siteUrl)
+        "name" .Site.Title
+        "url" $siteUrl
+        "description" $siteTagline
+        "inLanguage" "en"
+        "publisher" (dict "@type" "Person" "name" $authorName "url" "https://humbleha.us")
+      )
+      (dict
+        "@type" "Blog"
+        "@id" (printf "%s#blog" $siteUrl)
+        "name" .Site.Title
+        "url" $siteUrl
+        "description" $siteTagline
+        "inLanguage" "en"
+        "author" (dict "@type" "Person" "name" $authorName "url" "https://humbleha.us")
+      )
+    )
+  -}}
+  <script type="application/ld+json">{{ $schema | jsonify | safeJS }}</script>
+{{- else if .IsPage -}}
+  {{- $postTitle := .Title | default (.Summary | plainify | htmlUnescape | strings.TrimSpace | truncate 70) | default .Site.Title -}}
+  {{- $postDesc := cond (ne (.Summary | plainify | strings.TrimSpace) "") (.Summary | plainify | htmlUnescape | strings.TrimSpace | truncate 155) $siteTagline -}}
+  {{- $postImg := printf "https://live.sett.ee/og?v=%s" (.RelPermalink | md5) -}}
+  {{- $m := findRE `<img[^>]+src="([^"]+)"` .Content 1 -}}
+  {{- if $m -}}
+    {{- $first := replaceRE `.*src="([^"]+)".*` "$1" (index $m 0) -}}
+    {{- $first = replaceRE `^sett\.ee/uploads/` `https://sett.ee/uploads/` $first -}}
+    {{- if hasPrefix $first "http" -}}{{- $postImg = $first -}}{{- else -}}{{- $postImg = printf "https://sett.ee/%s" (strings.TrimPrefix "/" $first) -}}{{- end -}}
+  {{- end -}}
+  {{- $schema := dict
+    "@context" "https://schema.org"
+    "@type" "BlogPosting"
+    "headline" $postTitle
+    "description" $postDesc
+    "url" .Permalink
+    "mainEntityOfPage" (dict "@type" "WebPage" "@id" .Permalink)
+    "datePublished" (.Date.Format "2006-01-02T15:04:05Z07:00")
+    "dateModified" (.Lastmod.Format "2006-01-02T15:04:05Z07:00")
+    "image" $postImg
+    "inLanguage" "en"
+    "author" (dict "@type" "Person" "name" $authorName "url" "https://humbleha.us")
+    "publisher" (dict "@type" "Person" "name" $authorName "url" $siteUrl)
+  -}}
+  <script type="application/ld+json">{{ $schema | jsonify | safeJS }}</script>
+{{- end -}}
+
 <link rel="stylesheet" href="{{ "custom.css" | relURL }}?{{ .Site.Params.theme_seconds }}">
 
 {{ range .Site.Params.plugins_css }}

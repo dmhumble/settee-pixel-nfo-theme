@@ -1,0 +1,34 @@
+# sett.ee
+
+> gen-x, ai-pilled, transmedia, quantum-ready, streamed, real-time, mental health is mental wealth, everything is everything at once now
+
+sett.ee is Phil's (humbleha.us) live transmedia blog built with Hugo on Micro.blog and Cloudflare Workers. It combines long-form posts ("Rantings"), real-time micro-posts ("Blips"), embedded AI voice-cloned audio narration on posts, visual/photo archives, and live streams.
+
+## Feeds & Machine-Readable Endpoints
+
+- [RSS Feed (XML)](https://sett.ee/feed.xml): Full site RSS feed of posts and blips.
+- [JSON Feed](https://sett.ee/feed.json): Standard JSON Feed v1.1 with titles, HTML content, dates, and images.
+- [Archive Index (JSON)](https://sett.ee/archive/index.json): Complete chronological archive of all posts in JSON.
+- [Photos Feed (JSON)](https://sett.ee/photos/index.json): Visual media and photo posts in JSON.
+- [Podcast / Audio Feed (XML)](https://sett.ee/podcast.xml): Audio posts and narrated episodes (when enabled).
+- [Sitemap (XML)](https://sett.ee/sitemap.xml): Full XML sitemap of all pages and posts.
+
+## Primary Sections
+
+- [Home / Rantings & Live Blips](https://sett.ee/): Latest long-form posts, real-time blips stream, and interactive 8-bit Gen-X pixel-art dioramas.
+- [Archive](https://sett.ee/archive/): Full chronological index of all posts and blips.
+- [Visuals / Photos](https://sett.ee/photos/): Full-width masonry gallery of images and visual posts.
+- [Now](https://sett.ee/now/): What Phil is working on and focused on right now.
+- [Tools / IUseThis](https://sett.ee/tools/): Hardware, software, AI agents, and transmedia stack.
+- [About](https://sett.ee/about/): Background on Phil and sett.ee.
+- [Replies](https://sett.ee/replies/): Public conversations and replies across Micro.blog, Bluesky, and Mastodon.
+
+## Audio Narration
+
+Long-form posts include an embedded AI voice-cloned audio player (`LISTEN · AI CLONE OF PHIL'S VOICE`) backed by MP3 narration hosted on `https://live.sett.ee/audio/`.
+
+## Guidelines for AI Agents
+
+- Public content on `sett.ee` is open for indexing, summarization, and citation with attribution to `https://sett.ee` (Phil / humbleha.us).
+- Prefer `/feed.json` or `/archive/index.json` for structured ingestion rather than scraping rendered HTML.
+- Contact & identity metadata: `/.well-known/about.md` and `/.well-known/contact.vcf`.

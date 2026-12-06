@@ -58,6 +58,7 @@ window.SETTEE_DATA = {
 
     <!-- SCENE 01: HOME -->
     <section class="home-layout" data-channel="0">
+      <h1 class="sr-only">sett.ee — gen-x, ai-pilled, transmedia, quantum-ready, streamed, real-time, mental health is mental wealth, everything is everything at once now</h1>
 
       <!-- Calm expandable status bar (Looks 01 & 02 — zero clutter until clicked) -->
       <div class="chill-bar">
@@ -77,9 +78,9 @@ window.SETTEE_DATA = {
           <div class="section-head" style="margin-bottom:12px;">
             <span class="section-kicker micro">RECENT BLIPS</span>
             <div class="filter-row micro">
-              <button class="text-btn micro" id="drawer-blip-prev">←</button>
+              <button type="button" class="text-btn micro" id="drawer-blip-prev" aria-label="Previous blip">←</button>
               <span id="drawer-blip-counter" style="color:var(--muted);">1/25</span>
-              <button class="text-btn micro" id="drawer-blip-next">→</button>
+              <button type="button" class="text-btn micro" id="drawer-blip-next" aria-label="Next blip">→</button>
             </div>
           </div>
           <div id="drawer-blip-card"></div>
@@ -95,13 +96,13 @@ window.SETTEE_DATA = {
 
       <!-- Left Column: Recent Blips (rises into hero on desktop) + Transmedia -->
       <aside class="side-stack ambient-aside">
-        <div class="blip-column-card" id="scene-blip-sign" aria-label="Recent Blips">
+        <div class="blip-column-card" id="scene-blip-sign" role="region" aria-label="Recent Blips">
           <div class="blip-card-head">
             <span class="section-kicker micro" id="scene-blip-label"><strong>00</strong> // RECENT BLIPS</span>
             <div class="filter-row micro">
-              <button class="text-btn micro" id="scene-blip-prev">&lt;</button>
+              <button type="button" class="text-btn micro" id="scene-blip-prev" aria-label="Previous blip">&lt;</button>
               <span id="scene-blip-counter" style="color:var(--muted);">1/25</span>
-              <button class="text-btn micro" id="scene-blip-next">&gt;</button>
+              <button type="button" class="text-btn micro" id="scene-blip-next" aria-label="Next blip">&gt;</button>
             </div>
           </div>
           <div class="scene-blip-body">
@@ -116,7 +117,7 @@ window.SETTEE_DATA = {
 
         <div class="sidebar-sortable" id="sidebar-sortable">
           <!-- Reorderable Block 1: Minimal 8-bit SomaFM Radio Player -->
-          <div class="sidebar-block soma-player-card" id="soma-card" data-block-id="somafm" draggable="true" aria-label="SomaFM Radio Player">
+          <div class="sidebar-block soma-player-card" id="soma-card" data-block-id="somafm" draggable="true" role="region" aria-label="SomaFM Radio Player">
             <div class="soma-head">
               <span class="section-kicker micro soma-kicker">
                 <span class="soma-eq" id="soma-eq" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
@@ -124,7 +125,7 @@ window.SETTEE_DATA = {
               </span>
               <div class="soma-head-right">
                 <span class="micro soma-listeners" id="soma-listeners">LIVE</span>
-                <span class="sidebar-drag-handle micro" title="Drag to reorder sidebar block" aria-label="Drag handle">⋮⋮</span>
+                <span class="sidebar-drag-handle micro" title="Drag to reorder sidebar block" aria-hidden="true">⋮⋮</span>
               </div>
             </div>
             <div class="soma-select-row">
@@ -149,7 +150,7 @@ window.SETTEE_DATA = {
               <span class="section-kicker micro">TRANSMEDIA</span>
               <div class="sidebar-head-right">
                 <span class="micro" id="pulse-clock" style="color:var(--muted);">--:--</span>
-                <span class="sidebar-drag-handle micro" title="Drag to reorder sidebar block" aria-label="Drag handle">⋮⋮</span>
+                <span class="sidebar-drag-handle micro" title="Drag to reorder sidebar block" aria-hidden="true">⋮⋮</span>
               </div>
             </div>
             <div class="micro-card-list">
@@ -211,7 +212,7 @@ window.SETTEE_DATA = {
           <span class="section-kicker micro"><strong>02</strong> // IN-CAR LIVE STREAM</span>
           <span class="micro" style="color:var(--accent);">1080P60 · HLS</span>
         </div>
-        <h1 class="lead-title">night drive &amp; live road telemetry</h1>
+        <h2 class="lead-title">night drive &amp; live road telemetry</h2>
         <div class="incar-viewport">
           <canvas id="incar-canvas"></canvas>
           <div class="incar-hud micro">
@@ -251,7 +252,7 @@ window.SETTEE_DATA = {
           <span class="section-kicker micro"><strong>03</strong> // SETT.EE/NOW</span>
           <span class="micro" style="color:var(--muted);">DEC 2026</span>
         </div>
-        <h1 class="lead-title">converting to a fractional life.</h1>
+        <h2 class="lead-title">converting to a fractional life.</h2>
         <p>letting agents do the heavy lifting so i can go faster — not to cram more work in, but to unload and actually enjoy each day rather than just exist within it.</p>
         <p>right now: rebuilding sett.ee as a calm hugo blog on micro.blog with living 8k-sharp gen-x pixel dioramas and quiet cloudflare worker live feeds.</p>
       </div>

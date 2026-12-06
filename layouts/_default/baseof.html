@@ -3,10 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  {{- $ogSlugs := slice "01-bladerunner" "02-overpass" "03-wargames" "04-twinpines" "05-akira" "06-matrix" "07-ghostbusters" "08-thething" "09-poltergeist" "10-twinpeaks" "11-knightrider" "12-nostromo" "13-tron-arcade" "14-lostboys-pier" "15-terminator-technoir" "16-diehard-nakatomi" -}}
-  {{- $ogIdx := cond .IsHome (mod (div now.Unix 3600) (len $ogSlugs)) (mod .Date.Unix (len $ogSlugs)) -}}
-  {{- $ogSlug := index $ogSlugs $ogIdx -}}
-  {{- $ogImg := printf "https://live.sett.ee/og/%s.webp?v=%d" $ogSlug now.Unix -}}
+  {{- $siteTagline := "gen-x, ai-pilled, transmedia, quantum-ready, streamed, real-time, mental health is mental wealth, everything is everything at once now" -}}
+  {{- $ogVersion := cond .IsHome (now.Format "2006010215") (.RelPermalink | md5) -}}
+  {{- $ogImg := printf "https://live.sett.ee/og?v=%s" $ogVersion -}}
   {{- if not .IsHome -}}
     {{- $m := findRE `<img[^>]+src="([^"]+)"` .Content 1 -}}
     {{- if $m -}}
@@ -15,15 +14,19 @@
       {{- if hasPrefix $first "http" -}}{{- $ogImg = $first -}}{{- else -}}{{- $ogImg = printf "https://sett.ee/%s" (strings.TrimPrefix "/" $first) -}}{{- end -}}
     {{- end -}}
   {{- end -}}
-  {{- $pageTitle := cond .IsHome .Site.Title (printf "%s — %s" .Title .Site.Title) -}}
-  {{- $pageDesc := cond (ne .Summary "") (.Summary | plainify | htmlUnescape | truncate 155) (.Site.Params.about_me | default .Site.Title) -}}
+  {{- $pageTitle := cond .IsHome (printf "%s — %s" .Site.Title $siteTagline) (cond (ne .Title "") (printf "%s — %s" .Title .Site.Title) (printf "%s — %s" (.Summary | plainify | htmlUnescape | strings.TrimSpace | truncate 70 | default .Site.Title) .Site.Title)) -}}
+  {{- $pageDesc := cond .IsHome $siteTagline (cond (ne (.Summary | plainify | strings.TrimSpace) "") (.Summary | plainify | htmlUnescape | strings.TrimSpace | truncate 155) $siteTagline) -}}
   <title>{{ $pageTitle }}</title>
   <meta name="description" content="{{ $pageDesc }}" />
+  <meta property="og:site_name" content="{{ .Site.Title }}" />
   <meta property="og:type" content="{{ if .IsHome }}website{{ else }}article{{ end }}" />
   <meta property="og:title" content="{{ $pageTitle }}" />
   <meta property="og:description" content="{{ $pageDesc }}" />
   <meta property="og:url" content="{{ .Permalink }}" />
   <meta property="og:image" content="{{ $ogImg }}" />
+  <meta property="og:image:width" content="1440" />
+  <meta property="og:image:height" content="810" />
+  <meta property="og:image:alt" content="{{ $pageTitle }}" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="{{ $pageTitle }}" />
   <meta name="twitter:description" content="{{ $pageDesc }}" />
@@ -31,10 +34,13 @@
   <link rel="canonical" href="{{ .Permalink }}" />
   <link rel="alternate" type="application/rss+xml" title="{{ .Site.Title }}" href="{{ "feed.xml" | absURL }}" />
   <link rel="alternate" type="application/json" title="{{ .Site.Title }}" href="{{ "feed.json" | absURL }}" />
+  <link rel="preconnect" href="https://live.sett.ee" crossorigin />
+  <link rel="preload" href="/fonts/dm-sans-400.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/fonts/silkscreen-400.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=Geist:wght@400;500&family=IBM+Plex+Sans:wght@400;500&family=Instrument+Serif&family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Silkscreen:wght@400&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=Geist:wght@400;500&family=IBM+Plex+Sans:wght@400;500&family=Instrument+Serif&family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Silkscreen:wght@400&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=Geist:wght@400;500&family=IBM+Plex+Sans:wght@400;500&family=Instrument+Serif&family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Silkscreen:wght@400&display=swap" rel="stylesheet" /></noscript>
   {{- $css := resources.Get "css/styles.css" | minify -}}
   <style>{{ $css.Content | safeCSS }}</style>
   {{- if .HasShortcode "github-audio" }}<link rel="stylesheet" href="{{ "css/github-audio.css" | relURL }}" />{{ end }}
@@ -65,7 +71,7 @@
             </div>
             <div class="settings-field">
               <div class="settings-label micro"><span>TITLE FONT</span></div>
-              <div class="settings-pills" role="tablist" aria-label="Title font">
+              <div class="settings-pills" role="group" aria-label="Title font">
                 <button type="button" class="setting-pill micro active" data-font-btn="plex">PLEX</button>
                 <button type="button" class="setting-pill micro" data-font-btn="dmsans">DM SANS</button>
                 <button type="button" class="setting-pill micro" data-font-btn="geist">GEIST</button>
@@ -166,12 +172,12 @@
       </div>
 
       <!-- Pause/Resume scene rotation button directly left of burger menu -->
-      <button type="button" class="top-drawer-handle scene-pause-btn" id="scene-pause-btn" aria-pressed="false" title="Pause scene rotation">
+      <button type="button" class="top-drawer-handle scene-pause-btn" id="scene-pause-btn" aria-pressed="false" title="Pause scene rotation" aria-label="Pause scene rotation">
         <span class="pause-glyph" aria-hidden="true"><span></span><span></span></span>
       </button>
 
       <!-- Centered pull-tab handle hanging off bottom edge -->
-      <button type="button" class="top-drawer-handle" id="top-drawer-handle" aria-expanded="false" aria-controls="top-drawer-panel" title="Open settings">
+      <button type="button" class="top-drawer-handle" id="top-drawer-handle" aria-expanded="false" aria-controls="top-drawer-panel" title="Open settings" aria-label="Open settings">
         <span class="top-drawer-burger" aria-hidden="true">
           <span></span>
           <span></span>
@@ -193,8 +199,8 @@
           <span style="color:var(--muted);" id="media-modal-counter"></span>
         </div>
         <div class="media-modal-actions">
-          <button type="button" class="media-modal-nav micro" id="media-modal-prev" title="Previous blip (Left Arrow)">&lt;</button>
-          <button type="button" class="media-modal-nav micro" id="media-modal-next" title="Next blip (Right Arrow)">&gt;</button>
+          <button type="button" class="media-modal-nav micro" id="media-modal-prev" title="Previous blip (Left Arrow)" aria-label="Previous blip">&lt;</button>
+          <button type="button" class="media-modal-nav micro" id="media-modal-next" title="Next blip (Right Arrow)" aria-label="Next blip">&gt;</button>
           <button type="button" class="media-modal-close micro" id="media-modal-close">CLOSE [ESC]</button>
         </div>
       </div>
@@ -210,7 +216,7 @@
   </div>
 
   <!-- 0A. PERSISTENT DESKTOP SOMAFM HELLOBAR (> 768px, outside <main> for PJAX persistence) -->
-  <div class="soma-hellobar" id="soma-hellobar" hidden aria-label="SomaFM persistent player">
+  <div class="soma-hellobar" id="soma-hellobar" hidden role="region" aria-label="SomaFM persistent player">
     <div class="soma-hellobar-inner">
       <div class="soma-hb-left">
         <span class="soma-hb-dot" id="soma-hb-dot" aria-hidden="true"></span>
@@ -237,14 +243,14 @@
       </div>
       <span class="micro" id="mobile-hb-caret" style="color:var(--accent);flex-shrink:0;">OPEN v</span>
     </div>
-    <div class="mobile-soma-strip hidden" id="mobile-soma-strip" aria-label="SomaFM Radio">
+    <div class="mobile-soma-strip hidden" id="mobile-soma-strip" role="region" aria-label="SomaFM Radio">
       <div class="mobile-soma-left">
         <span class="soma-hb-dot" id="mobile-soma-dot" aria-hidden="true"></span>
         <span class="micro mobile-soma-label">♪ SOMA // <span id="mobile-soma-station">GROOVE SALAD</span></span>
       </div>
       <div class="mobile-soma-actions">
-        <button type="button" class="soma-hb-btn micro" id="mobile-soma-play" aria-pressed="false" title="Play / Pause">❚❚</button>
-        <button type="button" class="soma-hb-btn micro" id="mobile-soma-mute" aria-pressed="false" title="Mute / Unmute">VOL</button>
+        <button type="button" class="soma-hb-btn micro" id="mobile-soma-play" aria-pressed="false" title="Play / Pause" aria-label="Play or pause radio">❚❚</button>
+        <button type="button" class="soma-hb-btn micro" id="mobile-soma-mute" aria-pressed="false" title="Mute / Unmute" aria-label="Mute or unmute radio">VOL</button>
         <button type="button" class="soma-hb-btn soma-hb-close micro" id="mobile-soma-close" title="Stop &amp; close" aria-label="Stop and close">×</button>
       </div>
     </div>
@@ -252,9 +258,9 @@
       <div class="scene-blip-head micro" style="cursor:default;padding-top:10px;">
         <span id="mobile-blip-label">RECENT BLIPS</span>
         <div class="scene-blip-nav">
-          <button class="text-btn micro" id="mobile-blip-prev" style="color:#d0d7e6;">&lt;</button>
+          <button type="button" class="text-btn micro" id="mobile-blip-prev" aria-label="Previous blip" style="color:#d0d7e6;">&lt;</button>
           <span id="mobile-blip-counter">1/25</span>
-          <button class="text-btn micro" id="mobile-blip-next" style="color:#d0d7e6;">&gt;</button>
+          <button type="button" class="text-btn micro" id="mobile-blip-next" aria-label="Next blip" style="color:#d0d7e6;">&gt;</button>
         </div>
       </div>
       <div class="scene-blip-body">
@@ -305,8 +311,8 @@
       <span class="wire-wordmark">sett<span class="wire-dot">.</span>ee</span>
     </a>
 
-    <img class="scene-backdrop-prev" id="header-backdrop-prev" alt="" sizes="100vw" decoding="async" />
-    <img class="scene-backdrop" id="header-backdrop" alt="" sizes="100vw" decoding="async" fetchpriority="high" />
+    <img class="scene-backdrop-prev" id="header-backdrop-prev" alt="" width="1440" height="810" sizes="100vw" decoding="async" />
+    <img class="scene-backdrop" id="header-backdrop" alt="" width="1440" height="810" sizes="100vw" decoding="async" fetchpriority="high" />
     <div class="scene-vignette"></div>
     <div class="scene-live-grade" id="scene-live-grade"></div>
     <div class="scene-color-bridge" id="scene-color-bridge"></div>
@@ -356,7 +362,7 @@
 
   <!-- 4. EPIC COMPLEMENTARY PIXEL-ART FOOTER (HUMBLEHA.US ARCHITECTURE) -->
   <footer class="epic-footer">
-    <img class="footer-scene-bg" id="footer-backdrop" alt="" sizes="100vw" decoding="async" loading="lazy" />
+    <img class="footer-scene-bg" id="footer-backdrop" alt="" width="1440" height="810" sizes="100vw" decoding="async" loading="lazy" />
     <div class="footer-scene-scrim"></div>
     <canvas id="footer-fx"></canvas>
 
@@ -378,7 +384,7 @@
 
         <div class="footer-cols">
           <div class="footer-col">
-            <h3 class="micro">BLOG</h3>
+            <h2 class="micro">BLOG</h2>
             <nav aria-label="Blog">
               <a href="/">Rantings</a>
               <a href="/photos/">Visuals</a>
@@ -387,7 +393,7 @@
             </nav>
           </div>
           <div class="footer-col">
-            <h3 class="micro">LIVE &amp; LAB</h3>
+            <h2 class="micro">LIVE &amp; LAB</h2>
             <nav aria-label="Live and Lab">
               <a href="#live" onclick="app.goToScene(1);window.scrollTo({top:0,behavior:'smooth'});return false;">In-Car Stream</a>
               <a href="#live" onclick="app.goToScene(1);window.scrollTo({top:0,behavior:'smooth'});return false;">YouTube Live</a>
@@ -396,7 +402,7 @@
             </nav>
           </div>
           <div class="footer-col">
-            <h3 class="micro">HUMBLEHA.US</h3>
+            <h2 class="micro">HUMBLEHA.US</h2>
             <nav aria-label="Elsewhere">
               <a href="/about/">About</a>
               <a href="/replies/">Replies</a>
