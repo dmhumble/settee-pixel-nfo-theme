@@ -35,9 +35,8 @@
   <link rel="alternate" type="application/rss+xml" title="{{ .Site.Title }}" href="{{ "feed.xml" | absURL }}" />
   <link rel="alternate" type="application/json" title="{{ .Site.Title }}" href="{{ "feed.json" | absURL }}" />
   <link rel="preconnect" href="https://live.sett.ee" crossorigin />
-  <link rel="preload" as="image" href="https://live.sett.ee/scenes/01-bladerunner-720w.webp" media="(max-width: 768px)" fetchpriority="high" />
-  <link rel="preload" as="image" href="https://live.sett.ee/scenes/01-bladerunner-1440w.webp" imagesrcset="https://live.sett.ee/scenes/01-bladerunner-1440w.webp 1440w, https://live.sett.ee/scenes/01-bladerunner-2880w.webp 2880w, https://live.sett.ee/scenes/01-bladerunner-3840w.webp 3840w" imagesizes="100vw" media="(min-width: 769px)" fetchpriority="high" />
-  <link rel="preload" href="/fonts/dm-sans-400.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" as="image" href="https://live.sett.ee/scenes/01-bladerunner-720w.webp" media="(max-width: 768px)" crossorigin="anonymous" fetchpriority="high" />
+  <link rel="preload" as="image" href="https://live.sett.ee/scenes/01-bladerunner-1440w.webp" imagesrcset="https://live.sett.ee/scenes/01-bladerunner-1440w.webp 1440w, https://live.sett.ee/scenes/01-bladerunner-2880w.webp 2880w, https://live.sett.ee/scenes/01-bladerunner-3840w.webp 3840w" imagesizes="100vw" media="(min-width: 769px)" crossorigin="anonymous" fetchpriority="high" />
   <link rel="preload" href="/fonts/silkscreen-400.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -54,8 +53,8 @@
   <!-- TOP-MIDDLE PULL-DOWN SETTINGS DRAWER (humbleha.us style) -->
   <div class="top-drawer-root" id="top-drawer-root">
     <div class="top-drawer-backdrop" id="top-drawer-backdrop"></div>
-    <section class="top-drawer-panel" id="top-drawer-panel" role="dialog" aria-label="Site settings">
-      <div class="top-drawer-body" id="top-drawer-body" aria-hidden="true" inert>
+    <section class="top-drawer-panel" id="top-drawer-panel">
+      <div class="top-drawer-body" id="top-drawer-body" role="dialog" aria-label="Site settings" aria-hidden="true" inert>
         <div class="top-drawer-head">
           <div class="top-drawer-title micro">
             <span class="dot-live-sm"></span>
@@ -243,7 +242,7 @@
 
   <!-- 0. MOBILE / TABLET HELLOBAR PUSH-DOWN RECENT BLIPS (<= 768px) -->
   <div class="mobile-hellobar" id="mobile-hellobar">
-    <div class="mobile-hellobar-bar" id="mobile-hellobar-toggle">
+    <div class="mobile-hellobar-bar" id="mobile-hellobar-toggle" role="button" tabindex="0" aria-expanded="false" aria-controls="mobile-hellobar-panel">
       <div class="mobile-hellobar-left">
         <span class="dot-live-sm"></span>
         <span class="micro" style="color:var(--accent-2);flex-shrink:0;" id="mobile-hb-ago">BLIP</span>
@@ -262,7 +261,7 @@
         <button type="button" class="soma-hb-btn soma-hb-close micro" id="mobile-soma-close" title="Stop &amp; close" aria-label="Stop and close">×</button>
       </div>
     </div>
-    <div class="mobile-hellobar-panel hidden" id="mobile-hellobar-panel">
+    <div class="mobile-hellobar-panel hidden" id="mobile-hellobar-panel" aria-hidden="true" inert>
       <div class="scene-blip-head micro" style="cursor:default;padding-top:10px;">
         <span id="mobile-blip-label">RECENT BLIPS</span>
         <div class="scene-blip-nav">
@@ -307,7 +306,7 @@
     </a>
 
     <img class="scene-backdrop-prev" id="header-backdrop-prev" alt="" width="1440" height="810" sizes="100vw" decoding="async" />
-    <img class="scene-backdrop" id="header-backdrop" alt="" src="https://live.sett.ee/scenes/01-bladerunner-720w.webp" srcset="https://live.sett.ee/scenes/01-bladerunner-720w.webp 720w, https://live.sett.ee/scenes/01-bladerunner-1440w.webp 1440w, https://live.sett.ee/scenes/01-bladerunner-2880w.webp 2880w, https://live.sett.ee/scenes/01-bladerunner-3840w.webp 3840w" width="1440" height="810" sizes="(max-width: 768px) 360px, 100vw" decoding="async" fetchpriority="high" />
+    <img class="scene-backdrop" id="header-backdrop" alt="" src="https://live.sett.ee/scenes/01-bladerunner-720w.webp" srcset="https://live.sett.ee/scenes/01-bladerunner-720w.webp 720w, https://live.sett.ee/scenes/01-bladerunner-1440w.webp 1440w, https://live.sett.ee/scenes/01-bladerunner-2880w.webp 2880w, https://live.sett.ee/scenes/01-bladerunner-3840w.webp 3840w" width="1440" height="810" sizes="(max-width: 768px) 360px, 100vw" crossorigin="anonymous" decoding="sync" fetchpriority="high" />
     <div class="scene-vignette"></div>
     <div class="scene-live-grade" id="scene-live-grade"></div>
     <div class="scene-color-bridge" id="scene-color-bridge"></div>

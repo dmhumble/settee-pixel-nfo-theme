@@ -1,7 +1,12 @@
 {
-  "version": "v1.3.12",
+  "version": "v1.4.0",
   "updated": "2026-12-06",
   "entries": [
+    {
+      "v": "v1.4.0",
+      "date": "2026-12-06",
+      "short": "Instant mobile LCP (no double hero), 0 forced reflows & Agentic 3/3"
+    },
     {
       "v": "v1.3.12",
       "date": "2026-12-06",

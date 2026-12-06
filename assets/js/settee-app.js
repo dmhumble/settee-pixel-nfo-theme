@@ -686,12 +686,7 @@
           try { this.connectLiveBlipStream(window.SETTEE_LIVE_WORKER); } catch (_) {}
         }
         this.updateReviewCount();
-        const _prevIdx = Number(sessionStorage.getItem("settee_last_idx") ?? -1);
-        let _randIdx = Math.floor(Math.random() * SCENES.length);
-        if (_randIdx === _prevIdx) _randIdx = (_randIdx + 1) % SCENES.length;
-        const _startIdx = this.nextKeptIndex(_randIdx, 1);
-        sessionStorage.setItem("settee_last_idx", String(_startIdx));
-        this.goToScene(_startIdx, true);
+        this.goToScene(this.nextKeptIndex(0, 1), true);
         const _stageEl = document.getElementById("scene-stage");
         if (_stageEl && window.location.pathname !== "/" && window.location.pathname !== "/index.html") {
           _stageEl.classList.add("is-home-link");
@@ -820,10 +815,11 @@
         if (window.matchMedia("(prefers-reduced-motion: reduce)").matches && !localStorage.getItem("settee_settings")) {
           this.cycleSeconds = 0;
         }
-        document.documentElement.setAttribute("data-title-font", this.titleFont);
-        document.documentElement.setAttribute("data-body-font", this.bodyFont);
-        document.documentElement.setAttribute("data-body-tone", this.bodyTone);
-        document.documentElement.setAttribute("data-tone", this.tone);
+        const setHtmlAttr = (k, v) => { if (document.documentElement.getAttribute(k) !== v) document.documentElement.setAttribute(k, v); };
+        setHtmlAttr("data-title-font", this.titleFont);
+        setHtmlAttr("data-body-font", this.bodyFont);
+        setHtmlAttr("data-body-tone", this.bodyTone);
+        setHtmlAttr("data-tone", this.tone);
       },
 
       saveSettings() {
@@ -845,10 +841,11 @@
 
       applySettingsUI() {
         const fontLabels = { plex: "PLEX", dmsans: "DM SANS", geist: "GEIST", newsreader: "NEWSREADER", instrument: "INSTRUMENT" };
-        document.documentElement.setAttribute("data-title-font", this.titleFont);
-        document.documentElement.setAttribute("data-body-font", this.bodyFont);
-        document.documentElement.setAttribute("data-body-tone", this.bodyTone);
-        document.documentElement.setAttribute("data-tone", this.tone);
+        const setHtmlAttr = (k, v) => { if (document.documentElement.getAttribute(k) !== v) document.documentElement.setAttribute(k, v); };
+        setHtmlAttr("data-title-font", this.titleFont);
+        setHtmlAttr("data-body-font", this.bodyFont);
+        setHtmlAttr("data-body-tone", this.bodyTone);
+        setHtmlAttr("data-tone", this.tone);
         const fLabel = document.getElementById("settings-font-current");
         if (fLabel) fLabel.textContent = fontLabels[this.titleFont] || this.titleFont.toUpperCase();
         document.querySelectorAll("[data-font-btn]").forEach(b => b.classList.toggle("active", b.dataset.fontBtn === this.titleFont));
@@ -947,7 +944,9 @@
             this.scheduleAutoCycle();
             return;
           }
-          const next = this.nextKeptIndex(this.sceneIdx + 1, 1);
+          let rand = Math.floor(Math.random() * SCENES.length);
+          if (rand === this.sceneIdx) rand = (rand + 1) % SCENES.length;
+          const next = this.nextKeptIndex(rand, 1);
           if (next !== this.sceneIdx) {
             this.goToScene(next, false, true);
           } else {
@@ -1355,11 +1354,14 @@
               return `https://${backup ? "ice1" : "ice2"}.somafm.com/${encodeURIComponent(id)}-128-mp3`;
             },
             syncBarVisibility() {
-              const card = document.getElementById("soma-card") || document.querySelector(".soma-player-card");
-              const cardMissingOrPast = !card || card.offsetParent === null || card.getBoundingClientRect().bottom <= 36;
-              const showDesktop = !!(st.active && cardMissingOrPast);
+              let showDesktop = false;
+              if (st.active) {
+                const card = document.getElementById("soma-card") || document.querySelector(".soma-player-card");
+                const cardMissingOrPast = !card || card.offsetParent === null || card.getBoundingClientRect().bottom <= 36;
+                showDesktop = !!cardMissingOrPast;
+              }
               const hb = document.getElementById("soma-hellobar");
-              if (hb) {
+              if (hb && hb.hidden === showDesktop) {
                 hb.hidden = !showDesktop;
                 hb.classList.toggle("is-active", showDesktop);
               }
@@ -1556,30 +1558,43 @@
             st.stopAndClose();
           };
 
-          window.addEventListener("scroll", () => st.syncBarVisibility(), { passive: true });
-          window.addEventListener("resize", () => st.syncBarVisibility(), { passive: true });
+          let somaBarRaf = 0;
+          const onSomaViewport = () => {
+            if (!st.active || somaBarRaf) return;
+            somaBarRaf = requestAnimationFrame(() => { somaBarRaf = 0; st.syncBarVisibility(); });
+          };
+          window.addEventListener("scroll", onSomaViewport, { passive: true });
+          window.addEventListener("resize", onSomaViewport, { passive: true });
 
           this._soma = st;
 
-          // Fetch live SomaFM channel directory once (falls back silently if offline/blocked)
-          fetch("https://somafm.com/channels.json")
-            .then(r => r.ok ? r.json() : null)
-            .then(data => {
-              if (!data || !Array.isArray(data.channels) || !data.channels.length) return;
-              st.channels = data.channels
-                .filter(c => c && c.id && c.title)
-                .sort((a, b) => Number(b.listeners || 0) - Number(a.listeners || 0))
-                .map(c => ({
-                  id: c.id,
-                  title: c.title,
-                  description: c.description || "",
-                  lastPlaying: c.lastPlaying || "",
-                  listeners: c.listeners || ""
-                }));
-              st.populateSelect();
-              st.updateReadout();
-            })
-            .catch(() => {});
+          // Defer live SomaFM channel directory fetch past initial paint/TBT window
+          let channelsLoaded = false;
+          const loadSomaChannels = () => {
+            if (channelsLoaded) return;
+            channelsLoaded = true;
+            fetch("https://somafm.com/channels.json")
+              .then(r => r.ok ? r.json() : null)
+              .then(data => {
+                if (!data || !Array.isArray(data.channels) || !data.channels.length) return;
+                st.channels = data.channels
+                  .filter(c => c && c.id && c.title)
+                  .sort((a, b) => Number(b.listeners || 0) - Number(a.listeners || 0))
+                  .map(c => ({
+                    id: c.id,
+                    title: c.title,
+                    description: c.description || "",
+                    lastPlaying: c.lastPlaying || "",
+                    listeners: c.listeners || ""
+                  }));
+                st.populateSelect();
+                st.updateReadout();
+              })
+              .catch(() => {});
+          };
+          const selEl = document.getElementById("soma-channel-select");
+          if (selEl) selEl.addEventListener("pointerdown", loadSomaChannels, { once: true, passive: true });
+          setTimeout(loadSomaChannels, 4000);
         }
 
         const st = this._soma;
@@ -2351,7 +2366,14 @@
           lastTs = ts;
           renderFrame(dt);
         };
-        if (!reducedMotion) requestAnimationFrame(tick);
+        if (!reducedMotion) {
+          const startLoop = () => requestAnimationFrame(tick);
+          if (window.innerWidth <= 768 && "requestIdleCallback" in window) {
+            window.requestIdleCallback(startLoop, { timeout: 2200 });
+          } else {
+            setTimeout(startLoop, 0);
+          }
+        }
 
         this._wire3d = {
           setStyle(idx, triggerBurst = false) {
@@ -3015,23 +3037,39 @@
           };
         }
 
-        // Mobile HelloBar push-down toggle + live height offset for top-right hero controls
+        // Mobile HelloBar push-down toggle + live height offset (zero forced reflow on boot)
         const hbRoot = document.getElementById("mobile-hellobar");
         if (hbRoot) {
-          const syncHbH = () => {
-            const h = Math.round(hbRoot.getBoundingClientRect().height || 0);
-            document.documentElement.style.setProperty("--mobile-hb-h", `${h}px`);
+          let lastHbH = -1;
+          const applyHbH = (h) => {
+            const rounded = Math.round(h || 0);
+            if (rounded !== lastHbH) {
+              lastHbH = rounded;
+              document.documentElement.style.setProperty("--mobile-hb-h", `${rounded}px`);
+            }
           };
-          syncHbH();
-          if (window.ResizeObserver) new ResizeObserver(syncHbH).observe(hbRoot);
-          window.addEventListener("resize", syncHbH, { passive: true });
+          if (window.ResizeObserver) {
+            new ResizeObserver((entries) => {
+              const box = entries[0]?.borderBoxSize?.[0];
+              applyHbH(box ? box.blockSize : hbRoot.getBoundingClientRect().height);
+            }).observe(hbRoot);
+          } else {
+            requestAnimationFrame(() => applyHbH(hbRoot.getBoundingClientRect().height));
+          }
         }
         const hbToggle = document.getElementById("mobile-hellobar-toggle");
         const hbPanel = document.getElementById("mobile-hellobar-panel");
         const hbCaret = document.getElementById("mobile-hb-caret");
-        hbToggle.onclick = () => {
+        const toggleHb = () => {
           const hidden = hbPanel.classList.toggle("hidden");
           hbCaret.textContent = hidden ? "OPEN v" : "CLOSE ^";
+          hbToggle.setAttribute("aria-expanded", hidden ? "false" : "true");
+          hbPanel.setAttribute("aria-hidden", hidden ? "true" : "false");
+          hbPanel.inert = hidden;
+        };
+        hbToggle.onclick = toggleHb;
+        hbToggle.onkeydown = (e) => {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleHb(); }
         };
 
         // 5 Minimal Static-Blog Title Font Switcher (inside top-middle settings drawer)

@@ -72,19 +72,43 @@ class PixelSceneFX {
     this._imgLayout = null;
     this._stageImg = null;
     this._resizeObserver = null;
+    this._footerObserver = null;
+    this._footerVisible = false;
+    this._started = false;
     this._rafId = null;
+    this._lastLoopTs = 0;
 
-    this._onResize = () => this.resize();
+    this._onResize = () => { if (this._started) this.resize(); };
     this._onImgLoad = () => this._invalidateImageLayout();
 
+    const stageImg = this._getStageImage();
+    if (stageImg) {
+      this._stageImg = stageImg;
+      stageImg.addEventListener("load", this._onImgLoad);
+    }
+
+    this.loop = this.loop.bind(this);
+    const boot = () => this.start();
+    if (typeof window !== "undefined" && "requestIdleCallback" in window) {
+      window.requestIdleCallback(boot, { timeout: 1800 });
+    } else if (typeof setTimeout !== "undefined") {
+      setTimeout(boot, 600);
+    } else {
+      boot();
+    }
+  }
+
+  start() {
+    if (this._started) return;
+    this._started = true;
     this.resize();
     this.initParticles();
 
     if (typeof window !== "undefined") {
-      window.addEventListener("resize", this._onResize);
-      window.addEventListener("orientationchange", this._onResize);
+      window.addEventListener("resize", this._onResize, { passive: true });
+      window.addEventListener("orientationchange", this._onResize, { passive: true });
       if (window.visualViewport) {
-        window.visualViewport.addEventListener("resize", this._onResize);
+        window.visualViewport.addEventListener("resize", this._onResize, { passive: true });
       }
     }
 
@@ -98,14 +122,16 @@ class PixelSceneFX {
       }
     }
 
-    const stageImg = this._getStageImage();
-    if (stageImg) {
-      this._stageImg = stageImg;
-      stageImg.addEventListener("load", this._onImgLoad);
+    if (typeof IntersectionObserver !== "undefined" && this.fCanvas && this.fCanvas.parentElement) {
+      this._footerObserver = new IntersectionObserver((entries) => {
+        this._footerVisible = !!(entries[0] && entries[0].isIntersecting);
+      }, { rootMargin: "200px 0px" });
+      this._footerObserver.observe(this.fCanvas.parentElement);
+    } else {
+      this._footerVisible = true;
     }
 
-    this.loop = this.loop.bind(this);
-    if (typeof requestAnimationFrame !== "undefined") {
+    if (typeof requestAnimationFrame !== "undefined" && !this._rafId) {
       this._rafId = requestAnimationFrame(this.loop);
     }
   }
@@ -142,24 +168,29 @@ class PixelSceneFX {
     const prevFW = this.fW || 0;
 
     const hParent = this.hCanvas && this.hCanvas.parentElement;
+    const fParent = this.fCanvas && this.fCanvas.parentElement;
     const hRect = hParent ? hParent.getBoundingClientRect() : { width: 1440, height: 420 };
+    const fRect = fParent ? fParent.getBoundingClientRect() : { width: hRect.width || 1440, height: 140 };
+
     this.hW = Math.max(1, hRect.width || 1);
     this.hH = Math.max(1, hRect.height || 1);
     if (this.hCanvas) {
-      this.hCanvas.width = Math.max(1, Math.round(this.hW * dpr));
-      this.hCanvas.height = Math.max(1, Math.round(this.hH * dpr));
+      const nw = Math.max(1, Math.round(this.hW * dpr));
+      const nh = Math.max(1, Math.round(this.hH * dpr));
+      if (this.hCanvas.width !== nw) this.hCanvas.width = nw;
+      if (this.hCanvas.height !== nh) this.hCanvas.height = nh;
     }
     if (this.hCtx) {
       this.hCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
 
-    const fParent = this.fCanvas && this.fCanvas.parentElement;
-    const fRect = fParent ? fParent.getBoundingClientRect() : { width: this.hW, height: 140 };
     this.fW = Math.max(1, fRect.width || 1);
     this.fH = Math.max(1, fRect.height || 1);
     if (this.fCanvas) {
-      this.fCanvas.width = Math.max(1, Math.round(this.fW * dpr));
-      this.fCanvas.height = Math.max(1, Math.round(this.fH * dpr));
+      const fw = Math.max(1, Math.round(this.fW * dpr));
+      const fh = Math.max(1, Math.round(this.fH * dpr));
+      if (this.fCanvas.width !== fw) this.fCanvas.width = fw;
+      if (this.fCanvas.height !== fh) this.fCanvas.height = fh;
     }
     if (this.fCtx) {
       this.fCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -361,19 +392,24 @@ class PixelSceneFX {
     }
   }
 
-  loop() {
-    this.t += 0.016;
+  loop(ts) {
+    this._rafId = requestAnimationFrame(this.loop);
+    if (typeof document !== "undefined" && document.hidden) return;
+    const isMobile = typeof window !== "undefined" && window.innerWidth <= 768;
+    const minStep = isMobile ? 42 : 16;
+    if (ts && this._lastLoopTs && (ts - this._lastLoopTs) < minStep) return;
+    this._lastLoopTs = ts || 0;
+    this.t += isMobile ? 0.032 : 0.016;
     if (this.scene) {
       if (this.enabled) {
         this.drawHeader();
-        this.drawFooter();
+        if (this._footerVisible) this.drawFooter();
         if (this.cCtx && !this.cCanvas.closest(".hidden")) {
           this.drawInCar();
         }
       }
-      if (this.eCtx) this.drawEmblem();
+      if (this.eCtx && this._footerVisible) this.drawEmblem();
     }
-    this._rafId = requestAnimationFrame(this.loop);
   }
 
   _getStageImage() {
