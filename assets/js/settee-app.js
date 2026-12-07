@@ -1861,12 +1861,12 @@
         ].join(", ");
         const fallback = `${window.SETTEE_SCENE_CDN}/${base}-2880w.webp`;
 
-        const trClasses = ["is-transitioning", "tr-doom", "tr-crossfade", "tr-scanline", "tr-vhs", "tr-pixel", "tr-copper", "tr-plasma", "tr-crt", "tr-checker"];
+        const trClasses = ["is-transitioning", "tr-doom", "tr-crossfade", "tr-scanline", "tr-vhs", "tr-pixel", "tr-dither", "tr-copper", "tr-plasma", "tr-crt", "tr-checker"];
         stage.classList.remove(...trClasses);
         clearTimeout(this.transitionTimer);
 
         if (!instant && hBg.src) {
-          const styles = ["doom", "pixel", "copper", "plasma", "crt", "checker", "crossfade", "scanline", "vhs"];
+          const styles = ["dither", "doom", "pixel", "copper", "plasma", "crt", "checker", "crossfade", "scanline", "vhs"];
           const chosen = this.transitionStyle === "mix"
             ? styles[this.transitionMixIdx++ % styles.length]
             : (styles.includes(this.transitionStyle) ? this.transitionStyle : "doom");
@@ -1893,7 +1893,7 @@
               if (hFx) hFx.classList.remove("fx-morphing");
             }, 480);
 
-            if (["pixel", "doom", "copper", "plasma", "crt", "checker"].includes(chosen)) {
+            if (["pixel", "doom", "dither", "copper", "plasma", "crt", "checker"].includes(chosen)) {
               this.runCanvasTransition(chosen);
             }
 

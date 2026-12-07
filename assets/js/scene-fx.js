@@ -1420,7 +1420,7 @@ class PixelSceneFX {
        fxEngine.runTransition(name, canvas, accent, accent2, opts) -> boolean
        fxEngine.cancelTransition()
        PixelSceneFX.TRANSITIONS = [{ id, label }, ...]
-     Supported names: "copper", "plasma", "crt", "checker"
+     Supported names: "dither", "copper", "plasma", "crt", "checker"
      ========================================================= */
 
   cancelTransition() {
@@ -1472,6 +1472,7 @@ class PixelSceneFX {
   runTransition(name, canvas, accent = "#ff4fa3", accent2 = "#5ce1e6", opts = {}) {
     if (!canvas) return false;
     const runners = {
+      dither: this.runDitherTransition,
       copper: this.runCopperTransition,
       plasma: this.runPlasmaTransition,
       crt: this.runCrtTransition,
@@ -1767,9 +1768,118 @@ class PixelSceneFX {
     };
     this._transitionRaf = requestAnimationFrame(step);
   }
+
+  /* 5. DITHER: Ordered 4x4 Bayer dither wave sweep with RGB chromatic fringe */
+  runDitherTransition(ctx, w, h, accent, accent2, prevImg, crop) {
+    const start = performance.now();
+    const dur = 1180;
+    const cell = 2;
+    const cols = Math.ceil(w / cell);
+    const rows = Math.ceil(h / cell);
+    const bandW = 0.21;
+    const bayer4 = [
+       0 / 16,  8 / 16,  2 / 16, 10 / 16,
+      12 / 16,  4 / 16, 14 / 16,  6 / 16,
+       3 / 16, 11 / 16,  1 / 16,  9 / 16,
+      15 / 16,  7 / 16, 13 / 16,  5 / 16
+    ];
+
+    const step = (now) => {
+      const raw = Math.min(1, (now - start) / dur);
+      const p = 0.5 - 0.5 * Math.cos(raw * Math.PI);
+      const wavePos = -bandW - 0.06 + p * (1.0 + bandW * 2.0 + 0.12);
+
+      ctx.clearRect(0, 0, w, h);
+
+      // Fast path: draw the untouched outgoing region ahead of the wave in one slice
+      // Max diagonal + ripple offset is ~0.18, so anything past (wavePos + bandW + 0.05) / 0.86 is guaranteed untouched
+      const safeU = wavePos + bandW + 0.055;
+      const safeX = Math.max(0, Math.min(w, Math.ceil((safeU / 0.86) * w / cell) * cell));
+      if (safeX < w) {
+        this._drawPrevSlice(ctx, prevImg, crop, safeX, 0, w - safeX, h, w, h);
+      }
+
+      const maxCol = Math.min(cols, Math.ceil(safeX / cell));
+      const minCol = Math.max(0, Math.floor(((wavePos - bandW - 0.20) / 0.86) * cols));
+
+      for (let r = 0; r < rows; r++) {
+        const ny = r / rows;
+        const dy = r * cell;
+        const dh = Math.min(cell, h - dy);
+        const ripple =
+          0.032 * Math.sin(ny * 8.5 + raw * 9.5) +
+          0.015 * Math.cos(ny * 15.0 - raw * 6.5);
+        const rowDiag = ny * 0.14 + ripple;
+        const bRow = (r & 3) << 2;
+
+        for (let c = minCol; c < maxCol; c++) {
+          const u = (c / cols) * 0.86 + rowDiag;
+          const dist = u - wavePos;
+          if (dist < -bandW) continue; // Fully revealed new scene
+
+          const dx = c * cell;
+          const dw = Math.min(cell, w - dx);
+
+          if (dist > bandW) {
+            this._drawPrevSlice(ctx, prevImg, crop, dx, dy, dw, dh, w, h);
+            continue;
+          }
+
+          // Inside active dither wave band: t in [0..1] (0 = trailing edge, 0.5 = crest, 1 = leading edge)
+          const t = (dist + bandW) / (2 * bandW);
+          const b = bayer4[bRow | (c & 3)];
+
+          // 1. Ordered Bayer dissolve from outgoing scene to incoming scene
+          if (t > b) {
+            this._drawPrevSlice(ctx, prevImg, crop, dx, dy, dw, dh, w, h);
+          }
+
+          // 2. Luminous Bayer dither wave crest + RGB chromatic fringe
+          const crest = 1 - Math.abs(t - 0.5) * 2; // 0 at edges, 1 at crest
+          const density = crest * crest * 1.18;
+
+          if (density > b) {
+            // Subtle 1-cell chromatic aberration fringe flanking the crest
+            if (crest > 0.22 && crest < 0.88) {
+              ctx.globalAlpha = crest * 0.62;
+              if (t > 0.52 && dx + cell < w) {
+                ctx.fillStyle = "#ff6b35";
+                ctx.fillRect(dx + cell, dy, dw, dh);
+              } else if (t < 0.48 && dx - cell >= 0) {
+                ctx.fillStyle = "#38e8ff";
+                ctx.fillRect(dx - cell, dy, dw, dh);
+              }
+            }
+
+            if (crest > 0.66) {
+              ctx.fillStyle = "#ffffff";
+              ctx.globalAlpha = 0.78 + crest * 0.20;
+            } else if (t >= 0.5) {
+              ctx.fillStyle = accent;
+              ctx.globalAlpha = 0.35 + crest * 0.60;
+            } else {
+              ctx.fillStyle = accent2;
+              ctx.globalAlpha = 0.35 + crest * 0.60;
+            }
+            ctx.fillRect(dx, dy, dw, dh);
+            ctx.globalAlpha = 1;
+          }
+        }
+      }
+
+      if (raw < 1) {
+        this._transitionRaf = requestAnimationFrame(step);
+      } else {
+        ctx.clearRect(0, 0, w, h);
+        this._transitionRaf = null;
+      }
+    };
+    this._transitionRaf = requestAnimationFrame(step);
+  }
 }
 
 PixelSceneFX.TRANSITIONS = [
+  { id: "dither", label: "DITHER" },
   { id: "copper", label: "COPPER" },
   { id: "plasma", label: "PLASMA" },
   { id: "crt", label: "CRT" },
