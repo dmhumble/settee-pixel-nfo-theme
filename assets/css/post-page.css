@@ -16,19 +16,25 @@
 }
 
 .post-rail-left {
-  position: relative;
+  position: sticky;
+  top: 24px;
   z-index: 35;
   margin-top: -230px;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 24px;
-  align-self: stretch;
+  gap: 20px;
+  align-self: start;
+  max-height: calc(100vh - 36px);
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding-bottom: 12px;
+}
+.post-rail-left::-webkit-scrollbar {
+  display: none;
 }
 
 .post-rail-left .post-reading-card {
-  position: sticky;
-  top: 66px;
   background: var(--bg-soft, #10121a);
   border: 1px solid var(--rule-strong, rgba(255, 255, 255, 0.12));
   border-radius: 6px;

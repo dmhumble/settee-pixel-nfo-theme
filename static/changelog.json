@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.4",
+  "version": "v1.4.5",
   "updated": "2026-12-07",
   "entries": [
+    {
+      "v": "v1.4.5",
+      "date": "2026-12-07",
+      "short": "Full uncut blips, live new-post alerts & sticky sortable sidebar on blog posts"
+    },
     {
       "v": "v1.4.4",
       "date": "2026-12-07",

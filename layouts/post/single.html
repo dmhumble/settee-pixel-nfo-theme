@@ -64,28 +64,118 @@ window.SETTEE_DATA = {
       </div>
     </div>
 
-    <div class="post-sticky-box post-reading-card" aria-label="Post navigation">
-      <div class="post-rail-head micro">
-        <span><strong>//</strong> READING</span>
-        <span>{{ .ReadingTime }} MIN</span>
-      </div>
-      <div class="post-read-progress" aria-hidden="true">
-        <div class="post-read-progress-fill" id="post-read-progress-fill"></div>
-      </div>
-      <nav id="post-toc-nav" class="post-toc-nav" aria-label="Chapters"></nav>
-      {{- with .Params.categories }}
-      <div class="post-rail-tags">
-        <div class="micro" style="color:var(--muted);margin-bottom:6px;">FILED UNDER</div>
-        <div class="post-rail-tags-list">
-          {{- range . }}
-          <a class="post-tag-chip micro" href="{{ (printf "/categories/%s/" (. | urlize)) | relURL }}">{{ . | upper }}</a>
-          {{- end }}
+    <div class="live-post-alert" id="live-post-alert" hidden role="status" aria-live="polite"></div>
+
+    <div class="sidebar-sortable" id="sidebar-sortable">
+      <!-- Reorderable Block 0: Reading Progress & Chapters -->
+      <div class="sidebar-block post-sticky-box post-reading-card" data-block-id="reading" draggable="true" aria-label="Post navigation">
+        <div class="post-rail-head micro">
+          <span><strong>//</strong> READING</span>
+          <div class="soma-head-right">
+            <span>{{ .ReadingTime }} MIN</span>
+            <span class="sidebar-drag-handle micro" title="Drag to reorder sidebar block" aria-hidden="true">⋮⋮</span>
+          </div>
+        </div>
+        <div class="post-read-progress" aria-hidden="true">
+          <div class="post-read-progress-fill" id="post-read-progress-fill"></div>
+        </div>
+        <nav id="post-toc-nav" class="post-toc-nav" aria-label="Chapters"></nav>
+        {{- with .Params.categories }}
+        <div class="post-rail-tags">
+          <div class="micro" style="color:var(--muted);margin-bottom:6px;">FILED UNDER</div>
+          <div class="post-rail-tags-list">
+            {{- range . }}
+            <a class="post-tag-chip micro" href="{{ (printf "/categories/%s/" (. | urlize)) | relURL }}">{{ . | upper }}</a>
+            {{- end }}
+          </div>
+        </div>
+        {{- end }}
+        <div class="post-rail-foot micro">
+          <span>{{ .WordCount }} WORDS</span>
+          <button type="button" class="text-btn micro" onclick="window.scrollTo({top:0,behavior:'smooth'})" style="color:var(--accent-2);">↑ TOP</button>
         </div>
       </div>
-      {{- end }}
-      <div class="post-rail-foot micro">
-        <span>{{ .WordCount }} WORDS</span>
-        <button type="button" class="text-btn micro" onclick="window.scrollTo({top:0,behavior:'smooth'})" style="color:var(--accent-2);">↑ TOP</button>
+
+      <!-- Reorderable Block 1: Minimal 8-bit SomaFM Radio Player -->
+      <div class="sidebar-block soma-player-card" id="soma-card" data-block-id="somafm" draggable="true" role="region" aria-label="SomaFM Radio Player">
+        <div class="soma-head">
+          <span class="section-kicker micro soma-kicker">
+            <span class="soma-eq" id="soma-eq" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+            <span>SOMAFM // RADIO</span>
+          </span>
+          <div class="soma-head-right">
+            <span class="micro soma-listeners" id="soma-listeners">LIVE</span>
+            <span class="sidebar-drag-handle micro" title="Drag to reorder sidebar block" aria-hidden="true">⋮⋮</span>
+          </div>
+        </div>
+        <div class="soma-select-row">
+          <select class="soma-select" id="soma-channel-select" aria-label="SomaFM Channel">
+            <option value="groovesalad">Groove Salad</option>
+          </select>
+        </div>
+        <div class="soma-controls">
+          <button type="button" class="soma-btn micro" id="soma-play-btn" aria-pressed="false" title="Play / Pause stream">▶ PLAY</button>
+          <button type="button" class="soma-btn soma-mute-btn micro" id="soma-mute-btn" aria-pressed="false" title="Mute / Unmute">VOL</button>
+          <input type="range" class="soma-vol" id="soma-vol" min="0" max="1" step="0.01" value="0.05" aria-label="Radio volume" />
+        </div>
+        <div class="soma-readout">
+          <span class="soma-status micro" id="soma-status">READY // 128K MP3</span>
+          <span class="soma-track" id="soma-track">a nicely chilled plate of ambient/downtempo beats and grooves.</span>
+        </div>
+      </div>
+
+      <!-- Reorderable Block 2: Compact Site Updates Card (reads /changelog.json) -->
+      <div class="sidebar-block updates-card" id="updates-card" data-block-id="updates" draggable="true" aria-label="Site Updates">
+        <div class="updates-head">
+          <span class="section-kicker micro">SITE UPDATES</span>
+          <div class="soma-head-right">
+            <span class="micro updates-ver" id="updates-ver">v1.4.5</span>
+            <span class="sidebar-drag-handle micro" title="Drag to reorder sidebar block" aria-hidden="true">⋮⋮</span>
+          </div>
+        </div>
+        <p class="updates-summary" id="updates-summary">Full uncut blips, live new-post alerts &amp; sticky sortable sidebar on blog posts.</p>
+        <div class="updates-foot micro">
+          <span id="updates-date" style="color:var(--muted);">2026-12-07</span>
+          <div class="updates-pager">
+            <button type="button" class="text-btn micro updates-nav-btn" id="updates-prev" aria-label="Newer update">&lt;</button>
+            <span id="updates-counter" style="color:var(--muted);">1/1</span>
+            <button type="button" class="text-btn micro updates-nav-btn" id="updates-next" aria-label="Older update">&gt;</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Reorderable Block 3: Transmedia -->
+      <div class="sidebar-block" data-block-id="transmedia" draggable="true">
+        <div class="section-head">
+          <span class="section-kicker micro">TRANSMEDIA</span>
+          <div class="sidebar-head-right">
+            <span class="micro" id="pulse-clock" style="color:var(--muted);">--:--</span>
+            <span class="sidebar-drag-handle micro" title="Drag to reorder sidebar block" aria-hidden="true">⋮⋮</span>
+          </div>
+        </div>
+        <div class="micro-card-list">
+          <div class="micro-card clickable" onclick="window.location.href='/'">
+            <div class="micro-card-head micro">
+              <span style="display:inline-flex;align-items:center;gap:6px;"><span class="dot-live-sm"></span> IN-CAR STREAM</span>
+              <span style="color:var(--accent);">02 →</span>
+            </div>
+            <div class="micro-card-desc">live dashcam + telemetry + ai captions.</div>
+          </div>
+          <div class="micro-card clickable" onclick="window.location.href='/'">
+            <div class="micro-card-head micro">
+              <span>▶ YOUTUBE LIVE</span>
+              <span style="color:var(--muted);">STANDBY</span>
+            </div>
+            <div class="micro-card-desc">auto-hydrates via cloudflare worker when live.</div>
+          </div>
+          <div class="micro-card">
+            <div class="micro-card-head micro">
+              <span>AI REAL-TIME PULSE</span>
+              <span style="color:var(--accent-2);">OK</span>
+            </div>
+            <div class="pulse-lines micro" id="home-ai-log"></div>
+          </div>
+        </div>
       </div>
     </div>
   </aside>

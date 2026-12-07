@@ -2890,6 +2890,90 @@
         tactileAudio.chime();
       },
 
+      pushLivePost(newPost) {
+        if (!newPost || !newPost.title) return;
+        if (!window.SETTEE_DATA) window.SETTEE_DATA = { blips: [], rantings: [] };
+        if (!Array.isArray(window.SETTEE_DATA.rantings)) window.SETTEE_DATA.rantings = [];
+        const normUrl = String(newPost.url || "").replace(/\/+$/, "");
+        const alreadyKnown = window.SETTEE_DATA.rantings.some(
+          (p) => p && String(p.url || "").replace(/\/+$/, "") === normUrl
+        );
+        if (!alreadyKnown) {
+          window.SETTEE_DATA.rantings.unshift({
+            date: newPost.date || "",
+            title: newPost.title,
+            url: newPost.url || "/",
+            media: Array.isArray(newPost.media) ? newPost.media : []
+          });
+          // Live-prepend into homepage #rant-list if present
+          if (document.getElementById("rant-list")) {
+            try { this.renderRantings(); } catch (_) {}
+          }
+        }
+        // Don't alert if reader is already on that exact post URL
+        const curPath = (window.location.pathname || "/").replace(/\/+$/, "");
+        let postPath = "";
+        try { postPath = new URL(newPost.url, window.location.origin).pathname.replace(/\/+$/, ""); } catch (_) {}
+        if (postPath && curPath === postPath) return;
+
+        // Show live clickable alert card in left sidebar (works on single posts & homepage)
+        const alertEl = document.getElementById("live-post-alert");
+        if (alertEl) {
+          alertEl.innerHTML = "";
+          const head = document.createElement("div");
+          head.className = "live-post-alert-head micro";
+          const label = document.createElement("span");
+          label.style.cssText = "display:inline-flex;align-items:center;gap:6px;";
+          label.innerHTML = '<span class="dot-live-sm"></span> NEW POST LIVE';
+          const closeBtn = document.createElement("button");
+          closeBtn.type = "button";
+          closeBtn.className = "text-btn micro";
+          closeBtn.setAttribute("aria-label", "Dismiss new post notice");
+          closeBtn.textContent = "×";
+          closeBtn.onclick = () => { alertEl.hidden = true; };
+          head.appendChild(label);
+          head.appendChild(closeBtn);
+
+          const link = document.createElement("a");
+          link.className = "live-post-alert-title";
+          link.href = newPost.url || "/";
+          link.textContent = newPost.title;
+
+          const foot = document.createElement("div");
+          foot.className = "live-post-alert-foot micro";
+          const stamp = document.createElement("span");
+          stamp.textContent = "JUST PUBLISHED";
+          const cta = document.createElement("a");
+          cta.href = newPost.url || "/";
+          cta.className = "text-btn micro";
+          cta.style.color = "var(--accent-2)";
+          cta.textContent = "READ →";
+          foot.appendChild(stamp);
+          foot.appendChild(cta);
+
+          alertEl.appendChild(head);
+          alertEl.appendChild(link);
+          alertEl.appendChild(foot);
+          alertEl.hidden = false;
+          alertEl.classList.add("blip-flash");
+          setTimeout(() => alertEl.classList.remove("blip-flash"), 1400);
+        }
+        // Also log into AI Real-Time Pulse if visible
+        const aiLog = document.getElementById("home-ai-log");
+        if (aiLog) {
+          const d = new Date();
+          const hhmm = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+          const line = document.createElement("div");
+          const ts = document.createElement("span");
+          ts.style.color = "var(--accent)";
+          ts.textContent = hhmm + " ";
+          line.appendChild(ts);
+          line.appendChild(document.createTextNode(`NEW POST // ${String(newPost.title).slice(0, 34).toUpperCase()}`));
+          aiLog.prepend(line);
+        }
+        tactileAudio.chime();
+      },
+
       async hydrateLiveBlips(workerEndpoint) {
         try {
           const res = await fetch(`${workerEndpoint}/api/blips`, { cache: "no-store" });
@@ -2954,6 +3038,7 @@
               try {
                 const msg = JSON.parse(e.data);
                 if (msg && msg.type === "blip" && msg.blip) onBlip(msg.blip);
+                if (msg && msg.type === "post" && msg.post) this.pushLivePost(msg.post);
               } catch (_) {}
             });
             ws.addEventListener("close", () => {
