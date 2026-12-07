@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.9-lockrail",
+  "version": "v1.4.10-cleanmeta",
   "updated": "2026-12-07",
   "entries": [
+    {
+      "v": "v1.4.10-cleanmeta",
+      "date": "2026-12-07",
+      "short": "Tighter single-post & blip OG descriptions so the tagline tail never truncates"
+    },
     {
       "v": "v1.4.9-lockrail",
       "date": "2026-12-07",

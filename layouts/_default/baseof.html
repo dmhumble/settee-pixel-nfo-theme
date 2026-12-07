@@ -15,14 +15,15 @@
     {{- end -}}
   {{- end -}}
   {{- $pageTitle := cond .IsHome (printf "%s — %s" .Site.Title $siteTagline) (cond (ne .Title "") (printf "%s — %s" .Title .Site.Title) (printf "%s — %s" (.Summary | plainify | htmlUnescape | strings.TrimSpace | truncate 70 | default .Site.Title) .Site.Title)) -}}
+  {{- $shortTagline := "Gen-X taste, vision, agency & judgement on sett.ee." -}}
   {{- $cleanSummary := .Summary | plainify | htmlUnescape | strings.TrimSpace -}}
   {{- $pageDesc := $siteTagline -}}
   {{- if not .IsHome -}}
     {{- if ne .Title "" -}}
-      {{- $lead := cond (ne $cleanSummary "") (printf "%s — %s" (.Title | htmlUnescape | strings.TrimSpace) ($cleanSummary | truncate 110)) (.Title | htmlUnescape | strings.TrimSpace) -}}
-      {{- $pageDesc = printf "%s | %s" $lead $siteTagline | truncate 220 -}}
+      {{- $lead := cond (ne $cleanSummary "") (printf "%s — %s" (.Title | htmlUnescape | strings.TrimSpace) ($cleanSummary | truncate 85)) (.Title | htmlUnescape | strings.TrimSpace) -}}
+      {{- $pageDesc = printf "%s | %s" $lead $shortTagline -}}
     {{- else if ne $cleanSummary "" -}}
-      {{- $pageDesc = printf "%s — %s" ($cleanSummary | truncate 140) $siteTagline | truncate 240 -}}
+      {{- $pageDesc = printf "%s — %s" ($cleanSummary | truncate 125) $shortTagline -}}
     {{- end -}}
   {{- end -}}
   <title>{{ $pageTitle }}</title>
