@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.5",
+  "version": "v1.4.6",
   "updated": "2026-12-07",
   "entries": [
+    {
+      "v": "v1.4.6",
+      "date": "2026-12-07",
+      "short": "Updated SEO/OG card copy & llms.txt (taste, vision, agency, judgement)"
+    },
     {
       "v": "v1.4.5",
       "date": "2026-12-07",

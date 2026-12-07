@@ -1,6 +1,6 @@
 # sett.ee
 
-> gen-x, ai-pilled, transmedia, quantum-ready, streamed, real-time, mental health is mental wealth, everything is everything at once now
+> Taste, vision, agency, judgement — Phil's real-time Gen-X AI transmedia blog. Live blips, narrated essays, 365 pixel-art scenes & mental health is mental wealth.
 
 sett.ee is Phil's (humbleha.us) live transmedia blog built with Hugo on Micro.blog and Cloudflare Workers. It combines long-form posts ("Rantings"), real-time micro-posts ("Blips"), embedded AI voice-cloned audio narration on posts, visual/photo archives, and live streams.
 

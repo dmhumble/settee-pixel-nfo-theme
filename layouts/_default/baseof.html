@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  {{- $siteTagline := "gen-x, ai-pilled, transmedia, quantum-ready, streamed, real-time, mental health is mental wealth, everything is everything at once now" -}}
+  {{- $siteTagline := "Taste, vision, agency, judgement — Phil's real-time Gen-X AI transmedia blog. Live blips, narrated essays, 365 pixel-art scenes & mental health is mental wealth." -}}
   {{- $ogVersion := cond .IsHome (now.Format "2006010215") (.RelPermalink | md5) -}}
   {{- $ogImg := printf "https://live.sett.ee/og?v=%s" $ogVersion -}}
   {{- if not .IsHome -}}
