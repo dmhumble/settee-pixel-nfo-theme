@@ -1475,6 +1475,35 @@ a { color: inherit; text-decoration: none; }
 .sidebar-block.is-dragging .sidebar-drag-handle {
   cursor: grabbing;
 }
+.sidebar-collapse-btn {
+  background: transparent;
+  border: 0;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 2px 5px;
+  border-radius: 3px;
+  font-family: var(--font-micro);
+  font-size: 11px;
+  line-height: 1;
+  opacity: 0.7;
+  transition: color 0.16s ease, opacity 0.16s ease, background-color 0.16s ease;
+}
+.sidebar-collapse-btn:hover {
+  color: var(--accent-2);
+  opacity: 1;
+  background: var(--hover-pill);
+}
+.sidebar-block.is-collapsed > :not(:first-child) {
+  display: none !important;
+}
+.sidebar-block.is-collapsed {
+  padding-bottom: 11px !important;
+}
+.sidebar-block.is-collapsed > :first-child {
+  margin-bottom: 0 !important;
+  padding-bottom: 0 !important;
+  border-bottom: 0 !important;
+}
 
 /* Compact Site Updates Card (SomaFM-sized, reads /changelog.json) */
 .updates-card {

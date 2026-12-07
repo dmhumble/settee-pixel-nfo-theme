@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.8-ghostkey",
+  "version": "v1.4.9-lockrail",
   "updated": "2026-12-07",
   "entries": [
+    {
+      "v": "v1.4.9-lockrail",
+      "date": "2026-12-07",
+      "short": "Clean sticky post sidebar (no inner scroll) + collapsible cards saved in cookie/localStorage"
+    },
     {
       "v": "v1.4.8-ghostkey",
       "date": "2026-12-07",

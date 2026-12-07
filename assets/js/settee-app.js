@@ -1765,28 +1765,85 @@
         const container = document.getElementById("sidebar-sortable");
         if (!container) return;
 
-        // Restore persisted order of reorderable blocks (Recent Blips stays strictly locked above)
-        try {
-          const saved = JSON.parse(localStorage.getItem("settee_sidebar_order") || "null");
-          if (Array.isArray(saved) && saved.length) {
-            saved.forEach((id) => {
-              const el = container.querySelector(`[data-block-id="${id}"]`);
-              if (el) container.appendChild(el);
-            });
-          }
-        } catch (_) {}
+        // Read persisted sidebar config (order + collapsed) from localStorage with cookie fallback
+        const readSidebarCfg = () => {
+          let order = null;
+          let collapsed = [];
+          try {
+            const cookieMatch = document.cookie.match(/(?:^|;\s*)settee_sidebar_cfg=([^;]+)/);
+            if (cookieMatch) {
+              const parsed = JSON.parse(decodeURIComponent(cookieMatch[1]));
+              if (parsed && Array.isArray(parsed.order)) order = parsed.order;
+              if (parsed && Array.isArray(parsed.collapsed)) collapsed = parsed.collapsed;
+            }
+          } catch (_) {}
+          try {
+            const lsOrder = JSON.parse(localStorage.getItem("settee_sidebar_order") || "null");
+            if (Array.isArray(lsOrder) && lsOrder.length) order = lsOrder;
+            const lsCol = JSON.parse(localStorage.getItem("settee_sidebar_collapsed") || "null");
+            if (Array.isArray(lsCol)) collapsed = lsCol;
+          } catch (_) {}
+          return { order, collapsed: new Set(collapsed) };
+        };
+
+        const saveSidebarCfg = () => {
+          const blocks = [...container.querySelectorAll(":scope > .sidebar-block")];
+          const order = blocks.map(el => el.dataset.blockId).filter(Boolean);
+          const collapsed = blocks
+            .filter(el => el.classList.contains("is-collapsed"))
+            .map(el => el.dataset.blockId)
+            .filter(Boolean);
+          try {
+            localStorage.setItem("settee_sidebar_order", JSON.stringify(order));
+            localStorage.setItem("settee_sidebar_collapsed", JSON.stringify(collapsed));
+          } catch (_) {}
+          try {
+            const payload = encodeURIComponent(JSON.stringify({ order, collapsed }));
+            document.cookie = `settee_sidebar_cfg=${payload}; path=/; max-age=31536000; SameSite=Lax`;
+          } catch (_) {}
+        };
+
+        // Restore persisted order & collapsed state (Recent Blips stays strictly locked above)
+        const cfg = readSidebarCfg();
+        if (Array.isArray(cfg.order) && cfg.order.length) {
+          cfg.order.forEach((id) => {
+            const el = container.querySelector(`[data-block-id="${id}"]`);
+            if (el) container.appendChild(el);
+          });
+        }
 
         let dragEl = null;
         let allowDrag = false;
-
-        const saveOrder = () => {
-          const order = [...container.querySelectorAll(":scope > .sidebar-block")]
-            .map(el => el.dataset.blockId)
-            .filter(Boolean);
-          try { localStorage.setItem("settee_sidebar_order", JSON.stringify(order)); } catch (_) {}
-        };
+        const saveOrder = saveSidebarCfg;
 
         container.querySelectorAll(":scope > .sidebar-block").forEach((block) => {
+          const bid = block.dataset.blockId || "";
+          if (bid && cfg.collapsed.has(bid)) {
+            block.classList.add("is-collapsed");
+          }
+
+          // Inject crisp collapse/expand toggle button beside drag handle
+          const handle = block.querySelector(".sidebar-drag-handle");
+          if (handle && handle.parentElement && !block.querySelector(".sidebar-collapse-btn")) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "sidebar-collapse-btn micro";
+            const syncBtn = () => {
+              const col = block.classList.contains("is-collapsed");
+              btn.textContent = col ? "+" : "−";
+              btn.title = col ? "Expand card" : "Collapse card";
+              btn.setAttribute("aria-expanded", col ? "false" : "true");
+            };
+            syncBtn();
+            btn.addEventListener("click", (ev) => {
+              ev.stopPropagation();
+              block.classList.toggle("is-collapsed");
+              syncBtn();
+              saveSidebarCfg();
+              tactileAudio.tick(block.classList.contains("is-collapsed") ? 420 : 580, 0.02, 0.028);
+            });
+            handle.before(btn);
+          }
           block.addEventListener("pointerdown", (e) => {
             allowDrag = !e.target.closest("select, input, button, a, option");
           });

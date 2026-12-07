@@ -25,13 +25,7 @@
   flex-direction: column;
   gap: 20px;
   align-self: start;
-  max-height: calc(100vh - 36px);
-  overflow-y: auto;
-  scrollbar-width: none;
-  padding-bottom: 12px;
-}
-.post-rail-left::-webkit-scrollbar {
-  display: none;
+  overflow: visible;
 }
 
 .post-rail-left .post-reading-card {
