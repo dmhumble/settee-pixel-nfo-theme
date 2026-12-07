@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  {{- $siteTagline := "Taste, vision, agency, judgement — Phil's real-time Gen-X AI transmedia blog. Live blips, narrated essays, 365 pixel-art scenes & mental health is mental wealth." -}}
+  {{- $siteTagline := "Gen-X taste & live vision — Phil's AI transmedia blog built on real agency and sharp judgement. Live blips, narrated essays & 365 pixel-art scenes." -}}
   {{- $ogVersion := cond .IsHome (now.Format "2006010215") (.RelPermalink | md5) -}}
   {{- $ogImg := printf "https://live.sett.ee/og?v=%s" $ogVersion -}}
   {{- if not .IsHome -}}
@@ -15,7 +15,16 @@
     {{- end -}}
   {{- end -}}
   {{- $pageTitle := cond .IsHome (printf "%s — %s" .Site.Title $siteTagline) (cond (ne .Title "") (printf "%s — %s" .Title .Site.Title) (printf "%s — %s" (.Summary | plainify | htmlUnescape | strings.TrimSpace | truncate 70 | default .Site.Title) .Site.Title)) -}}
-  {{- $pageDesc := cond .IsHome $siteTagline (cond (ne (.Summary | plainify | strings.TrimSpace) "") (.Summary | plainify | htmlUnescape | strings.TrimSpace | truncate 155) $siteTagline) -}}
+  {{- $cleanSummary := .Summary | plainify | htmlUnescape | strings.TrimSpace -}}
+  {{- $pageDesc := $siteTagline -}}
+  {{- if not .IsHome -}}
+    {{- if ne .Title "" -}}
+      {{- $lead := cond (ne $cleanSummary "") (printf "%s — %s" (.Title | htmlUnescape | strings.TrimSpace) ($cleanSummary | truncate 110)) (.Title | htmlUnescape | strings.TrimSpace) -}}
+      {{- $pageDesc = printf "%s | %s" $lead $siteTagline | truncate 220 -}}
+    {{- else if ne $cleanSummary "" -}}
+      {{- $pageDesc = printf "%s — %s" ($cleanSummary | truncate 140) $siteTagline | truncate 240 -}}
+    {{- end -}}
+  {{- end -}}
   <title>{{ $pageTitle }}</title>
   <meta name="description" content="{{ $pageDesc }}" />
   <meta property="og:site_name" content="{{ .Site.Title }}" />

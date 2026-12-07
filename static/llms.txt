@@ -1,6 +1,6 @@
 # sett.ee
 
-> Taste, vision, agency, judgement — Phil's real-time Gen-X AI transmedia blog. Live blips, narrated essays, 365 pixel-art scenes & mental health is mental wealth.
+> Gen-X taste & live vision — Phil's AI transmedia blog built on real agency and sharp judgement. Live blips, narrated essays & 365 pixel-art scenes.
 
 sett.ee is Phil's (humbleha.us) live transmedia blog built with Hugo on Micro.blog and Cloudflare Workers. It combines long-form posts ("Rantings"), real-time micro-posts ("Blips"), embedded AI voice-cloned audio narration on posts, visual/photo archives, and live streams.
 
