@@ -906,28 +906,32 @@
         if (!root || !handle) return;
         requestAnimationFrame(() => root.classList.add("is-ready"));
         const setOpen = (open) => {
-          this.drawerOpen = open;
-          root.classList.toggle("is-open", open);
+          this.drawerOpen = !!open;
+          root.classList.toggle("is-open", this.drawerOpen);
           if (bodyEl) {
-            bodyEl.setAttribute("aria-hidden", open ? "false" : "true");
-            bodyEl.inert = !open;
+            bodyEl.setAttribute("aria-hidden", this.drawerOpen ? "false" : "true");
+            bodyEl.inert = !this.drawerOpen;
           }
-          handle.setAttribute("aria-expanded", open ? "true" : "false");
-          tactileAudio.tick(open ? 560 : 420, 0.024, 0.03);
+          handle.setAttribute("aria-expanded", this.drawerOpen ? "true" : "false");
+          try { handle.blur(); } catch (_) {}
+          tactileAudio.tick(this.drawerOpen ? 560 : 420, 0.024, 0.03);
         };
         handle.onclick = () => setOpen(!this.drawerOpen);
         backdrop.onclick = () => setOpen(false);
         closeBtn.onclick = () => setOpen(false);
-        window.addEventListener("keydown", (e) => {
-          if (e.key !== "Escape") return;
-          if (this.modalOpen) return;
-          const ae = document.activeElement;
-          if (ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA" || ae.isContentEditable)) {
-            ae.blur();
-          }
-          e.preventDefault();
-          setOpen(!this.drawerOpen);
-        });
+        if (!this._escDrawerBound) {
+          this._escDrawerBound = true;
+          document.addEventListener("keydown", (e) => {
+            if (e.key !== "Escape") return;
+            if (this.modalOpen) return;
+            const ae = document.activeElement;
+            if (ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA" || ae.tagName === "SELECT" || ae.isContentEditable)) {
+              ae.blur();
+            }
+            e.preventDefault();
+            setOpen(!this.drawerOpen);
+          }, true);
+        }
       },
 
       scheduleAutoCycle() {
@@ -3191,6 +3195,7 @@
         const pauseBtn = document.getElementById("scene-pause-btn");
         if (pauseBtn) {
           pauseBtn.onclick = () => {
+            try { pauseBtn.blur(); } catch (_) {}
             if (this.cycleSeconds <= 0) {
               this.cycleSeconds = 60;
               this.scenePaused = false;

@@ -2208,12 +2208,16 @@ select:focus,
   color: #f5f3ee;
 }
 .top-drawer-handle:hover {
-  border-color: var(--accent-2);
-  color: var(--accent-2);
+  background: rgba(14, 17, 24, 0.84);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
 }
-.top-drawer-handle:focus-visible {
-  outline: 2px solid var(--accent-2);
-  outline-offset: 2px;
+.top-drawer-handle:focus,
+.top-drawer-handle:focus-visible,
+.top-drawer-handle:active {
+  outline: none;
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.30);
 }
 
 /* Pause/Resume button sitting directly to the left of the top-right burger menu */

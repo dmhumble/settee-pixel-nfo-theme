@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.7-neonpulse",
+  "version": "v1.4.8-ghostkey",
   "updated": "2026-12-07",
   "entries": [
+    {
+      "v": "v1.4.8-ghostkey",
+      "date": "2026-12-07",
+      "short": "Escape key reliably toggles settings drawer; neutral borderless play/pause & burger buttons"
+    },
     {
       "v": "v1.4.7-neonpulse",
       "date": "2026-12-07",
