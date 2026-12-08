@@ -2825,7 +2825,38 @@
           } else if (isVideoFile) {
             kindLabel = "VIDEO";
             if (dialog) dialog.classList.add("is-wide");
-            stage.innerHTML = `<video src="${url}" poster="${m.thumb || ""}" controls autoplay playsinline></video>`;
+            if (this._modalHls) { try { this._modalHls.destroy(); } catch (_) {} this._modalHls = null; }
+            const isHls = /\.m3u8(\?|$)/i.test(url);
+            stage.innerHTML = `<video ${isHls ? "" : `src="${url}"`} poster="${m.thumb || ""}" controls autoplay playsinline style="width:100%;max-height:72vh;background:#000;"></video>`;
+            if (isHls) {
+              const vidEl = stage.querySelector("video");
+              if (vidEl && vidEl.canPlayType("application/vnd.apple.mpegurl")) {
+                vidEl.src = url;
+                vidEl.play().catch(() => {});
+              } else if (vidEl) {
+                const loadHls = () => {
+                  if (window.Hls) return Promise.resolve(window.Hls);
+                  if (!window._setteeHlsPromise) {
+                    window._setteeHlsPromise = new Promise((res, rej) => {
+                      const s = document.createElement("script");
+                      s.src = "https://cdn.jsdelivr.net/npm/hls.js@1";
+                      s.onload = () => res(window.Hls);
+                      s.onerror = rej;
+                      document.head.appendChild(s);
+                    });
+                  }
+                  return window._setteeHlsPromise;
+                };
+                loadHls().then((Hls) => {
+                  if (!Hls || !Hls.isSupported() || !stage.contains(vidEl)) return;
+                  const hls = new Hls();
+                  this._modalHls = hls;
+                  hls.loadSource(url);
+                  hls.attachMedia(vidEl);
+                  hls.on(Hls.Events.MANIFEST_PARSED, () => { vidEl.play().catch(() => {}); });
+                }).catch(() => {});
+              }
+            }
           } else if (isAudioFile) {
             kindLabel = "AUDIO";
             stage.innerHTML = `<div style="padding:28px 20px;width:100%;max-width:520px;display:flex;flex-direction:column;align-items:center;gap:16px;">${m.thumb ? `<img src="${m.thumb}" alt="" style="max-height:220px;border-radius:8px;" />` : ""}<audio src="${url}" controls autoplay style="width:100%;"></audio></div>`;

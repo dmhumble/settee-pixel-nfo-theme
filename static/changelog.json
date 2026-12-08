@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.11-videoblip",
+  "version": "v1.4.12-hlsvideo",
   "updated": "2026-12-07",
   "entries": [
+    {
+      "v": "v1.4.12-hlsvideo",
+      "date": "2026-12-07",
+      "short": "Cross-browser HLS (.m3u8) video playback inside Recent Blips modal (Firefox, Chrome, Brave & Safari)"
+    },
     {
       "v": "v1.4.11-videoblip",
       "date": "2026-12-07",
