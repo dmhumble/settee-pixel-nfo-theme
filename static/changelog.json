@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.18-photosbar",
+  "version": "v1.4.19-dithercards",
   "updated": "2026-12-07",
   "entries": [
+    {
+      "v": "v1.4.19-dithercards",
+      "date": "2026-12-07",
+      "short": "Compact Silkscreen More Signals grid (12 micro-cards) + subtle Bayer pixel-dither fallback thumbnails for dead YouTube/missing media"
+    },
     {
       "v": "v1.4.18-photosbar",
       "date": "2026-12-07",

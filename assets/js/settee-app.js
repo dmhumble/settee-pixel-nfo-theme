@@ -676,6 +676,7 @@
         this.initTopDrawer();
         this.initMediaModal();
         try { this.initInlineHlsVideos(); } catch (_) {}
+        try { this.initDitherThumbFallbacks(); } catch (_) {}
         this.bindEvents();
         this.applySettingsUI();
         try { this.renderRantings(); } catch (_) {}
@@ -1754,6 +1755,7 @@
           try { try { this.renderVisuals(); } catch (_) {} } catch (_) {}
           try { this.initSidebarReorder(); } catch (_) {}
           try { this.initInlineHlsVideos(); } catch (_) {}
+          try { this.initDitherThumbFallbacks(); } catch (_) {}
           try { this.bindMainEvents(); } catch (_) {}
           try { this.initSomaPlayer(); } catch (_) {}
 
@@ -2754,6 +2756,42 @@
 
         const preview = document.getElementById("chill-blip-preview");
         if (preview) preview.textContent = text;
+      },
+
+      initDitherThumbFallbacks() {
+        const checkImg = (img) => {
+          const slot = img.closest(".blip-media-slot");
+          if (!slot) return;
+          const kind = (slot.dataset.mediaType || slot.querySelector(".blip-media-badge")?.textContent || "MEDIA").trim().toUpperCase();
+          slot.setAttribute("data-media-label", kind);
+          const isDeadYt = /ytimg\.com|youtube\.com/i.test(img.src || "") && img.naturalWidth > 0 && img.naturalWidth <= 120 && img.naturalHeight <= 90;
+          if ((img.complete && img.naturalWidth === 0) || isDeadYt) {
+            slot.classList.add("is-dither-fallback");
+          }
+        };
+        const bindAll = () => {
+          document.querySelectorAll(".blip-media-slot img").forEach((img) => {
+            if (img.dataset.ditherGuard === "1") return;
+            img.dataset.ditherGuard = "1";
+            img.addEventListener("error", () => {
+              const slot = img.closest(".blip-media-slot");
+              if (slot) {
+                const kind = (slot.dataset.mediaType || slot.querySelector(".blip-media-badge")?.textContent || "MEDIA").trim().toUpperCase();
+                slot.setAttribute("data-media-label", kind);
+                slot.classList.add("is-dither-fallback");
+              }
+            });
+            img.addEventListener("load", () => checkImg(img));
+            if (img.complete) checkImg(img);
+          });
+        };
+        bindAll();
+        // Re-check when More Signals switcher re-renders cards
+        const relSw = document.getElementById("related-switcher");
+        if (relSw && !relSw.dataset.ditherBound) {
+          relSw.dataset.ditherBound = "1";
+          relSw.addEventListener("click", () => setTimeout(bindAll, 30));
+        }
       },
 
       initInlineHlsVideos() {

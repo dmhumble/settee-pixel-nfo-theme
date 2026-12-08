@@ -3479,3 +3479,39 @@ select:hover, select:focus {
   aspect-ratio: 16 / 9;
   max-height: 170px;
 }
+
+/* Subtle Bayer pixel-dither fallback for missing/dead thumbnails (YouTube 120x90, audio, Spotify, video w/o poster) */
+.blip-media-slot {
+  background-color: #0b0e16;
+  background-image:
+    radial-gradient(rgba(92, 225, 230, 0.22) 1px, transparent 1px),
+    radial-gradient(rgba(255, 138, 30, 0.14) 1px, transparent 1px),
+    linear-gradient(135deg, rgba(16, 22, 34, 0.96) 0%, rgba(9, 12, 19, 0.99) 100%);
+  background-size: 6px 6px, 12px 12px, 100% 100%;
+  background-position: 0 0, 3px 3px, 0 0;
+}
+.blip-media-slot.is-dither-fallback img {
+  display: none !important;
+}
+.blip-media-slot.is-dither-fallback::before {
+  content: attr(data-media-label);
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-micro, "Silkscreen", monospace);
+  font-size: 13px;
+  letter-spacing: 0.18em;
+  color: rgba(232, 240, 250, 0.72);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+  pointer-events: none;
+}
+.blip-media-placeholder {
+  background-color: transparent !important;
+  background-image: none !important;
+  font-family: var(--font-micro, "Silkscreen", monospace);
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  color: rgba(232, 240, 250, 0.72) !important;
+}
