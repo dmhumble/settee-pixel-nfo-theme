@@ -929,12 +929,12 @@
   background: rgba(92, 225, 230, 0.08);
 }
 .related-card-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
-  gap: 10px;
+  display: block;
+  columns: 3 190px;
+  column-gap: 10px;
 }
 .related-card-grid .archive-card {
-  margin-bottom: 0;
+  margin-bottom: 10px;
   padding: 10px 12px 9px;
   gap: 6px;
 }

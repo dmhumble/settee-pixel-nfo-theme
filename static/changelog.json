@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.20-fastphotos",
+  "version": "v1.4.21-more3x3",
   "updated": "2026-12-07",
   "entries": [
+    {
+      "v": "v1.4.21-more3x3",
+      "date": "2026-12-07",
+      "short": "More Signals is now a tight 3x3 (9-card) CSS masonry grid so text-only cards never stretch"
+    },
     {
       "v": "v1.4.20-fastphotos",
       "date": "2026-12-07",
