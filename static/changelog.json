@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.14-archivemedia",
+  "version": "v1.4.15-moresignals",
   "updated": "2026-12-07",
   "entries": [
+    {
+      "v": "v1.4.15-moresignals",
+      "date": "2026-12-07",
+      "short": "Added // MORE SIGNALS 6-card discovery grid under single-post Conversations with Same Month / Same Media / Random / Latest switcher"
+    },
     {
       "v": "v1.4.14-archivemedia",
       "date": "2026-12-07",
