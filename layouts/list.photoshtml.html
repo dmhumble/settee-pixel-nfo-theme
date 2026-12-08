@@ -1,44 +1,21 @@
 {{ define "main" }}
+{{- $list := where .Site.Pages "Params.images" "!=" nil -}}
+{{- if eq (len $list) 0 -}}
+  {{- $list = where .Site.Pages "Params.photos" "!=" nil -}}
+{{- end -}}
 
 <style>
-/* ===== MASONRY GRID VARIABLES ===== */
-:root {
-  --masonry-gap: 16px;
-  --masonry-radius: 6px;
-  --masonry-column-width: 260px;
-}
-
-/* ===== FULL-WIDTH RESPONSIVE BREAKOUT (ZERO INNER SCROLLBAR) ===== */
 .page-wrap:has(.photos-page-wrapper) {
   max-width: 100% !important;
   width: 100% !important;
   padding: 24px clamp(16px, 2.5vw, 36px) 64px !important;
 }
-
 .photos-page-wrapper {
   max-width: none !important;
   width: 100% !important;
   padding: 0;
-  box-sizing: border-box;
   background: transparent;
-  overflow: visible !important;
 }
-
-/* ===== MASONRY GRID ===== */
-.photos-page-wrapper .photos-masonry-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(var(--masonry-column-width), 1fr));
-  grid-auto-rows: 8px;
-  gap: var(--masonry-gap);
-  width: 100%;
-}
-.photos-page-wrapper video {
-  width: 100%;
-  height: auto;
-  display: block;
-}
-
-/* ===== PHOTO FILTERS (Clean single-line borderless bar) ===== */
 .photos-filters-header {
   background: transparent !important;
   color: var(--text, #e8ecf5);
@@ -46,7 +23,6 @@
   margin: 0 0 16px 0;
   border: none !important;
   box-shadow: none !important;
-  border-radius: 0;
   display: flex;
   flex-direction: row !important;
   align-items: center;
@@ -54,7 +30,6 @@
   gap: 12px;
   flex-wrap: nowrap;
 }
-
 .photos-filters-header .section-title {
   flex: 0 0 auto;
   white-space: nowrap;
@@ -65,7 +40,6 @@
   text-transform: uppercase;
   color: var(--accent-2, #5ce1e6);
 }
-
 .photos-filter-controls {
   display: inline-flex !important;
   flex-direction: row !important;
@@ -75,7 +49,6 @@
   flex-wrap: nowrap !important;
   flex-shrink: 0;
 }
-
 .photos-filter-select {
   width: auto !important;
   min-width: 0 !important;
@@ -90,254 +63,98 @@
   text-transform: uppercase;
   cursor: pointer;
   font-family: var(--font-body, system-ui, sans-serif);
-  transition: border-color 0.2s ease, background 0.2s ease;
 }
-
 .photos-filter-select:hover,
 .photos-filter-select:focus {
   outline: none;
   border-color: var(--accent-2, #5ce1e6);
   background: rgba(255, 255, 255, 0.09);
 }
-
 .photo-count-display {
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--muted, #8c95a8);
-  border: 1px solid var(--rule, rgba(255, 255, 255, 0.08));
-  padding: 5px 10px;
-  border-radius: 4px;
   font-family: var(--font-micro, "Silkscreen", monospace);
-  font-size: 16px;
-  zoom: 0.5;
-  text-transform: uppercase;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--muted, #8fa1ba);
   white-space: nowrap;
+  padding: 5px 8px;
+  border: 1px solid var(--rule, rgba(255, 255, 255, 0.1));
+  border-radius: 4px;
 }
 
-/* ===== PHOTO ITEMS ===== */
-.photos-page-wrapper .photo-item {
-  position: relative;
+/* Pure modern CSS Masonry + in-place dither shimmer reveal (zero imagesLoaded, zero layout thrash!) */
+.photos-masonry-grid {
+  columns: 4 260px;
+  column-gap: 14px;
+  width: 100%;
+}
+.photo-item {
   display: block;
+  break-inside: avoid;
+  -webkit-column-break-inside: avoid;
+  margin-bottom: 14px;
   text-decoration: none;
-  opacity: 0;
-  transform: translateY(20px);
-  transition: opacity 0.6s ease, transform 0.6s ease;
+  content-visibility: auto;
+  contain-intrinsic-size: 260px 220px;
 }
-
-.photos-page-wrapper .photo-item.in-view {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-.photos-page-wrapper .photo-item.filtered-hidden,
-.photos-page-wrapper .photo-item.lazy-hidden {
-  display: none !important;
-}
-
-/* ===== FRAME / BEVEL LAYERS ===== */
-.photos-page-wrapper .photo-frame {
+.photo-frame {
   position: relative;
-  border-radius: var(--masonry-radius);
+  border-radius: 6px;
   overflow: hidden;
-  background: #181818;
-  isolation: isolate;
+  border: 1px solid var(--rule-strong, rgba(255, 255, 255, 0.12));
+  background-color: #0b0e16;
+  background-image:
+    radial-gradient(rgba(92, 225, 230, 0.18) 1px, transparent 1px),
+    linear-gradient(135deg, rgba(16, 22, 34, 0.96), rgba(9, 12, 19, 0.99));
+  background-size: 8px 8px, 100% 100%;
+  min-height: 140px;
+  transition: border-color 0.18s ease, transform 0.18s ease;
 }
-
-.photos-page-wrapper .photo-frame::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  z-index: 2;
-  box-shadow:
-    inset 2px 2px 0 rgba(255, 255, 255, 0.16),
-    inset -2px -2px 0 rgba(0, 0, 0, 0.24);
+.photo-item:hover .photo-frame {
+  border-color: var(--accent-2, #5ce1e6);
+  transform: translateY(-2px);
 }
-
-.photos-page-wrapper .photo-frame::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  z-index: 3;
-  box-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.10),
-    0 8px 18px rgba(0, 0, 0, 0.16);
-}
-
-.photos-page-wrapper .photo-item:hover .photo-frame::after {
-  box-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.14),
-    0 12px 26px rgba(0, 0, 0, 0.18);
-}
-
-/* ===== MEDIA WRAPPER ===== */
-.photos-page-wrapper .photo-media {
-  position: relative;
+.photo-frame img {
   width: 100%;
-  aspect-ratio: var(--ar, 1);
-  overflow: hidden;
-  border-radius: calc(var(--masonry-radius) - 1px);
-  background: #111;
-  z-index: 1;
-}
-
-.photos-page-wrapper .photo-media img {
+  height: auto;
   display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
   opacity: 0;
-  transition: opacity 0.5s ease;
-  transform: translateZ(0);
-  backface-visibility: hidden;
+  transition: opacity 0.28s ease;
 }
-
-.photos-page-wrapper .photo-media img.loaded {
+.photo-frame img.is-loaded {
   opacity: 1;
 }
-
-/* ===== MOBILE LAYOUT ===== */
-@media (max-width: 768px) {
-  .content:has(.photos-page-wrapper) {
-    width: 100% !important;
-    padding-top: 1rem !important;
-  }
-
-  .photos-page-wrapper {
-    padding: 1rem;
-  }
-
-  .photos-filters-header {
-    flex-direction: row !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    gap: 0.5rem;
-    padding: 0.6rem 0.8rem;
-    margin: 0 0 0.8rem 0;
-  }
-
-  .photos-filters-header .section-title {
-    text-indent: 0;
-    font-size: 0.9rem;
-    flex-shrink: 0;
-  }
-
-  .photos-filter-controls {
-    display: flex !important;
-    flex-direction: row !important;
-    align-items: center !important;
-    justify-content: flex-end !important;
-    gap: 4px;
-    flex-wrap: nowrap;
-    flex-shrink: 1;
-    min-width: 0;
-  }
-
-  .photos-filter-select {
-    font-size: 12px !important;
-    padding: 5px 8px;
-    flex-shrink: 1;
-    min-width: 0;
-  }
-
-  .photo-count-display {
-    padding: 5px 8px;
-    flex-shrink: 0;
-    white-space: nowrap;
-  }
-
-  .micro-posts-section h2,
-  .blog-posts-section h2 {
-    font-size: 0.9rem;
-    padding: 0.6rem 0.8rem;
-    flex-direction: row !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-  }
-
-  .carousel-controls,
-  .blog-media-filter {
-    flex-direction: row !important;
-    gap: 4px !important;
-  }
-
-  .carousel-btn,
-  .media-filter-btn {
-    background: rgba(0, 0, 0, 0.15) !important;
-  }
-
-  .carousel-btn {
-    width: 28px !important;
-    height: 28px !important;
-    font-size: 14px !important;
-  }
-
-  .carousel-counter {
-    font-size: 11px !important;
-    padding: 0 6px !important;
-  }
-
-  .media-filter-btn {
-    padding: 4px 8px;
-    font-size: 10px;
-  }
+.photos-sentinel {
+  height: 1px;
+  width: 100%;
 }
-
-/* ===== LOADING SPINNER ===== */
-.photos-loading {
-  text-align: center;
-  padding: 2rem;
-  color: var(--accent-2, #5ce1e6);
-  display: none;
-}
-
-.photos-loading.active {
-  display: block;
-}
-
-.photos-loading-spinner {
-  display: inline-block;
-  width: 26px;
-  height: 26px;
-  border: 2px solid color-mix(in srgb, var(--accent-2, #5ce1e6) 25%, transparent);
-  border-top-color: var(--accent-2, #5ce1e6);
-  border-radius: 50%;
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
+@media (max-width: 640px) {
+  .photos-masonry-grid { columns: 2 145px; column-gap: 10px; }
+  .photo-item { margin-bottom: 10px; }
+  .photos-filter-controls { gap: 6px; }
+  .photos-filter-select { padding: 4px 6px; font-size: 11px; }
 }
 </style>
 
 <div class="photos-page-wrapper">
-
   <div class="photos-filters-header">
     <span class="section-title">Visuals</span>
     <div class="photos-filter-controls">
-      <select id="yearFilter" class="photos-filter-select"></select>
-      <select id="monthFilter" class="photos-filter-select"></select>
+      <select id="yearFilter" class="photos-filter-select" aria-label="Filter by Year"></select>
+      <select id="monthFilter" class="photos-filter-select" aria-label="Filter by Month"></select>
       <span class="photo-count-display" id="photoCount">0 photos</span>
     </div>
   </div>
+  <div class="photos-masonry-grid" id="photosGrid"></div>
+  <div class="photos-sentinel" id="photosSentinel" aria-hidden="true"></div>
+</div>
 
-  <div class="photos-masonry-grid">
-
-    {{- $list := where .Site.Pages "Params.images" "!=" nil -}}
-    {{- if eq (len $list) 0 -}}
-      {{- $list = where .Site.Pages "Params.photos" "!=" nil -}}
-    {{- end -}}
-
-    {{- $now := now -}}
-    {{- $currentYear := $now.Format "2006" -}}
-    {{- $currentMonth := $now.Format "01" -}}
-    {{- $currentYearMonth := printf "%s-%s" $currentYear $currentMonth -}}
-
-    {{ range $index, $value := $list }}
-      {{ $gallery := or .Params.images .Params.photos }}
-      {{ $src := index $gallery 0 }}
+<script>
+window.SETTEE_PHOTOS = [
+  {{- $first := true -}}
+  {{- range $list -}}
+    {{- $gallery := or .Params.images .Params.photos -}}
+    {{- if $gallery -}}
+      {{- $src := index $gallery 0 -}}
       {{- $imgSrc := $src -}}
       {{- if and (not (hasPrefix $imgSrc "http")) (not (hasPrefix $imgSrc "//")) -}}
         {{- $clean := strings.TrimPrefix "/" $imgSrc -}}
@@ -347,421 +164,100 @@
           {{- $imgSrc = printf "/%s" $clean -}}
         {{- end -}}
       {{- end -}}
-      {{ $date := .Date.Format "2006-01" }}
-      {{ $year := .Date.Format "2006" }}
-      {{ $month := .Date.Format "01" }}
-      {{ $timestamp := .Date.Unix }}
-      {{ $permalink := .Permalink }}
+      {{- if not $first }},{{ end }}{{- $first = false }}
+      {
+        u: {{ .Permalink | jsonify | safeJS }},
+        s: {{ $imgSrc | jsonify | safeJS }},
+        d: {{ .Date.Format "2006-01" | jsonify | safeJS }},
+        y: {{ .Date.Format "2006" | jsonify | safeJS }},
+        m: {{ .Date.Format "01" | jsonify | safeJS }}
+      }
+    {{- end -}}
+  {{- end -}}
+];
 
-      {{ $img := "" }}
-      {{ $width := 300 }}
-      {{ $height := 400 }}
-      {{ $aspectRatio := 0.75 }}
+(function () {
+  var ALL = window.SETTEE_PHOTOS || [];
+  var grid = document.getElementById("photosGrid");
+  var yearSel = document.getElementById("yearFilter");
+  var monthSel = document.getElementById("monthFilter");
+  var countEl = document.getElementById("photoCount");
+  var sentinel = document.getElementById("photosSentinel");
+  if (!grid || !yearSel || !monthSel) return;
 
-      {{ with resources.Get $src }}
-        {{ $img = . }}
-        {{ $width = .Width }}
-        {{ $height = .Height }}
-        {{ $aspectRatio = div (float $height) (float $width) }}
-      {{ else }}
-        {{ with $.Resources.GetMatch $src }}
-          {{ $img = . }}
-          {{ $width = .Width }}
-          {{ $height = .Height }}
-          {{ $aspectRatio = div (float $height) (float $width) }}
-        {{ else }}
-          {{ $aspectRatio = 1.33 }}
-        {{ end }}
-      {{ end }}
+  var MONTHS = ["","January","February","March","April","May","June","July","August","September","October","November","December"];
+  var BATCH = 24;
+  var filtered = [];
+  var rendered = 0;
 
-      {{ $lazyClass := "" }}
-      {{ if ne $date $currentYearMonth }}
-        {{ $lazyClass = "lazy-hidden" }}
-      {{ end }}
+  var years = Array.from(new Set(ALL.map(function (p) { return p.y; }))).sort().reverse();
+  yearSel.innerHTML = '<option value="all">All Years</option>' + years.map(function (y) { return '<option value="' + y + '">' + y + '</option>'; }).join("");
+  if (years.length) yearSel.value = years[0];
 
-      <a href="{{ $permalink }}"
-         class="photo-item {{ $lazyClass }}"
-         data-src="{{ $imgSrc }}"
-         data-date="{{ $date }}"
-         data-year="{{ $year }}"
-         data-month="{{ $month }}"
-         data-timestamp="{{ $timestamp }}"
-         data-aspect-ratio="{{ $aspectRatio }}"
-         style="--ar: {{ $aspectRatio }};">
-        <div class="photo-frame">
-          <div class="photo-media">
-            <img src="{{ $imgSrc }}"
-                 alt="Photo from {{ $date }}"
-                 loading="lazy"
-                 decoding="async"
-                 width="{{ $width }}"
-                 height="{{ $height }}">
-          </div>
-        </div>
-      </a>
-    {{ end }}
-
-  </div>
-
-  <div class="photos-loading" id="photosLoading">
-    <div class="photos-loading-spinner"></div>
-    <div>Loading more photos...</div>
-  </div>
-
-</div>
-
-<script src="https://cdn.jsdelivr.net/npm/imagesloaded@5/imagesloaded.pkgd.min.js"></script>
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-  const grid = document.querySelector('.photos-masonry-grid');
-  const yearFilter = document.getElementById('yearFilter');
-  const monthFilter = document.getElementById('monthFilter');
-  const photoCount = document.getElementById('photoCount');
-  const allPhotos = Array.from(document.querySelectorAll('.photo-item'));
-
-  const rowHeight = parseInt(getComputedStyle(grid).getPropertyValue('grid-auto-rows'));
-  const gap = parseInt(getComputedStyle(grid).getPropertyValue('gap'));
-
-  let rafId = null;
-  function scheduleResize() {
-    if (rafId) return;
-    rafId = requestAnimationFrame(() => {
-      resizeAllGridItems();
-      rafId = null;
-    });
+  function populateMonths() {
+    var y = yearSel.value;
+    var pool = y === "all" ? ALL : ALL.filter(function (p) { return p.y === y; });
+    var months = Array.from(new Set(pool.map(function (p) { return p.m; }))).sort().reverse();
+    monthSel.innerHTML = '<option value="all">All Months</option>' + months.map(function (m) {
+      return '<option value="' + m + '">' + (MONTHS[parseInt(m, 10)] || m) + '</option>';
+    }).join("");
+    monthSel.value = (y !== "all" && months.length) ? months[0] : "all";
   }
 
-  function resizeGridItem(item) {
-    if (item.classList.contains('filtered-hidden') ||
-        item.classList.contains('lazy-hidden')) {
-      return;
+  function makeCard(p, eager) {
+    var a = document.createElement("a");
+    a.href = p.u;
+    a.className = "photo-item";
+    var frame = document.createElement("div");
+    frame.className = "photo-frame";
+    var img = document.createElement("img");
+    img.alt = "Photo from " + p.d;
+    img.decoding = "async";
+    img.loading = eager ? "eager" : "lazy";
+    if (eager) img.setAttribute("fetchpriority", "high");
+    img.addEventListener("load", function () { img.classList.add("is-loaded"); }, { once: true });
+    img.addEventListener("error", function () { a.style.display = "none"; }, { once: true });
+    img.src = p.s;
+    if (img.complete && img.naturalWidth > 0) img.classList.add("is-loaded");
+    frame.appendChild(img);
+    a.appendChild(frame);
+    return a;
+  }
+
+  function appendNextBatch() {
+    if (rendered >= filtered.length) return;
+    var frag = document.createDocumentFragment();
+    var end = Math.min(filtered.length, rendered + BATCH);
+    for (var i = rendered; i < end; i++) {
+      frag.appendChild(makeCard(filtered[i], i < 4));
     }
-
-    const frame = item.querySelector('.photo-frame');
-    if (!frame) return;
-
-    const rowSpan = Math.ceil((frame.getBoundingClientRect().height + gap) / (rowHeight + gap));
-    item.style.gridRowEnd = 'span ' + rowSpan;
+    grid.appendChild(frag);
+    rendered = end;
   }
 
-  function resizeAllGridItems() {
-    const visiblePhotos = allPhotos.filter(p =>
-      !p.classList.contains('filtered-hidden') &&
-      !p.classList.contains('lazy-hidden')
-    );
-
-    const chunkSize = 50;
-    let index = 0;
-
-    function processChunk() {
-      const chunk = visiblePhotos.slice(index, index + chunkSize);
-      chunk.forEach(resizeGridItem);
-      index += chunkSize;
-      if (index < visiblePhotos.length) {
-        requestAnimationFrame(processChunk);
-      }
-    }
-
-    processChunk();
-  }
-
-  function getAvailableYearsAndMonths() {
-    const years = new Set();
-    const monthsByYear = {};
-
-    allPhotos.forEach(photo => {
-      const year = photo.dataset.year;
-      const month = photo.dataset.month;
-      years.add(year);
-
-      if (!monthsByYear[year]) {
-        monthsByYear[year] = new Set();
-      }
-      monthsByYear[year].add(month);
+  function applyFilter() {
+    var y = yearSel.value, m = monthSel.value;
+    filtered = ALL.filter(function (p) {
+      return (y === "all" || p.y === y) && (m === "all" || p.m === m);
     });
-
-    return {
-      years: Array.from(years).sort().reverse(),
-      monthsByYear: monthsByYear
-    };
+    countEl.textContent = filtered.length + (filtered.length === 1 ? " photo" : " photos");
+    grid.innerHTML = "";
+    rendered = 0;
+    appendNextBatch();
   }
 
-  function getCurrentYearMonth() {
-    const now = new Date();
-    return {
-      year: now.getFullYear().toString(),
-      month: (now.getMonth() + 1).toString().padStart(2, '0')
-    };
+  yearSel.addEventListener("change", function () { populateMonths(); applyFilter(); });
+  monthSel.addEventListener("change", applyFilter);
+
+  if ("IntersectionObserver" in window && sentinel) {
+    var io = new IntersectionObserver(function (entries) {
+      if (entries.some(function (e) { return e.isIntersecting; })) appendNextBatch();
+    }, { rootMargin: "600px 0px" });
+    io.observe(sentinel);
   }
 
-  const monthNames = [
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December'
-  ];
-
-  function populateYearFilter() {
-    const { years } = getAvailableYearsAndMonths();
-    const current = getCurrentYearMonth();
-
-    yearFilter.innerHTML = years.map(year =>
-      `<option value="${year}" ${year === current.year ? 'selected' : ''}>${year}</option>`
-    ).join('');
-  }
-
-  function populateMonthFilter(selectedYear) {
-    const { monthsByYear } = getAvailableYearsAndMonths();
-    const current = getCurrentYearMonth();
-    const months = monthsByYear[selectedYear] || new Set();
-
-    const sortedMonths = Array.from(months).sort().reverse();
-
-    monthFilter.innerHTML = '<option value="all">All Months</option>' +
-      sortedMonths.map(month => {
-        const monthName = monthNames[parseInt(month, 10) - 1];
-        const isSelected = selectedYear === current.year && month === current.month;
-        return `<option value="${month}" ${isSelected ? 'selected' : ''}>${monthName}</option>`;
-      }).join('');
-  }
-
-  function filterPhotos() {
-    const selectedYear = yearFilter.value;
-    const selectedMonth = monthFilter.value;
-
-    let visibleCount = 0;
-    const toShow = [];
-    const toHide = [];
-
-    allPhotos.forEach(photo => {
-      const photoYear = photo.dataset.year;
-      const photoMonth = photo.dataset.month;
-
-      let shouldShow = false;
-
-      if (selectedMonth === 'all') {
-        shouldShow = photoYear === selectedYear;
-      } else {
-        shouldShow = photoYear === selectedYear && photoMonth === selectedMonth;
-      }
-
-      if (shouldShow) {
-        toShow.push(photo);
-        visibleCount++;
-      } else {
-        toHide.push(photo);
-      }
-    });
-
-    toShow.forEach(photo => {
-      photo.classList.remove('filtered-hidden');
-      photo.classList.remove('lazy-hidden');
-    });
-
-    toHide.forEach(photo => {
-      photo.classList.add('filtered-hidden');
-      photo.style.gridRowEnd = '';
-    });
-
-    photoCount.textContent = `${visibleCount} photo${visibleCount !== 1 ? 's' : ''}`;
-
-    scheduleResize();
-    setTimeout(scheduleResize, 300);
-    setTimeout(scheduleResize, 900);
-
-    const visibleImages = toShow.map(p => p.querySelector('img'));
-    if (visibleImages.length > 0) {
-      imagesLoaded(visibleImages, () => {
-        scheduleResize();
-      }).on('progress', (instance, image) => {
-        const photoItem = image.img.closest('.photo-item');
-        if (photoItem) {
-          image.img.classList.add('loaded');
-          resizeGridItem(photoItem);
-        }
-      });
-    }
-
-    resetInfiniteScroll();
-  }
-
-  yearFilter.addEventListener('change', function () {
-    populateMonthFilter(this.value);
-    filterPhotos();
-  });
-
-  monthFilter.addEventListener('change', filterPhotos);
-
-  let resizeTimeout;
-  window.addEventListener('resize', () => {
-    clearTimeout(resizeTimeout);
-    resizeTimeout = setTimeout(scheduleResize, 150);
-  });
-
-  const gridResizeObserver = new ResizeObserver(() => {
-    scheduleResize();
-  });
-  gridResizeObserver.observe(grid);
-
-  const observer = new IntersectionObserver(entries => {
-    entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add('in-view');
-        observer.unobserve(entry.target);
-      }
-    });
-  }, {
-    threshold: 0.1,
-    rootMargin: '50px'
-  });
-
-  allPhotos.forEach(item => observer.observe(item));
-
-  function setupImageMonitoring() {
-    imagesLoaded(grid, { background: false }, () => {
-      scheduleResize();
-    }).on('progress', (instance, image) => {
-      const photoItem = image.img.closest('.photo-item');
-      if (photoItem) {
-        image.img.classList.add('loaded');
-        resizeGridItem(photoItem);
-      }
-    });
-  }
-
-  setupImageMonitoring();
-
-  let isLoadingMore = false;
-  let loadedMonths = new Set();
-  const LOAD_THRESHOLD = 800;
-
-  function initializeLoadedMonths() {
-    const current = getCurrentYearMonth();
-    loadedMonths = new Set([`${current.year}-${current.month}`]);
-  }
-
-  function resetInfiniteScroll() {
-    const selectedYear = yearFilter.value;
-    const selectedMonth = monthFilter.value;
-
-    if (selectedMonth !== 'all') {
-      loadedMonths = new Set([`${selectedYear}-${selectedMonth}`]);
-    } else {
-      loadedMonths.clear();
-      allPhotos.forEach(photo => {
-        if (!photo.classList.contains('filtered-hidden')) {
-          loadedMonths.add(photo.dataset.date);
-        }
-      });
-    }
-  }
-
-  function getNextMonthToLoad() {
-    const selectedYear = yearFilter.value;
-    const selectedMonth = monthFilter.value;
-
-    if (selectedMonth === 'all') return null;
-
-    const visiblePhotos = allPhotos.filter(p =>
-      !p.classList.contains('filtered-hidden') &&
-      !p.classList.contains('lazy-hidden')
-    );
-
-    if (visiblePhotos.length === 0) return null;
-
-    const sorted = [...visiblePhotos].sort((a, b) =>
-      parseInt(a.dataset.timestamp, 10) - parseInt(b.dataset.timestamp, 10)
-    );
-
-    const oldestPhoto = sorted[0];
-    const oldestDate = new Date(parseInt(oldestPhoto.dataset.timestamp, 10) * 1000);
-
-    const prevMonth = new Date(oldestDate.getFullYear(), oldestDate.getMonth() - 1, 1);
-    const prevMonthKey = `${prevMonth.getFullYear()}-${(prevMonth.getMonth() + 1).toString().padStart(2, '0')}`;
-
-    const hasPhotosInMonth = allPhotos.some(p =>
-      p.dataset.date === prevMonthKey &&
-      p.dataset.year === selectedYear
-    );
-
-    if (hasPhotosInMonth && !loadedMonths.has(prevMonthKey)) {
-      return prevMonthKey;
-    }
-
-    return null;
-  }
-
-  function loadPreviousMonth() {
-    if (isLoadingMore) return;
-
-    const nextMonth = getNextMonthToLoad();
-    if (!nextMonth) return;
-
-    isLoadingMore = true;
-    const loadingEl = document.getElementById('photosLoading');
-    loadingEl.classList.add('active');
-
-    const loadFn = () => {
-      const photosToLoad = allPhotos.filter(p => p.dataset.date === nextMonth);
-
-      photosToLoad.forEach(photo => {
-        photo.classList.remove('lazy-hidden');
-        photo.classList.remove('filtered-hidden');
-      });
-
-      loadedMonths.add(nextMonth);
-
-      const visibleCount = allPhotos.filter(p =>
-        !p.classList.contains('filtered-hidden') &&
-        !p.classList.contains('lazy-hidden')
-      ).length;
-      photoCount.textContent = `${visibleCount} photo${visibleCount !== 1 ? 's' : ''}`;
-
-      scheduleResize();
-
-      const newImages = photosToLoad.map(p => p.querySelector('img'));
-      imagesLoaded(newImages, () => {
-        scheduleResize();
-        loadingEl.classList.remove('active');
-        isLoadingMore = false;
-      }).on('progress', (instance, image) => {
-        const photoItem = image.img.closest('.photo-item');
-        if (photoItem) {
-          image.img.classList.add('loaded');
-          resizeGridItem(photoItem);
-        }
-      });
-    };
-
-    if ('requestIdleCallback' in window) {
-      requestIdleCallback(loadFn);
-    } else {
-      setTimeout(loadFn, 100);
-    }
-  }
-
-  function isNearBottom() {
-    const scrollPosition = window.innerHeight + window.scrollY;
-    const pageHeight = document.documentElement.scrollHeight;
-    return scrollPosition >= pageHeight - LOAD_THRESHOLD;
-  }
-
-  let scrollTimeout;
-  window.addEventListener('scroll', () => {
-    if (scrollTimeout) return;
-    scrollTimeout = setTimeout(() => {
-      if (isNearBottom() && !isLoadingMore) {
-        loadPreviousMonth();
-      }
-      scrollTimeout = null;
-    }, 150);
-  }, { passive: true });
-
-  const current = getCurrentYearMonth();
-
-  populateYearFilter();
-  populateMonthFilter(current.year);
-  initializeLoadedMonths();
-  filterPhotos();
-});
+  populateMonths();
+  applyFilter();
+})();
 </script>
-
 {{ end }}

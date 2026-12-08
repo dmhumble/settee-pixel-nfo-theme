@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.19-dithercards",
+  "version": "v1.4.20-fastphotos",
   "updated": "2026-12-07",
   "entries": [
+    {
+      "v": "v1.4.20-fastphotos",
+      "date": "2026-12-07",
+      "short": "Rebuilt /photos with pure CSS masonry, content-visibility: auto, zero external JS, and 24-photo IntersectionObserver batching + dither fade-in"
+    },
     {
       "v": "v1.4.19-dithercards",
       "date": "2026-12-07",
