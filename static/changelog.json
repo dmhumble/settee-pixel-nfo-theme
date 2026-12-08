@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.15-moresignals",
+  "version": "v1.4.16-bentoarchive",
   "updated": "2026-12-07",
   "entries": [
+    {
+      "v": "v1.4.16-bentoarchive",
+      "date": "2026-12-07",
+      "short": "Responsive bento/masonry layout on /archive, /categories/* & More Signals (no stretched text cards) + unified category card theme & dropdown nav"
+    },
     {
       "v": "v1.4.15-moresignals",
       "date": "2026-12-07",

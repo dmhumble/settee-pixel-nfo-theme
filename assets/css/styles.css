@@ -2984,11 +2984,10 @@ select:hover, select:focus {
 .photo-media img, .photo-media video { width: 100%; height: auto; display: block; }
 .photos-loading { text-align: center; padding: 28px 0; color: var(--muted); }
 
-/* Shared Archive & Category Card System (zero scene-change repaint lag!) */
+/* Shared Archive & Category Bento/Masonry Card System (cards hug natural height, zero stretched gaps!) */
 .archive-card-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
-  gap: 16px;
+  columns: 3 290px;
+  column-gap: 16px;
 }
 .archive-card {
   display: flex;
@@ -2999,8 +2998,9 @@ select:hover, select:focus {
   border-radius: 6px;
   background: var(--bg-soft);
   border: 1px solid var(--rule-strong);
-  content-visibility: auto;
-  contain-intrinsic-size: 168px;
+  break-inside: avoid;
+  -webkit-column-break-inside: avoid;
+  margin-bottom: 16px;
   transition: border-color 0.18s ease, transform 0.18s ease;
 }
 .archive-card:hover {
