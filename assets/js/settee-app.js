@@ -2678,13 +2678,26 @@
         return `${mos}MO AGO`;
       },
 
+      decodeBlipText(raw) {
+        let s = String(raw || "");
+        if (!s.includes("&")) return s;
+        if (!this._entityEl) this._entityEl = document.createElement("textarea");
+        for (let i = 0; i < 2 && s.includes("&"); i++) {
+          this._entityEl.innerHTML = s;
+          const next = this._entityEl.value;
+          if (next === s) break;
+          s = next;
+        }
+        return s;
+      },
+
       renderBlip() {
         const blips = (window.SETTEE_DATA && window.SETTEE_DATA.blips) || [];
         if (!blips.length) return;
         this.blipIdx = (this.blipIdx + blips.length) % blips.length;
         const b = blips[this.blipIdx];
 
-        const text = (b.text || "(visual blip)").toLowerCase();
+        const text = this.decodeBlipText(b.text || "(visual blip)").toLowerCase();
         const counterText = `${this.blipIdx + 1}/${blips.length}`;
         const cleanDate = (b.date || "2026").split("//")[0].trim().toUpperCase();
         const ago = this.formatTimeAgo(b.timestamp || b.date);
@@ -2972,9 +2985,13 @@
           sourceLabel = ytId || rawType === "YT" ? "WATCH ON YOUTUBE ↗"
             : spotifyEmbed ? "OPEN IN SPOTIFY ↗"
             : "OPEN SOURCE ↗";
-          document.getElementById("media-modal-caption").textContent = (b.text || "").toLowerCase();
+          document.getElementById("media-modal-caption").textContent = this.decodeBlipText(b.text || "").toLowerCase();
         } else {
-          stage.innerHTML = `<div class="media-modal-textonly">${(b.text || "(blip)").toLowerCase()}</div>`;
+          stage.innerHTML = "";
+          const txtBox = document.createElement("div");
+          txtBox.className = "media-modal-textonly";
+          txtBox.textContent = this.decodeBlipText(b.text || "(blip)").toLowerCase();
+          stage.appendChild(txtBox);
           document.getElementById("media-modal-caption").textContent = "";
         }
 

@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.22-crispcards",
-  "updated": "2026-12-07",
+  "version": "v1.4.23-cleanblips",
+  "updated": "2026-12-08",
   "entries": [
+    {
+      "v": "v1.4.23-cleanblips",
+      "date": "2026-12-08",
+      "short": "Clean HTML entity decoding (&ndash;, &mdash;, numeric/hex emojis) + color emoji font fallback in Recent Blips & media modal"
+    },
     {
       "v": "v1.4.22-crispcards",
       "date": "2026-12-07",

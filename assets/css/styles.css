@@ -47,7 +47,7 @@
 
   /* Locked Micro-UI: pixel-locked 8px Silkscreen | Default Title Font: IBM Plex Sans */
   --font-display: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
-  --font-body: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  --font-body: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
   --font-micro: "Silkscreen", monospace;
   --micro-size: 16px;
   --micro-zoom: 0.5;
