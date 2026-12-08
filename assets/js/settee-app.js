@@ -675,6 +675,7 @@
         try { this.initBlipDragAndPin(); } catch (_) {}
         this.initTopDrawer();
         this.initMediaModal();
+        try { this.initInlineHlsVideos(); } catch (_) {}
         this.bindEvents();
         this.applySettingsUI();
         try { this.renderRantings(); } catch (_) {}
@@ -1752,6 +1753,7 @@
           try { try { this.renderRantings(); } catch (_) {} } catch (_) {}
           try { try { this.renderVisuals(); } catch (_) {} } catch (_) {}
           try { this.initSidebarReorder(); } catch (_) {}
+          try { this.initInlineHlsVideos(); } catch (_) {}
           try { this.bindMainEvents(); } catch (_) {}
           try { this.initSomaPlayer(); } catch (_) {}
 
@@ -2752,6 +2754,52 @@
 
         const preview = document.getElementById("chill-blip-preview");
         if (preview) preview.textContent = text;
+      },
+
+      initInlineHlsVideos() {
+        const vids = Array.from(document.querySelectorAll("video")).filter((v) => {
+          if (v.dataset.hlsBound === "1") return false;
+          const s = v.getAttribute("src") || v.querySelector("source")?.getAttribute("src") || "";
+          return /\.m3u8(\?|$)/i.test(s);
+        });
+        if (!vids.length) return;
+        const needPolyfill = vids.filter((v) => !v.canPlayType("application/vnd.apple.mpegurl"));
+        if (!needPolyfill.length) {
+          vids.forEach((v) => { v.dataset.hlsBound = "1"; });
+          return;
+        }
+        const loadHls = () => {
+          if (window.Hls) return Promise.resolve(window.Hls);
+          if (!window._setteeHlsPromise) {
+            window._setteeHlsPromise = new Promise((res, rej) => {
+              const s = document.createElement("script");
+              s.src = "https://cdn.jsdelivr.net/npm/hls.js@1";
+              s.onload = () => res(window.Hls);
+              s.onerror = rej;
+              document.head.appendChild(s);
+            });
+          }
+          return window._setteeHlsPromise;
+        };
+        loadHls().then((Hls) => {
+          if (!Hls || !Hls.isSupported()) return;
+          needPolyfill.forEach((v) => {
+            if (v.dataset.hlsBound === "1") return;
+            const srcEl = v.querySelector("source");
+            const url = v.getAttribute("src") || srcEl?.getAttribute("src") || "";
+            if (!url) return;
+            v.dataset.hlsBound = "1";
+            v.removeAttribute("src");
+            if (srcEl) srcEl.remove();
+            const hls = new Hls({ autoStartLoad: false });
+            hls.loadSource(url);
+            hls.attachMedia(v);
+            let started = false;
+            const start = () => { if (!started) { started = true; hls.startLoad(); } };
+            v.addEventListener("play", start, { once: true });
+            v.addEventListener("pointerdown", start, { once: true });
+          });
+        }).catch(() => {});
       },
 
       initMediaModal() {
