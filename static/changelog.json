@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.21-more3x3",
+  "version": "v1.4.22-crispcards",
   "updated": "2026-12-07",
   "entries": [
+    {
+      "v": "v1.4.22-crispcards",
+      "date": "2026-12-07",
+      "short": "Crisp readable date & OPEN ↗ font sizes on More Signals cards + full uncut text for blips"
+    },
     {
       "v": "v1.4.21-more3x3",
       "date": "2026-12-07",

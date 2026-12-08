@@ -245,7 +245,8 @@ window.SETTEE_DATA = {
       items: [
         {{- range $i, $p := $relPool -}}
         {{- if $i }},{{ end }}
-        {{- $plain := $p.Plain | htmlUnescape | strings.TrimSpace | truncate 130 -}}
+        {{- $rawPlain := $p.Plain | htmlUnescape | strings.TrimSpace -}}
+        {{- $plain := cond (gt (len $rawPlain) 320) ($rawPlain | truncate 160) $rawPlain -}}
         {{- $pm := partial "card_media.html" $p -}}
         {{- $mType := cond (ne $pm.type "") $pm.type "TEXT" }}
         {
