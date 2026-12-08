@@ -26,6 +26,56 @@ window.SETTEE_DATA = {
           {{- $firstImg = printf "/%s" $cleanPath -}}
         {{- end -}}
       {{- end -}}
+    {{- end -}}
+    {{- $vidMatch := findRE `<video[^>]+>` $p.Content 1 -}}
+    {{- $firstVid := "" -}}
+    {{- $firstPoster := "" -}}
+    {{- if $vidMatch -}}
+      {{- $vt := index $vidMatch 0 -}}
+      {{- if findRE `src="([^"]+)"` $vt -}}
+        {{- $firstVid = replaceRE `.*src="([^"]+)".*` "$1" $vt -}}
+      {{- end -}}
+      {{- if findRE `poster="([^"]+)"` $vt -}}
+        {{- $firstPoster = replaceRE `.*poster="([^"]+)".*` "$1" $vt -}}
+      {{- end -}}
+    {{- end -}}
+    {{- $audMatch := findRE `<audio[^>]+>` $p.Content 1 -}}
+    {{- $firstAud := "" -}}
+    {{- if $audMatch -}}
+      {{- $at := index $audMatch 0 -}}
+      {{- if findRE `src="([^"]+)"` $at -}}
+        {{- $firstAud = replaceRE `.*src="([^"]+)".*` "$1" $at -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if and (not $firstVid) $vidMatch -}}
+      {{- $srcMatch := findRE `<source[^>]+src="([^"]+)"` $p.Content 1 -}}
+      {{- if $srcMatch -}}
+        {{- $firstVid = replaceRE `.*src="([^"]+)".*` "$1" (index $srcMatch 0) -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if and (not $firstAud) $audMatch -}}
+      {{- $srcMatch := findRE `<source[^>]+src="([^"]+)"` $p.Content 1 -}}
+      {{- if $srcMatch -}}
+        {{- $firstAud = replaceRE `.*src="([^"]+)".*` "$1" (index $srcMatch 0) -}}
+      {{- end -}}
+    {{- end -}}
+    {{- $ytMatch := findRE `https?://(?:www\.|m\.)?(?:youtube\.com/(?:watch\?[^"'\s<>]*v=|shorts/|embed/)|youtu\.be/)([A-Za-z0-9_-]{11})` $p.Content 1 -}}
+    {{- $firstYt := "" -}}
+    {{- $ytThumb := "" -}}
+    {{- if $ytMatch -}}
+      {{- $ytId := replaceRE `.*(?:v=|shorts/|embed/|youtu\.be/)([A-Za-z0-9_-]{11}).*` "$1" (index $ytMatch 0) -}}
+      {{- $firstYt = printf "https://www.youtube.com/watch?v=%s" $ytId -}}
+      {{- $ytThumb = printf "https://i.ytimg.com/vi/%s/hqdefault.jpg" $ytId -}}
+    {{- end -}}
+    {{- $spMatch := findRE `https?://open\.spotify\.com/(?:embed/)?(?:track|album|playlist|episode|show)/[A-Za-z0-9]+` $p.Content 1 -}}
+    {{- $firstSp := "" -}}
+    {{- if $spMatch -}}
+      {{- $firstSp = index $spMatch 0 -}}
+    {{- end -}}
+    {{- if and (not $firstImg) $firstPoster -}}
+      {{- $firstImg = $firstPoster -}}
+    {{- else if and (not $firstImg) $ytThumb -}}
+      {{- $firstImg = $ytThumb -}}
     {{- end }}
     {
       date: {{ $p.Date.Format "02 Jan 2006 // 15:04" | jsonify | safeJS }},
@@ -33,6 +83,7 @@ window.SETTEE_DATA = {
       text: {{ $p.Plain | htmlUnescape | strings.TrimSpace | jsonify | safeJS }},
       url: {{ $p.Permalink | jsonify | safeJS }},
       image: {{ if $firstImg }}{{ $firstImg | jsonify | safeJS }}{{ else }}null{{ end }},
+      media: {{ if $firstVid }}{ type: "VIDEO", thumb: {{ if $firstPoster }}{{ $firstPoster | jsonify | safeJS }}{{ else if $firstImg }}{{ $firstImg | jsonify | safeJS }}{{ else }}null{{ end }}, src: {{ $firstVid | jsonify | safeJS }}, url: {{ $p.Permalink | jsonify | safeJS }} }{{ else if $firstYt }}{ type: "YOUTUBE", thumb: {{ if $firstImg }}{{ $firstImg | jsonify | safeJS }}{{ else }}{{ $ytThumb | jsonify | safeJS }}{{ end }}, src: {{ $firstYt | jsonify | safeJS }}, url: {{ $p.Permalink | jsonify | safeJS }} }{{ else if $firstSp }}{ type: "SPOTIFY", thumb: {{ if $firstImg }}{{ $firstImg | jsonify | safeJS }}{{ else }}null{{ end }}, src: {{ $firstSp | jsonify | safeJS }}, url: {{ $p.Permalink | jsonify | safeJS }} }{{ else if $firstAud }}{ type: "AUDIO", thumb: {{ if $firstImg }}{{ $firstImg | jsonify | safeJS }}{{ else }}null{{ end }}, src: {{ $firstAud | jsonify | safeJS }}, url: {{ $p.Permalink | jsonify | safeJS }} }{{ else }}null{{ end }},
       crossposts: {}
     }
     {{- end -}}

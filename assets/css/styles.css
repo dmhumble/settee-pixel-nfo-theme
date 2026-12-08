@@ -1523,11 +1523,10 @@ a { color: inherit; text-decoration: none; }
 }
 .updates-ver {
   color: var(--accent-2);
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
   white-space: nowrap;
-  max-width: 152px;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  flex-shrink: 0;
+  font-size: 9px;
 }
 .updates-summary {
   margin: 0;

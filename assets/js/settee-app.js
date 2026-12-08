@@ -2686,16 +2686,20 @@
         const ago = this.formatTimeAgo(b.timestamp || b.date);
         const dateLine = ago && ago !== cleanDate ? `${cleanDate} · ${ago}` : cleanDate;
 
-        // Full-width media ABOVE text (supports image, video, youtube, spotify -> opens slick lightbox modal!)
+        // Full-width media ABOVE text (supports image, video, audio, youtube, spotify -> opens slick lightbox modal!)
         const m = b.media || (b.image ? { type: "IMG", thumb: b.image, src: b.image, url: b.url } : null);
         let mediaHtml = "";
         if (m && (m.thumb || m.src)) {
           const kind = (m.type || "IMG").toUpperCase();
-          const isPlayable = ["YT", "YOUTUBE", "VID", "VIDEO", "SPOTIFY"].includes(kind);
+          const isPlayable = ["YT", "YOUTUBE", "VID", "VIDEO", "AUD", "AUDIO", "SPOTIFY"].includes(kind);
           const expandText = isPlayable ? "▶ PLAY" : "⤢ VIEW";
+          const thumbUrl = m.thumb || (!isPlayable ? m.src : "");
+          const visualInner = thumbUrl
+            ? `<img src="${thumbUrl}" alt="" loading="lazy" />`
+            : `<div class="blip-media-placeholder micro" style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;min-height:84px;background:linear-gradient(135deg,rgba(20,28,42,0.95),rgba(11,14,20,0.98));color:var(--accent-2);letter-spacing:0.14em;">▶ ${kind}</div>`;
           mediaHtml = `
             <button type="button" class="blip-media-slot" data-open-blip-modal="true" title="Open ${kind} preview">
-              <img src="${m.thumb || m.src}" alt="" loading="lazy" />
+              ${visualInner}
               <span class="blip-media-badge micro">${kind}</span>
               <span class="blip-media-expand micro">${expandText}</span>
             </button>
@@ -2808,6 +2812,7 @@
           const ytId = this.parseYouTubeId(url);
           const spotifyEmbed = this.parseSpotifyEmbed(url);
           const isVideoFile = /\.(mp4|webm|mov|m4v)(\?|$)/i.test(url) || rawType === "VID" || rawType === "VIDEO";
+          const isAudioFile = /\.(mp3|m4a|wav|ogg|aac|opus)(\?|$)/i.test(url) || rawType === "AUD" || rawType === "AUDIO";
 
           if (ytId) {
             kindLabel = "YOUTUBE";
@@ -2817,10 +2822,13 @@
             kindLabel = "SPOTIFY";
             if (dialog) dialog.classList.add("is-spotify");
             stage.innerHTML = `<iframe class="media-modal-embed is-spotify" src="${spotifyEmbed}" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" title="Spotify player"></iframe>`;
-          } else if (isVideoFile && /\.(mp4|webm|mov|m4v)(\?|$)/i.test(url)) {
+          } else if (isVideoFile) {
             kindLabel = "VIDEO";
             if (dialog) dialog.classList.add("is-wide");
             stage.innerHTML = `<video src="${url}" poster="${m.thumb || ""}" controls autoplay playsinline></video>`;
+          } else if (isAudioFile) {
+            kindLabel = "AUDIO";
+            stage.innerHTML = `<div style="padding:28px 20px;width:100%;max-width:520px;display:flex;flex-direction:column;align-items:center;gap:16px;">${m.thumb ? `<img src="${m.thumb}" alt="" style="max-height:220px;border-radius:8px;" />` : ""}<audio src="${url}" controls autoplay style="width:100%;"></audio></div>`;
           } else {
             kindLabel = rawType === "YT" ? "YOUTUBE" : (rawType || "IMAGE");
             stage.innerHTML = `<img src="${m.src || m.thumb}" alt="" />`;

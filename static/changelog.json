@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.10-cleanmeta",
+  "version": "v1.4.11-videoblip",
   "updated": "2026-12-07",
   "entries": [
+    {
+      "v": "v1.4.11-videoblip",
+      "date": "2026-12-07",
+      "short": "Images, video, audio, YouTube & Spotify now all render & play in Recent Blips; full uncut version names in Site Updates"
+    },
     {
       "v": "v1.4.10-cleanmeta",
       "date": "2026-12-07",
