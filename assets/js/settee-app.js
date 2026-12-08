@@ -2816,6 +2816,23 @@
         window.addEventListener("keydown", (e) => {
           if (e.key === "Escape" && this.modalOpen) this.closeMediaModal();
         });
+        document.addEventListener("click", (e) => {
+          const btn = e.target.closest("[data-open-archive-modal]");
+          if (!btn) return;
+          e.preventDefault();
+          const type = btn.dataset.mediaType || "IMG";
+          const src = btn.dataset.mediaSrc || "";
+          const thumb = btn.dataset.mediaThumb || "";
+          const url = btn.dataset.mediaUrl || "#";
+          this.openMediaModal({
+            date: btn.dataset.mediaDate || "",
+            text: btn.dataset.mediaCaption || "",
+            url,
+            image: thumb || null,
+            media: { type, thumb: thumb || null, src, url },
+            crossposts: {},
+          });
+        });
       },
 
       stepModalBlip(dir) {

@@ -20,9 +20,105 @@
   <div class="h-feed archive-card-grid">
     {{ range $posts }}
       {{- $plain := .Plain | htmlUnescape | truncate 160 -}}
+      {{- $imgMatch := findRE `<img[^>]+src="([^"]+)"` .Content 1 -}}
+      {{- $firstImg := "" -}}
+      {{- if $imgMatch -}}
+        {{- $firstImg = replaceRE `.*src="([^"]+)".*` "$1" (index $imgMatch 0) -}}
+        {{- if and (not (hasPrefix $firstImg "http")) (not (hasPrefix $firstImg "//")) -}}
+          {{- $cleanPath := strings.TrimPrefix "/" $firstImg -}}
+          {{- $base := $.Site.Params.uploads_base | default "" -}}
+          {{- if $base -}}
+            {{- $firstImg = printf "%s/%s" (strings.TrimSuffix "/" $base) $cleanPath -}}
+          {{- else -}}
+            {{- $firstImg = printf "/%s" $cleanPath -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+      {{- $vidMatch := findRE `<video[^>]+>` .Content 1 -}}
+      {{- $firstVid := "" -}}
+      {{- $firstPoster := "" -}}
+      {{- if $vidMatch -}}
+        {{- $vt := index $vidMatch 0 -}}
+        {{- if findRE `src="([^"]+)"` $vt -}}
+          {{- $firstVid = replaceRE `.*src="([^"]+)".*` "$1" $vt -}}
+        {{- end -}}
+        {{- if findRE `poster="([^"]+)"` $vt -}}
+          {{- $firstPoster = replaceRE `.*poster="([^"]+)".*` "$1" $vt -}}
+        {{- end -}}
+      {{- end -}}
+      {{- if and (not $firstVid) $vidMatch -}}
+        {{- $srcMatch := findRE `<source[^>]+src="([^"]+)"` .Content 1 -}}
+        {{- if $srcMatch -}}
+          {{- $firstVid = replaceRE `.*src="([^"]+)".*` "$1" (index $srcMatch 0) -}}
+        {{- end -}}
+      {{- end -}}
+      {{- $audMatch := findRE `<audio[^>]+>` .Content 1 -}}
+      {{- $firstAud := "" -}}
+      {{- if $audMatch -}}
+        {{- $at := index $audMatch 0 -}}
+        {{- if findRE `src="([^"]+)"` $at -}}
+          {{- $firstAud = replaceRE `.*src="([^"]+)".*` "$1" $at -}}
+        {{- end -}}
+      {{- end -}}
+      {{- if and (not $firstAud) $audMatch -}}
+        {{- $srcMatch := findRE `<source[^>]+src="([^"]+)"` .Content 1 -}}
+        {{- if $srcMatch -}}
+          {{- $firstAud = replaceRE `.*src="([^"]+)".*` "$1" (index $srcMatch 0) -}}
+        {{- end -}}
+      {{- end -}}
+      {{- $ytMatch := findRE `https?://(?:www\.|m\.)?(?:youtube\.com/(?:watch\?[^"'\s<>]*v=|shorts/|embed/)|youtu\.be/)([A-Za-z0-9_-]{11})` .Content 1 -}}
+      {{- $firstYt := "" -}}
+      {{- $ytThumb := "" -}}
+      {{- if $ytMatch -}}
+        {{- $ytId := replaceRE `.*(?:v=|shorts/|embed/|youtu\.be/)([A-Za-z0-9_-]{11}).*` "$1" (index $ytMatch 0) -}}
+        {{- $firstYt = printf "https://www.youtube.com/watch?v=%s" $ytId -}}
+        {{- $ytThumb = printf "https://i.ytimg.com/vi/%s/hqdefault.jpg" $ytId -}}
+      {{- end -}}
+      {{- $spMatch := findRE `https?://open\.spotify\.com/(?:embed/)?(?:track|album|playlist|episode|show)/[A-Za-z0-9]+` .Content 1 -}}
+      {{- $firstSp := "" -}}
+      {{- if $spMatch -}}
+        {{- $firstSp = index $spMatch 0 -}}
+      {{- end -}}
+
+      {{- $mType := "" -}}
+      {{- $mSrc := "" -}}
+      {{- $mThumb := "" -}}
+      {{- $mPlayable := false -}}
+      {{- if $firstVid -}}
+        {{- $mType = "VIDEO" -}}{{- $mSrc = $firstVid -}}{{- $mThumb = cond (ne $firstPoster "") $firstPoster $firstImg -}}{{- $mPlayable = true -}}
+      {{- else if $firstYt -}}
+        {{- $mType = "YOUTUBE" -}}{{- $mSrc = $firstYt -}}{{- $mThumb = cond (ne $firstImg "") $firstImg $ytThumb -}}{{- $mPlayable = true -}}
+      {{- else if $firstSp -}}
+        {{- $mType = "SPOTIFY" -}}{{- $mSrc = $firstSp -}}{{- $mThumb = $firstImg -}}{{- $mPlayable = true -}}
+      {{- else if $firstAud -}}
+        {{- $mType = "AUDIO" -}}{{- $mSrc = $firstAud -}}{{- $mThumb = $firstImg -}}{{- $mPlayable = true -}}
+      {{- else if $firstImg -}}
+        {{- $mType = "IMG" -}}{{- $mSrc = $firstImg -}}{{- $mThumb = $firstImg -}}
+      {{- end -}}
+
       <article class="h-entry archive-card">
         <div>
           <time class="dt-published micro archive-card-date" datetime="{{ .Date.Format "2006-01-02T15:04:05-0700" }}">{{ .Date.Format "02 JAN 2006" }}</time>
+          {{ if $mType }}
+            <button type="button"
+              class="blip-media-slot archive-media-slot"
+              data-open-archive-modal="true"
+              data-media-type="{{ $mType }}"
+              data-media-src="{{ $mSrc }}"
+              data-media-thumb="{{ $mThumb }}"
+              data-media-url="{{ .Permalink }}"
+              data-media-date="{{ .Date.Format "02 JAN 2006" }}"
+              data-media-caption="{{ if .Title }}{{ .Title | htmlUnescape }}{{ else }}{{ $plain }}{{ end }}"
+              title="Open {{ $mType }} in modal">
+              {{ if $mThumb }}
+                <img src="{{ $mThumb }}" alt="" loading="lazy" decoding="async" />
+              {{ else }}
+                <div class="blip-media-placeholder micro" style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;min-height:96px;background:linear-gradient(135deg,rgba(20,28,42,0.95),rgba(11,14,20,0.98));color:var(--accent-2);letter-spacing:0.14em;">▶ {{ $mType }}</div>
+              {{ end }}
+              <span class="blip-media-badge micro">{{ $mType }}</span>
+              <span class="blip-media-expand micro">{{ if $mPlayable }}▶ PLAY{{ else }}⤢ VIEW{{ end }}</span>
+            </button>
+          {{ end }}
           {{ if .Title }}
             <h2 class="p-name archive-card-title" style="margin-top:8px;">
               <a href="{{ .Permalink }}">{{ .Title | lower }}</a>

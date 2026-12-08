@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.13-posthls",
+  "version": "v1.4.14-archivemedia",
   "updated": "2026-12-07",
   "entries": [
+    {
+      "v": "v1.4.14-archivemedia",
+      "date": "2026-12-07",
+      "short": "Archive cards now display images, videos, audio, YouTube & Spotify previews that open in the lightbox modal; OPEN ↗ goes to the post"
+    },
     {
       "v": "v1.4.13-posthls",
       "date": "2026-12-07",

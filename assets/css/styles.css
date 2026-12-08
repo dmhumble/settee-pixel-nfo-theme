@@ -3471,3 +3471,11 @@ select:hover, select:focus {
   font-weight: 400;
   margin: 0;
 }
+
+/* Archive card media preview slot (images, video, audio, YouTube, Spotify -> opens #media-modal) */
+.archive-media-slot {
+  margin: 10px 0 4px;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 170px;
+}
