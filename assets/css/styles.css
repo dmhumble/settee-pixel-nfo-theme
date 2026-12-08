@@ -3008,7 +3008,7 @@ select:hover, select:focus {
   transform: translateY(-1px);
 }
 .archive-card-date {
-  color: var(--muted);
+  color: rgba(176, 190, 212, 0.86);
   display: inline-block;
 }
 .archive-card:hover .archive-card-date {
@@ -3030,7 +3030,7 @@ select:hover, select:focus {
   color: var(--accent-2);
 }
 .archive-card-body {
-  color: var(--muted);
+  color: rgba(232, 238, 248, 0.84);
   font-size: 13.5px;
   line-height: 1.55;
   overflow-wrap: anywhere;

@@ -1,15 +1,16 @@
 {{ define "main" }}
 {{- $categories := ($.Site.GetPage "taxonomyTerm" "categories").Pages -}}
 {{- $paginator := .Paginate (where .Data.Pages.ByDate.Reverse "Type" "post") (index .Site.Params "archive-paginate" | default 25) -}}
+{{- $curCatPerm := .Permalink -}}
 <section class="archive-shell" style="max-width:1120px;margin:0 auto;">
   <div class="section-head" style="flex-wrap:wrap;gap:12px;">
-    <span class="section-kicker micro"><strong>CAT</strong> // {{ .Title | upper }} · {{ len .Data.Pages }}</span>
+    <span class="section-kicker micro"><strong>CAT</strong> // {{ .Title | upper }} · {{ len .Data.Pages }} POSTS</span>
     <div style="display:inline-flex;align-items:center;gap:12px;flex-wrap:wrap;">
       {{ if gt (len $categories) 0 }}
         <select class="archive-filter-select" aria-label="Switch Category" onchange="if(this.value) window.location.href=this.value">
-          <option value="">Switch Category…</option>
+          <option value="{{ "/archive/" | relURL }}">All Categories ({{ len $categories }})</option>
           {{ range $categories }}
-            <option value="{{ .Permalink }}" {{ if eq .Title $.Title }}selected{{ end }}>{{ .Title }}</option>
+            <option value="{{ .Permalink }}"{{ if eq .Permalink $curCatPerm }} selected{{ end }}>{{ .Title }}</option>
           {{ end }}
         </select>
       {{ end }}
@@ -20,32 +21,37 @@
 
   <div class="h-feed archive-card-grid">
     {{ range $paginator.Pages }}
-      {{- $plain := .Plain | htmlUnescape | truncate 220 -}}
+      {{- $plain := .Plain | htmlUnescape | truncate 160 -}}
+      {{- $m := partial "card_media.html" . -}}
       <article class="h-entry archive-card">
         <div>
-          <time class="dt-published micro archive-card-date" datetime="{{ .Date.Format "2006-01-02 15:04:05 -0700" }}">{{ .Date.Format "02 JAN 2006 // 15:04" }}</time>
+          <time class="dt-published micro archive-card-date" datetime="{{ .Date.Format "2006-01-02T15:04:05-0700" }}">{{ .Date.Format "02 JAN 2006" }}</time>
+          {{ if $m.type }}
+            <button type="button"
+              class="blip-media-slot archive-media-slot"
+              data-open-archive-modal="true"
+              data-media-type="{{ $m.type }}"
+              data-media-src="{{ $m.src }}"
+              data-media-thumb="{{ $m.thumb }}"
+              data-media-url="{{ .Permalink }}"
+              data-media-date="{{ .Date.Format "02 JAN 2006" }}"
+              data-media-caption="{{ if .Title }}{{ .Title | htmlUnescape }}{{ else }}{{ $plain }}{{ end }}"
+              title="Open {{ $m.type }} in modal">
+              {{ if $m.thumb }}
+                <img src="{{ $m.thumb }}" alt="" loading="lazy" decoding="async" />
+              {{ else }}
+                <div class="blip-media-placeholder micro" style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;min-height:96px;background:linear-gradient(135deg,rgba(20,28,42,0.95),rgba(11,14,20,0.98));color:var(--accent-2);letter-spacing:0.14em;">▶ {{ $m.type }}</div>
+              {{ end }}
+              <span class="blip-media-badge micro">{{ $m.type }}</span>
+              <span class="blip-media-expand micro">{{ if $m.playable }}▶ PLAY{{ else }}⤢ VIEW{{ end }}</span>
+            </button>
+          {{ end }}
           {{ if .Title }}
             <h2 class="p-name archive-card-title" style="margin-top:8px;">
               <a href="{{ .Permalink }}">{{ .Title | lower }}</a>
             </h2>
           {{ end }}
-          <div class="e-content archive-card-body" style="margin:{{ if .Title }}4px{{ else }}8px{{ end }} 0 0;">
-            {{- $imgMatch := findRE `<img[^>]+src="([^"]+)"` .Content 1 -}}
-            {{- if $imgMatch -}}
-              {{- $firstImg := replaceRE `.*src="([^"]+)".*` "$1" (index $imgMatch 0) -}}
-              {{- $firstImg = replaceRE `^sett\.ee/uploads/` `https://sett.ee/uploads/` $firstImg -}}
-              {{- if and (not (hasPrefix $firstImg "http")) (not (hasPrefix $firstImg "//")) -}}
-                {{- $clean := strings.TrimPrefix "/" $firstImg -}}
-                {{- with $.Site.Params.uploads_base -}}
-                  {{- $firstImg = printf "%s/%s" (strings.TrimSuffix "/" .) $clean -}}
-                {{- else -}}
-                  {{- $firstImg = printf "/%s" $clean -}}
-                {{- end -}}
-              {{- end -}}
-              <a href="{{ .Permalink }}" style="display:block;margin-bottom:8px;"><img src="{{ $firstImg }}" alt="" loading="lazy" decoding="async" /></a>
-            {{- end -}}
-            <p style="margin:0;">{{ $plain | lower }}</p>
-          </div>
+          <p class="p-summary archive-card-body" style="margin:{{ if .Title }}4px{{ else }}8px{{ end }} 0 0;">{{ $plain | lower }}</p>
         </div>
         <div class="archive-card-foot">
           <a href="{{ .Permalink }}" class="u-url archive-card-arrow micro" aria-label="Open post">OPEN ↗</a>

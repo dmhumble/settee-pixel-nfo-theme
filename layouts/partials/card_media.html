@@ -1,0 +1,84 @@
+{{- /* Shared 5-type media extractor for Archive, Categories, More Signals & Recent Blips.
+     Returns dict: type ("VIDEO"|"YOUTUBE"|"SPOTIFY"|"AUDIO"|"IMG"|""), src, thumb, playable (bool) */ -}}
+{{- $p := . -}}
+{{- $html := $p.Content -}}
+{{- $base := $p.Site.Params.uploads_base | default "" -}}
+
+{{- /* 1. Real <img> (explicitly skipping data:image/ SVG placeholders from yt.html shortcode!) */ -}}
+{{- $firstImg := "" -}}
+{{- range (findRE `<img[^>]+src="([^"]+)"` $html) -}}
+  {{- if not $firstImg -}}
+    {{- $cand := replaceRE `.*src="([^"]+)".*` "$1" . -}}
+    {{- if and $cand (not (hasPrefix $cand "data:")) -}}
+      {{- $cand = replaceRE `^sett\.ee/uploads/` `https://sett.ee/uploads/` $cand -}}
+      {{- if and (not (hasPrefix $cand "http")) (not (hasPrefix $cand "//")) -}}
+        {{- $clean := strings.TrimPrefix "/" $cand -}}
+        {{- if $base -}}{{- $cand = printf "%s/%s" (strings.TrimSuffix "/" $base) $clean -}}
+        {{- else -}}{{- $cand = printf "/%s" $clean -}}{{- end -}}
+      {{- end -}}
+      {{- $firstImg = $cand -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- /* 2. Native <video> / <source> */ -}}
+{{- $firstVid := "" -}}{{- $firstPoster := "" -}}
+{{- $vidMatch := findRE `<video[^>]+>` $html 1 -}}
+{{- if $vidMatch -}}
+  {{- $vt := index $vidMatch 0 -}}
+  {{- if findRE `src="([^"]+)"` $vt -}}{{- $firstVid = replaceRE `.*src="([^"]+)".*` "$1" $vt -}}{{- end -}}
+  {{- if findRE `poster="([^"]+)"` $vt -}}{{- $firstPoster = replaceRE `.*poster="([^"]+)".*` "$1" $vt -}}{{- end -}}
+{{- end -}}
+{{- if and (not $firstVid) $vidMatch -}}
+  {{- $srcMatch := findRE `<source[^>]+src="([^"]+)"` $html 1 -}}
+  {{- if $srcMatch -}}{{- $firstVid = replaceRE `.*src="([^"]+)".*` "$1" (index $srcMatch 0) -}}{{- end -}}
+{{- end -}}
+
+{{- /* 3. YouTube: yt.html shortcode (data-video-id="...") OR youtube.com / youtube-nocookie.com / youtu.be */ -}}
+{{- $ytId := "" -}}
+{{- $ytDataMatch := findRE `data-video-id="([A-Za-z0-9_-]{11})"` $html 1 -}}
+{{- if $ytDataMatch -}}
+  {{- $ytId = replaceRE `.*data-video-id="([A-Za-z0-9_-]{11})".*` "$1" (index $ytDataMatch 0) -}}
+{{- else -}}
+  {{- $ytUrlMatch := findRE `https?://(?:www\.|m\.)?(?:youtube(?:-nocookie)?\.com/(?:watch\?[^"'\s<>]*v=|shorts/|embed/)|youtu\.be/)([A-Za-z0-9_-]{11})` $html 1 -}}
+  {{- if $ytUrlMatch -}}
+    {{- $ytId = replaceRE `.*(?:v=|shorts/|embed/|youtu\.be/)([A-Za-z0-9_-]{11}).*` "$1" (index $ytUrlMatch 0) -}}
+  {{- end -}}
+{{- end -}}
+{{- $firstYt := "" -}}{{- $ytThumb := "" -}}
+{{- if $ytId -}}
+  {{- $firstYt = printf "https://www.youtube.com/watch?v=%s" $ytId -}}
+  {{- $ytThumb = printf "https://i.ytimg.com/vi/%s/hqdefault.jpg" $ytId -}}
+{{- end -}}
+
+{{- /* 4. Spotify */ -}}
+{{- $firstSp := "" -}}
+{{- $spMatch := findRE `https?://open\.spotify\.com/(?:embed/)?(?:track|album|playlist|episode|show)/[A-Za-z0-9]+` $html 1 -}}
+{{- if $spMatch -}}{{- $firstSp = index $spMatch 0 -}}{{- end -}}
+
+{{- /* 5. Native <audio> */ -}}
+{{- $firstAud := "" -}}
+{{- $audMatch := findRE `<audio[^>]+>` $html 1 -}}
+{{- if $audMatch -}}
+  {{- $at := index $audMatch 0 -}}
+  {{- if findRE `src="([^"]+)"` $at -}}{{- $firstAud = replaceRE `.*src="([^"]+)".*` "$1" $at -}}{{- end -}}
+{{- end -}}
+{{- if and (not $firstAud) $audMatch -}}
+  {{- $srcMatch := findRE `<source[^>]+src="([^"]+)"` $html 1 -}}
+  {{- if $srcMatch -}}{{- $firstAud = replaceRE `.*src="([^"]+)".*` "$1" (index $srcMatch 0) -}}{{- end -}}
+{{- end -}}
+
+{{- $type := "" -}}{{- $src := "" -}}{{- $thumb := "" -}}{{- $playable := false -}}
+{{- if $firstVid -}}
+  {{- $type = "VIDEO" -}}{{- $src = $firstVid -}}{{- $thumb = cond (ne $firstPoster "") $firstPoster $firstImg -}}{{- $playable = true -}}
+{{- else if $firstYt -}}
+  {{- $type = "YOUTUBE" -}}{{- $src = $firstYt -}}{{- $thumb = cond (ne $firstImg "") $firstImg $ytThumb -}}{{- $playable = true -}}
+{{- else if $firstSp -}}
+  {{- $type = "SPOTIFY" -}}{{- $src = $firstSp -}}{{- $thumb = $firstImg -}}{{- $playable = true -}}
+{{- else if $firstAud -}}
+  {{- $type = "AUDIO" -}}{{- $src = $firstAud -}}{{- $thumb = $firstImg -}}{{- $playable = true -}}
+{{- else if $firstImg -}}
+  {{- $type = "IMG" -}}{{- $src = $firstImg -}}{{- $thumb = $firstImg -}}
+{{- end -}}
+
+{{- return (dict "type" $type "src" $src "thumb" $thumb "playable" $playable) -}}

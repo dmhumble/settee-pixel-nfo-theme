@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.16-bentoarchive",
+  "version": "v1.4.17-ytcards",
   "updated": "2026-12-07",
   "entries": [
+    {
+      "v": "v1.4.17-ytcards",
+      "date": "2026-12-07",
+      "short": "Fixed YouTube shortcode thumbnails & modal playback on /categories/youtube + unified layouts/categories/list.html with brighter readable card text"
+    },
     {
       "v": "v1.4.16-bentoarchive",
       "date": "2026-12-07",
