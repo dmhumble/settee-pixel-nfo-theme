@@ -1296,7 +1296,8 @@
 
       initHeroSwipe() {
         const stage = document.getElementById("scene-stage");
-        if (!stage) return;
+        if (!stage || stage.dataset.swipeBound) return;
+        stage.dataset.swipeBound = "1";
         let startX = 0, startY = 0, startT = 0, tracking = false;
         stage.addEventListener("touchstart", (e) => {
           if (!e.touches || e.touches.length !== 1) return;
@@ -1320,6 +1321,61 @@
             this.goToScene(this.nextKeptIndex(this.sceneIdx + dir, dir));
           }
         }, { passive: true });
+
+        // Mac trackpad (and horizontal wheel) two-finger swipe over the 8-bit hero area
+        let wheelAccum = 0;
+        let wheelLocked = false;
+        let wheelFiredAt = 0;
+        let wheelFiredDir = 0;
+        let wheelLastAbs = 0;
+        let wheelIdleTimer = null;
+
+        stage.addEventListener("wheel", (e) => {
+          if (e.ctrlKey || e.metaKey) return;
+          if (e.target && e.target.closest("input, select, textarea")) return;
+          const scale = e.deltaMode === 1 ? 20 : (e.deltaMode === 2 ? 100 : 1);
+          const dx = e.deltaX * scale;
+          const dy = e.deltaY * scale;
+          const ax = Math.abs(dx);
+          const ay = Math.abs(dy);
+          if (ax < 1 || ax <= ay * 1.15) return;
+
+          // Prevent macOS browser back/forward history swipe while swiping hero scenes
+          e.preventDefault();
+
+          clearTimeout(wheelIdleTimer);
+          wheelIdleTimer = setTimeout(() => {
+            wheelAccum = 0;
+            wheelLocked = false;
+            wheelLastAbs = 0;
+          }, 160);
+
+          const now = Date.now();
+          const dir = dx > 0 ? 1 : -1;
+
+          if (wheelLocked) {
+            const reversed = dir !== wheelFiredDir && (now - wheelFiredAt) > 200 && ax >= 10;
+            const reaccelerated = dir === wheelFiredDir && (now - wheelFiredAt) > 340 && ax > wheelLastAbs + 14 && ax >= 22;
+            wheelLastAbs = ax;
+            if (!reversed && !reaccelerated) return;
+            wheelLocked = false;
+            wheelAccum = 0;
+          }
+
+          if (wheelAccum !== 0 && Math.sign(dx) !== Math.sign(wheelAccum)) {
+            wheelAccum = 0;
+          }
+          wheelAccum += dx;
+          wheelLastAbs = ax;
+
+          if (Math.abs(wheelAccum) >= 48) {
+            wheelLocked = true;
+            wheelAccum = 0;
+            wheelFiredAt = now;
+            wheelFiredDir = dir;
+            this.goToScene(this.nextKeptIndex(this.sceneIdx + dir, dir));
+          }
+        }, { passive: false });
       },
 
       initSomaPlayer() {

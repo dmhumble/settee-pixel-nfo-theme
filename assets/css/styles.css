@@ -139,6 +139,7 @@ a { color: inherit; text-decoration: none; }
   width: 100%;
   height: var(--hero-h);
   overflow: hidden;
+  overscroll-behavior-x: contain;
   background: #050609;
   -webkit-user-select: none;
   user-select: none;

@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.23-cleanblips",
+  "version": "v1.4.24-trackpadswipe",
   "updated": "2026-12-08",
   "entries": [
+    {
+      "v": "v1.4.24-trackpadswipe",
+      "date": "2026-12-08",
+      "short": "Mac trackpad two-finger horizontal swipe over the 8-bit hero area switches scenes with momentum-tail lock and browser back/forward prevention"
+    },
     {
       "v": "v1.4.23-cleanblips",
       "date": "2026-12-08",
