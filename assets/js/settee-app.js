@@ -2,12 +2,52 @@
     const tactileAudio = {
       enabled: true,
       ctx: null,
+      _blipAudio: null,
+      _lastBlipIdx: -1,
+      _blipClips: [
+        "/sfx/blips/01_fresh_blip_loaded.mp3",
+        "/sfx/blips/02_update_received.mp3",
+        "/sfx/blips/03_fresh_content.mp3",
+        "/sfx/blips/04_incoming_blip.mp3",
+        "/sfx/blips/05_blip_inbound.mp3",
+        "/sfx/blips/06_microblog_received.mp3",
+        "/sfx/blips/07_new_blip.mp3",
+        "/sfx/blips/08_hot_off_the_wire.mp3",
+        "/sfx/blips/09_signal_locked.mp3",
+        "/sfx/blips/10_blip_dropped.mp3",
+        "/sfx/blips/11_fresh_signal.mp3",
+        "/sfx/blips/12_blip_alert.mp3"
+      ],
       tick(freq = 520, dur = 0.022, gainVal = 0.032) {
         if (!this.enabled) return;
         this._tone(freq, freq * 0.55, dur, gainVal, "triangle", 0);
       },
-      /* Warm, chill two-note chime when a live Blip arrives */
+      /* Random snappy hyper-commentator stinger at 10% volume when a live Blip arrives */
+      blipVoice() {
+        if (!this.enabled) return;
+        try {
+          const list = this._blipClips;
+          let idx = Math.floor(Math.random() * list.length);
+          if (list.length > 1 && idx === this._lastBlipIdx) idx = (idx + 1) % list.length;
+          this._lastBlipIdx = idx;
+          if (this._blipAudio) {
+            try { this._blipAudio.pause(); this._blipAudio.currentTime = 0; } catch (_) {}
+          }
+          const a = new Audio(list[idx]);
+          a.volume = 0.10;
+          a.preload = "auto";
+          this._blipAudio = a;
+          const p = a.play();
+          if (p && typeof p.catch === "function") {
+            p.catch(() => { this.chime(); });
+          }
+        } catch (_) {
+          this.chime();
+        }
+      },
+      /* Warm, chill two-note chime when a live Post arrives (or fallback) */
       chime() {
+        if (!this.enabled) return;
         this._tone(587.33, 587.33, 0.16, 0.045, "sine", 0);      // D5
         this._tone(880.00, 872.00, 0.28, 0.040, "triangle", 0.11); // A5
       },
@@ -3171,7 +3211,7 @@
           sign.classList.add("blip-flash");
           setTimeout(() => sign.classList.remove("blip-flash"), 1150);
         }
-        tactileAudio.chime();
+        tactileAudio.blipVoice();
       },
 
       pushLivePost(newPost) {

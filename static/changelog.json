@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.26-cleanlist",
+  "version": "v1.4.27-hyperblips",
   "updated": "2026-12-09",
   "entries": [
+    {
+      "v": "v1.4.27-hyperblips",
+      "date": "2026-12-09",
+      "short": "Live Recent Blips now play one of 12 snappy Hyper-voice commentator stingers at random (10% volume, respecting SFX toggle, with chime fallback)"
+    },
     {
       "v": "v1.4.26-cleanlist",
       "date": "2026-12-09",
