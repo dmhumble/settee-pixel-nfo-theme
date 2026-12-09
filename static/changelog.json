@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.24-trackpadswipe",
+  "version": "v1.4.25-trackpadff",
   "updated": "2026-12-08",
   "entries": [
+    {
+      "v": "v1.4.25-trackpadff",
+      "date": "2026-12-08",
+      "short": "Fix Firefox macOS trackpad hero swipe by toggling root overscroll-behavior-x: none while hovering the 8-bit hero and preventing default on the first horizontal wheel delta"
+    },
     {
       "v": "v1.4.24-trackpadswipe",
       "date": "2026-12-08",

@@ -1323,6 +1323,15 @@
         }, { passive: true });
 
         // Mac trackpad (and horizontal wheel) two-finger swipe over the 8-bit hero area
+        // Toggle overscroll-behavior-x: none on <html> while hovering hero so Firefox/Safari/Chrome
+        // on macOS suppress native two-finger Back/Forward history navigation.
+        stage.addEventListener("pointerenter", () => {
+          document.documentElement.classList.add("hero-swipe-hover");
+        }, { passive: true });
+        stage.addEventListener("pointerleave", () => {
+          document.documentElement.classList.remove("hero-swipe-hover");
+        }, { passive: true });
+
         let wheelAccum = 0;
         let wheelLocked = false;
         let wheelFiredAt = 0;
@@ -1338,10 +1347,11 @@
           const dy = e.deltaY * scale;
           const ax = Math.abs(dx);
           const ay = Math.abs(dy);
-          if (ax < 1 || ax <= ay * 1.15) return;
+          if (ax === 0 || ax < ay) return;
 
-          // Prevent macOS browser back/forward history swipe while swiping hero scenes
+          // Consume even the very first horizontal deltaX event so Firefox/macOS doesn't latch history swipe
           e.preventDefault();
+          if (ax < 1 || ax <= ay * 1.1) return;
 
           clearTimeout(wheelIdleTimer);
           wheelIdleTimer = setTimeout(() => {

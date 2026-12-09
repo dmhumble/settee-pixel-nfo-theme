@@ -134,12 +134,19 @@ a { color: inherit; text-decoration: none; }
 /* =========================================================
    1. EDGE-TO-EDGE 8K-SHARP PIXEL-ART HEADER
    ========================================================= */
+html:has(#scene-stage:hover),
+html.hero-swipe-hover,
+html:has(#scene-stage:hover) body,
+html.hero-swipe-hover body {
+  overscroll-behavior-x: none;
+}
+
 .scene-stage {
   position: relative;
   width: 100%;
   height: var(--hero-h);
   overflow: hidden;
-  overscroll-behavior-x: contain;
+  overscroll-behavior-x: none;
   background: #050609;
   -webkit-user-select: none;
   user-select: none;
