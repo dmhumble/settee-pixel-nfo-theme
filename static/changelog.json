@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.27-hyperblips",
+  "version": "v1.4.28-hyperblips",
   "updated": "2026-12-09",
   "entries": [
+    {
+      "v": "v1.4.28-hyperblips",
+      "date": "2026-12-09",
+      "short": "Serve all 12 Hyper-voice Recent Blips SFX stingers from Cloudflare R2 via live.sett.ee/audio/ (10% volume, random non-repeating, SFX toggle + chime fallback)"
+    },
     {
       "v": "v1.4.27-hyperblips",
       "date": "2026-12-09",

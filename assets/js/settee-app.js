@@ -5,18 +5,18 @@
       _blipAudio: null,
       _lastBlipIdx: -1,
       _blipClips: [
-        "/sfx/blips/01_fresh_blip_loaded.mp3",
-        "/sfx/blips/02_update_received.mp3",
-        "/sfx/blips/03_fresh_content.mp3",
-        "/sfx/blips/04_incoming_blip.mp3",
-        "/sfx/blips/05_blip_inbound.mp3",
-        "/sfx/blips/06_microblog_received.mp3",
-        "/sfx/blips/07_new_blip.mp3",
-        "/sfx/blips/08_hot_off_the_wire.mp3",
-        "/sfx/blips/09_signal_locked.mp3",
-        "/sfx/blips/10_blip_dropped.mp3",
-        "/sfx/blips/11_fresh_signal.mp3",
-        "/sfx/blips/12_blip_alert.mp3"
+        "https://live.sett.ee/audio/blip-01-fresh-blip-loaded.mp3",
+        "https://live.sett.ee/audio/blip-02-update-received.mp3",
+        "https://live.sett.ee/audio/blip-03-fresh-content.mp3",
+        "https://live.sett.ee/audio/blip-04-incoming-blip.mp3",
+        "https://live.sett.ee/audio/blip-05-blip-inbound.mp3",
+        "https://live.sett.ee/audio/blip-06-microblog-received.mp3",
+        "https://live.sett.ee/audio/blip-07-new-blip.mp3",
+        "https://live.sett.ee/audio/blip-08-hot-off-the-wire.mp3",
+        "https://live.sett.ee/audio/blip-09-signal-locked.mp3",
+        "https://live.sett.ee/audio/blip-10-blip-dropped.mp3",
+        "https://live.sett.ee/audio/blip-11-fresh-signal.mp3",
+        "https://live.sett.ee/audio/blip-12-blip-alert.mp3"
       ],
       tick(freq = 520, dur = 0.022, gainVal = 0.032) {
         if (!this.enabled) return;
