@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-look="ambient" data-title-font="plex" data-tone="dark" data-scene="01">
+<html lang="en" data-look="ambient" data-title-font="geist" data-tone="dark" data-scene="01">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -50,8 +50,8 @@
   <link rel="preload" href="/fonts/silkscreen-400.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=Geist:wght@400;500&family=IBM+Plex+Sans:wght@400;500&family=Instrument+Serif&family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Silkscreen:wght@400&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
-  <noscript><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=Geist:wght@400;500&family=IBM+Plex+Sans:wght@400;500&family=Instrument+Serif&family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Silkscreen:wght@400&display=swap" rel="stylesheet" /></noscript>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Geist:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Instrument+Serif&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Silkscreen:wght@400&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Geist:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Instrument+Serif&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Silkscreen:wght@400&display=swap" rel="stylesheet" /></noscript>
   {{- $css := resources.Get "css/styles.css" | minify -}}
   <style>{{ $css.Content | safeCSS }}</style>
   {{- if .HasShortcode "github-audio" }}<link rel="stylesheet" href="{{ "css/github-audio.css" | relURL }}" />{{ end }}
@@ -78,14 +78,14 @@
           <div class="settings-card">
             <div class="settings-card-head micro">
               <span>01 // TYPE &amp; MARK</span>
-              <span id="settings-font-current" style="color:var(--accent-2);">PLEX</span>
+              <span id="settings-font-current" style="color:var(--accent-2);">GEIST</span>
             </div>
             <div class="settings-field">
               <div class="settings-label micro"><span>TITLE FONT</span></div>
               <div class="settings-pills" role="group" aria-label="Title font">
-                <button type="button" class="setting-pill micro active" data-font-btn="plex">PLEX</button>
+                <button type="button" class="setting-pill micro" data-font-btn="plex">PLEX</button>
                 <button type="button" class="setting-pill micro" data-font-btn="dmsans">DM SANS</button>
-                <button type="button" class="setting-pill micro" data-font-btn="geist">GEIST</button>
+                <button type="button" class="setting-pill micro active" data-font-btn="geist">GEIST</button>
                 <button type="button" class="setting-pill micro" data-font-btn="newsreader">NEWSREADER</button>
                 <button type="button" class="setting-pill micro" data-font-btn="instrument">INSTRUMENT</button>
               </div>

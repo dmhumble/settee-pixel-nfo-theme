@@ -97,6 +97,8 @@ window.SETTEE_DATA = {
     {{- if or (in $p.Content "<audio") (in $p.Content "github-audio") (in $p.Content "spotify") }}{{ $media = $media | append "audio" }}{{ end }}
     {
       date: {{ $p.Date.Format "02 Jan 2006 // 15:04" | jsonify | safeJS }},
+      dateDisplay: {{ $p.Date.Format "Jan 2, 2006" | jsonify | safeJS }},
+      isoDate: {{ $p.Date.Format "2006-01-02" | jsonify | safeJS }},
       title: {{ $p.Title | htmlUnescape | jsonify | safeJS }},
       url: {{ $p.Permalink | jsonify | safeJS }},
       media: {{ $media | jsonify | safeJS }}
@@ -267,12 +269,12 @@ window.SETTEE_DATA = {
 
         <div class="posts-stage" id="posts-stage">
           <div class="glide-pill" id="glide-pill"></div>
-          <div class="post-groups" id="rant-list" data-ssr="1">{{- $ssrPosts := first 12 $rantings -}}{{- $prevMonth := "" -}}{{- range $i, $p := $ssrPosts -}}{{- $m := $p.Date.Format "Jan 2006" | upper -}}{{- if ne $m $prevMonth -}}{{- if ne $prevMonth "" }}</ul></div>{{ end -}}<div class="month-group"><div class="month-heading micro">{{ $m }}</div><ul class="post-list">{{- $prevMonth = $m -}}{{- end -}}{{- $lt := $p.Title | htmlUnescape | lower -}}<li class="post-row"><a class="post-title-link" href="{{ $p.Permalink }}" title="{{ $lt }}" data-original="{{ $lt }}" data-fx="{{ mod $i 3 }}"><span class="post-title-text">{{ $lt }}</span></a></li>{{- end -}}{{- if ne $prevMonth "" }}</ul></div>{{ end -}}</div>
+          <div class="post-groups" id="rant-list" data-ssr="1">{{- $ssrPosts := first 5 $rantings -}}<ul class="post-list">{{- range $i, $p := $ssrPosts -}}{{- $t := $p.Title | htmlUnescape | strings.TrimSpace -}}<li class="post-row"><a class="post-title-link" href="{{ $p.Permalink }}" title="{{ $t }}" data-original="{{ $t }}" data-fx="{{ mod $i 3 }}"><span class="post-title-text">{{ $t }}</span><time class="post-date" datetime="{{ $p.Date.Format "2006-01-02" }}">{{ $p.Date.Format "Jan 2, 2006" }}</time></a></li>{{- end -}}</ul></div>
         </div>
 
         <div class="pager-row micro">
           <button class="text-btn micro" id="rant-prev">← NEWER</button>
-          <span id="rant-page-info">1 / 3</span>
+          <span id="rant-page-info">1 / {{ $tp := div (add (len $rantings) 4) 5 }}{{ if lt $tp 1 }}1{{ else }}{{ $tp }}{{ end }}</span>
           <button class="text-btn micro" id="rant-next">OLDER →</button>
         </div>
       </div>

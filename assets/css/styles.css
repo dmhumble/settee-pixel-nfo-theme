@@ -34,6 +34,8 @@
   --text: #dfe4ee;
   --title-muted: #adb6c7;
   --title-hover: #f2f5fb;
+  --post-title: #f1f4f9;
+  --post-title-hover: #ffffff;
   --text-soft: #8d96a8;
   --muted: #8a95ad;
 
@@ -45,8 +47,8 @@
   transition: --accent 1.6s cubic-bezier(0.37, 0, 0.63, 1),
               --accent-2 1.6s cubic-bezier(0.37, 0, 0.63, 1);
 
-  /* Locked Micro-UI: pixel-locked 8px Silkscreen | Default Title Font: IBM Plex Sans */
-  --font-display: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  /* Locked Micro-UI: pixel-locked 8px Silkscreen | Default Title Font: Geist */
+  --font-display: "Geist", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
   --font-body: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
   --font-micro: "Silkscreen", monospace;
   --micro-size: 16px;
@@ -59,27 +61,27 @@
 /* 5 Curated High-Res Minimal Static-Blog Title Fonts */
 [data-title-font="geist"] {
   --font-display: "Geist", -apple-system, BlinkMacSystemFont, sans-serif;
-  --title-size: clamp(16.5px, 1.55vw, 18.5px);
+  --title-size: clamp(18px, 1.7vw, 20px);
   --title-track: -0.02em;
 }
 [data-title-font="plex"] {
   --font-display: "IBM Plex Sans", -apple-system, sans-serif;
-  --title-size: clamp(16.5px, 1.55vw, 18.5px);
+  --title-size: clamp(18px, 1.7vw, 20px);
   --title-track: -0.015em;
 }
 [data-title-font="newsreader"] {
   --font-display: "Newsreader", Georgia, serif;
-  --title-size: clamp(18.5px, 1.75vw, 21px);
+  --title-size: clamp(20px, 1.9vw, 22.5px);
   --title-track: -0.015em;
 }
 [data-title-font="instrument"] {
   --font-display: "Instrument Serif", Georgia, serif;
-  --title-size: clamp(22px, 2.1vw, 25px);
+  --title-size: clamp(23px, 2.2vw, 26px);
   --title-track: 0em;
 }
 [data-title-font="dmsans"] {
   --font-display: "DM Sans", -apple-system, sans-serif;
-  --title-size: clamp(16.5px, 1.55vw, 18.5px);
+  --title-size: clamp(18px, 1.7vw, 20px);
   --title-track: -0.02em;
 }
 
@@ -92,6 +94,8 @@
   --text: #1b1d22;
   --title-muted: #3f4450;
   --title-hover: #0d0f14;
+  --post-title: #111318;
+  --post-title-hover: #000000;
   --text-soft: #575d6a;
   --muted: #828894;
 }
@@ -1761,11 +1765,11 @@ select:focus,
 /* Soft, borderless gliding highlight pill (zero pink left accent!) */
 .glide-pill {
   position: absolute;
-  left: -12px;
-  right: -12px;
+  left: -14px;
+  right: -14px;
   top: 0;
-  height: 36px;
-  border-radius: 7px;
+  height: 68px;
+  border-radius: 10px;
   background: var(--hover-pill);
   pointer-events: none;
   opacity: 0;
@@ -1784,62 +1788,30 @@ select:focus,
   flex-direction: column;
 }
 
-/* LOOK 01 (QUIET INDEX): Left month rail + aligned titles -> ZERO awkward vertical gap! */
-[data-look="quiet"] .post-groups {
-  gap: 24px;
-}
-[data-look="quiet"] .month-group {
-  display: grid;
-  grid-template-columns: 96px minmax(0, 1fr);
-  gap: 16px;
-  align-items: baseline;
-}
-[data-look="quiet"] .month-heading {
-  padding-top: 8px;
-  color: var(--muted);
-}
-@media (max-width: 600px) {
-  [data-look="quiet"] .month-group {
-    grid-template-columns: 1fr;
-    gap: 8px;
-  }
-}
-
-/* LOOK 02 & LOOK 03: Stacked months with EXACT symmetric spacing!
-   gap between month groups = 24px, gap inside month = 8px, every row = identical height */
-/* Locked 03 AMBIENT month spacing: clean, calm, mathematically even */
-[data-look="ambient"] .post-groups {
-  gap: 24px;
-}
-[data-look="ambient"] .month-group {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-[data-look="ambient"] .month-heading {
-  color: var(--muted);
-  padding: 0 0 2px;
-}
-
 .post-list {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 0;
 }
 
 .post-row {
   min-width: 0;
+  border-bottom: 1px solid var(--rule);
+}
+.post-row:last-child {
+  border-bottom: none;
 }
 
 .post-title-link {
   position: relative;
   display: flex;
-  align-items: center;
-  gap: 10px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
   min-width: 0;
-  padding: 7px 0;
-  color: var(--title-muted);
+  padding: 20px 0;
+  color: var(--post-title);
   transition: color 0.22s ease;
 }
 
@@ -1859,19 +1831,27 @@ select:focus,
 
 .post-title-text {
   font-family: var(--font-display);
-  font-size: var(--title-size, clamp(16.5px, 1.55vw, 18.5px));
-  font-weight: 400;
+  font-size: var(--title-size, clamp(18px, 1.7vw, 20px));
+  font-weight: 600;
   letter-spacing: var(--title-track, -0.02em);
-  line-height: 1.38;
-  text-transform: lowercase;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.32;
+  white-space: normal;
   min-width: 0;
   transition: text-shadow 0.22s ease;
 }
 
-.post-title-link:hover { color: var(--title-hover); }
+.post-date {
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: -0.005em;
+  color: var(--muted);
+  transition: color 0.22s ease;
+}
+
+.post-title-link:hover { color: var(--post-title-hover); }
+.post-title-link:hover .post-date { color: var(--text-soft); }
 .post-title-link:hover .post-arrow {
   color: var(--accent);
   transform: translateX(3px);
@@ -1885,7 +1865,7 @@ select:focus,
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-top: 28px;
+  margin-top: 12px;
   padding-top: 16px;
   border-top: 1px solid var(--rule);
   color: var(--muted);

@@ -639,12 +639,12 @@
       fxOn: true,
       blipIdx: 0,
       rantPage: 0,
-      rantPerPage: 12,
+      rantPerPage: 5,
       rantFilter: "all",
       fxEngine: null,
       cutScenes: new Set(JSON.parse(localStorage.getItem("settee_cut_scenes") || "[]")),
       blipPinned: false,
-      titleFont: "plex",
+      titleFont: "geist",
       bodyFont: "inter",
       bodyTone: "crisp",
       logoStyle: "auto",
@@ -2570,9 +2570,25 @@
         this.applyLogoStyle();
       },
 
+      formatPostDate(r) {
+        if (r && r.dateDisplay) return r.dateDisplay;
+        const raw = (r && r.date ? String(r.date) : "").split("//")[0].trim();
+        if (!raw) return "";
+        const m = raw.match(/^(\d{1,2})\s+([A-Za-z]{3,})\s+(\d{4})$/);
+        if (m) {
+          const mon = m[2].slice(0, 3);
+          const capMon = mon.charAt(0).toUpperCase() + mon.slice(1).toLowerCase();
+          return `${capMon} ${parseInt(m[1], 10)}, ${m[3]}`;
+        }
+        const d = new Date(raw);
+        if (!isNaN(d.getTime())) {
+          return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+        }
+        return raw;
+      },
+
       renderRantings() {
         const container = document.getElementById("rant-list");
-        if (!container) return;
         if (!container) return;
         const pageInfo = document.getElementById("rant-page-info");
         const all = (window.SETTEE_DATA && window.SETTEE_DATA.rantings) || [];
@@ -2600,38 +2616,20 @@
           return;
         }
 
-        const groups = [];
-        const byMonth = new Map();
-        slice.forEach((r, idx) => {
-          const raw = (r.date || "2026").split("//")[0].trim();
-          const m = raw.match(/([A-Za-z]{3,})\s+(\d{4})/);
-          const monthKey = m ? `${m[1].toUpperCase()} ${m[2]}` : raw.toUpperCase();
-          if (!byMonth.has(monthKey)) {
-            const g = { month: monthKey, posts: [] };
-            byMonth.set(monthKey, g);
-            groups.push(g);
-          }
-          byMonth.get(monthKey).posts.push({ ...r, _fxType: idx % 3, _num: String(this.rantPage * this.rantPerPage + idx + 1).padStart(2, "0") });
-        });
-
-        container.innerHTML = groups.map(g => `
-          <div class="month-group">
-            <div class="month-heading micro">${g.month}</div>
-            <ul class="post-list">
-              ${g.posts.map(r => {
-                const lowerTitle = r.title.toLowerCase();
-                const safeTitle = lowerTitle.replace(/"/g, "&quot;");
-                return `
-                  <li class="post-row">
-                    <a class="post-title-link" href="${r.url}" title="${safeTitle}" data-original="${safeTitle}" data-fx="${r._fxType}">
-                      <span class="post-title-text">${lowerTitle}</span>
-                    </a>
-                  </li>
-                `;
-              }).join("")}
-            </ul>
-          </div>
-        `).join("");
+        container.innerHTML = `<ul class="post-list">${slice.map((r, idx) => {
+          const title = String(r.title || "").trim();
+          const safeTitle = title.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+          const dateLabel = this.formatPostDate(r);
+          const isoAttr = r.isoDate ? ` datetime="${r.isoDate}"` : "";
+          return `
+            <li class="post-row">
+              <a class="post-title-link" href="${r.url}" title="${safeTitle}" data-original="${safeTitle}" data-fx="${idx % 3}">
+                <span class="post-title-text">${safeTitle}</span>
+                ${dateLabel ? `<time class="post-date"${isoAttr}>${dateLabel}</time>` : ""}
+              </a>
+            </li>
+          `;
+        }).join("")}</ul>`;
 
         this.attachTitleInteractions(container);
         if (pageInfo) pageInfo.textContent = `${this.rantPage + 1} / ${totalPages}`;
@@ -2650,7 +2648,7 @@
         root.querySelectorAll(".post-title-link").forEach((el) => {
           const textEl = el.querySelector(".post-title-text");
           if (!textEl) return;
-          const orig = (el.dataset.original || textEl.textContent).toLowerCase();
+          const orig = el.dataset.original || textEl.textContent;
           const fxType = Number(el.dataset.fx || 0);
           let rafId = null;
 
@@ -2658,8 +2656,8 @@
             // 1. Glide the magnetic pill smoothly behind this row
             const stageRect = stage.getBoundingClientRect();
             const rowRect = el.getBoundingClientRect();
-            pill.style.transform = `translateY(${rowRect.top - stageRect.top}px)`;
-            pill.style.height = `${rowRect.height}px`;
+            pill.style.transform = `translateY(${rowRect.top - stageRect.top + 4}px)`;
+            pill.style.height = `${Math.max(32, rowRect.height - 8)}px`;
             pill.classList.add("visible");
 
             // 2. Soft tactile tick (if SFX enabled)

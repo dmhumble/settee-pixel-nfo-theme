@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.25-trackpadff",
-  "updated": "2026-12-08",
+  "version": "v1.4.26-cleanlist",
+  "updated": "2026-12-09",
   "entries": [
+    {
+      "v": "v1.4.26-cleanlist",
+      "date": "2026-12-09",
+      "short": "Ungrouped frontpage Rantings list showing the latest 5 posts with brighter semibold Geist titles, clean date underneath, hairline dividers, and gliding hover pill"
+    },
     {
       "v": "v1.4.25-trackpadff",
       "date": "2026-12-08",
