@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.30-sfxlock",
+  "version": "v1.4.31-snowfall",
   "updated": "2026-12-10",
   "entries": [
+    {
+      "v": "v1.4.31-snowfall",
+      "date": "2026-12-10",
+      "short": "The 16 snow scenes (Fargo, Edward Scissorhands, Hoth and others) now show gentle falling snow; rain no longer falls inside 7 indoor scenes"
+    },
     {
       "v": "v1.4.30-sfxlock",
       "date": "2026-12-10",

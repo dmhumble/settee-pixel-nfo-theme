@@ -225,6 +225,7 @@ class PixelSceneFX {
       rescaleXY(this.drops);
       rescaleXY(this.ectoWisps);
       rescaleXY(this.blizzard);
+      rescaleXY(this.snowfall);
       rescaleXY(this.fireflies);
       rescaleXY(this.dustMotes);
       if (this.mist) {
@@ -346,6 +347,20 @@ class PixelSceneFX {
         len: near ? (4 + Math.floor(Math.random() * 5)) : (2 + Math.floor(Math.random() * 2)),
         size: near ? 2 : 1,
         alpha: near ? (0.48 + Math.random() * 0.42) : (0.22 + Math.random() * 0.30)
+      };
+    });
+
+    // Runtime `snow` preset: gentle falling snow, two depths (near = bigger/brighter/faster)
+    this.snowfall = Array.from({ length: 220 }, (_, i) => {
+      const near = i % 3 === 0;
+      return {
+        x: Math.random() * w,
+        y: Math.random() * h,
+        vy: near ? (0.55 + Math.random() * 0.35) : (0.22 + Math.random() * 0.22),
+        sway: near ? (0.35 + Math.random() * 0.3) : (0.15 + Math.random() * 0.2),
+        phase: Math.random() * Math.PI * 2,
+        size: near ? 2 : 1,
+        alpha: near ? (0.55 + Math.random() * 0.35) : (0.28 + Math.random() * 0.25)
       };
     });
 
@@ -909,6 +924,21 @@ class PixelSceneFX {
         const flLen = Math.max(1, Math.round(fl.len * snowScale));
         const flSz = Math.max(1, Math.round(fl.size * snowScale));
         ctx.fillRect(Math.floor(fl.x), Math.floor(fl.y), flLen, flSz);
+      }
+    } else if (fx.snow > 0) {
+      // 12b. Runtime `snow` preset: gentle falling snow (blizzardSnow wins if both are set)
+      const count = Math.min(this.snowfall.length, Math.max(40, Math.floor(this.snowfall.length * fx.snow * widthFactor)));
+      const fallScale = Math.max(0.6, Math.min(1.2, s * 1.1));
+      for (let i = 0; i < count; i++) {
+        const fl = this.snowfall[i];
+        fl.y += fl.vy * fallScale;
+        fl.x += (0.12 + Math.sin(this.t * 0.9 + fl.phase) * fl.sway) * fallScale;
+        if (fl.y > h + 3) { fl.y = -3; fl.x = Math.random() * w; }
+        if (fl.x > w + 3) fl.x = -3;
+        else if (fl.x < -3) fl.x = w + 3;
+        ctx.fillStyle = `rgba(235, 246, 255, ${fl.alpha})`;
+        const flSz = Math.max(1, Math.round(fl.size * s));
+        ctx.fillRect(Math.floor(fl.x), Math.floor(fl.y), flSz, flSz);
       }
     }
 
