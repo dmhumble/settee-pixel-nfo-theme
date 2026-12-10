@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.29-bliplinks",
+  "version": "v1.4.30-sfxlock",
   "updated": "2026-12-10",
   "entries": [
+    {
+      "v": "v1.4.30-sfxlock",
+      "date": "2026-12-10",
+      "short": "SFX button shows SFX:LOCKED until the browser allows sound, and the blip voice sting plays through one unlocked audio engine; cut-off link labels in Recent Blips show the full address; the ':: RECENT BLIPS' label jumps to the newest blip; the scene slider shows the picked scene at once"
+    },
     {
       "v": "v1.4.29-bliplinks",
       "date": "2026-12-10",

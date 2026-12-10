@@ -169,7 +169,7 @@
             </div>
             <div class="settings-toggle-row">
               <span>Tactile micro-SFX</span>
-              <button type="button" class="settings-action-btn micro" id="drawer-sfx-btn">SFX:ON</button>
+              <button type="button" class="settings-action-btn micro" id="drawer-sfx-btn">SFX:LOCKED</button>
             </div>
             <div class="settings-toggle-row">
               <span style="color:#6d7484;">Support the site</span>
@@ -274,7 +274,7 @@
     </div>
     <div class="mobile-hellobar-panel hidden" id="mobile-hellobar-panel" aria-hidden="true" inert>
       <div class="scene-blip-head micro" style="cursor:default;padding-top:10px;">
-        <span id="mobile-blip-label">RECENT BLIPS</span>
+        <span id="mobile-blip-label" role="button" tabindex="0" title="Back to the newest blip" aria-label="Recent Blips: back to the newest blip">RECENT BLIPS</span>
         <div class="scene-blip-nav">
           <button type="button" class="text-btn micro" id="mobile-blip-prev" aria-label="Previous blip" style="color:#d0d7e6;">&lt;</button>
           <span id="mobile-blip-counter">1/25</span>
@@ -351,7 +351,7 @@
 
       <div class="rail-right">
         <button class="text-btn micro accent-active" id="fx-toggle-btn" title="Toggle per-scene atmospheric FX">FX:ON</button>
-        <button class="text-btn micro accent-active" id="sfx-toggle-btn" title="Toggle hover clicks (new-blip chime stays active unless muted)">SFX:ON</button>
+        <button class="text-btn micro accent-active" id="sfx-toggle-btn" title="Toggle hover clicks (new-blip chime stays active unless muted)">SFX:LOCKED</button>
       </div>
     </div>
   </nav>

@@ -2,8 +2,13 @@
     const tactileAudio = {
       enabled: true,
       ctx: null,
-      _blipAudio: null,
       _lastBlipIdx: -1,
+      _nextIdx: -1,
+      _nextBuf: null,
+      _loading: false,
+      _gestureLocked: false,
+      _armed: false,
+      onStateChange: null,
       _blipClips: [
         "https://live.sett.ee/audio/blip-01-fresh-blip-loaded.mp3",
         "https://live.sett.ee/audio/blip-02-update-received.mp3",
@@ -22,28 +27,105 @@
         if (!this.enabled) return;
         this._tone(freq, freq * 0.55, dur, gainVal, "triangle", 0);
       },
-      /* Random snappy hyper-commentator stinger at 10% volume when a live Blip arrives */
-      blipVoice() {
+      /* Sound is "unlocked" only when the shared context is really running (never inferred from an event). */
+      isUnlocked() {
+        return !!(this.ctx && this.ctx.state === "running");
+      },
+      /* One shared AudioContext, created lazily (never at page load without a gesture). */
+      _ensureCtx() {
+        if (!this.ctx) {
+          this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+          this.ctx.addEventListener("statechange", () => {
+            if (this.isUnlocked() && !this._nextBuf) this._loadNextClip();
+            if (this.onStateChange) this.onStateChange();
+          });
+          if (this.onStateChange) this.onStateChange();
+        }
+        return this.ctx;
+      },
+      /* Make sure the context exists and ask it to run (call from inside a user gesture). */
+      unlock() {
         if (!this.enabled) return;
         try {
-          const list = this._blipClips;
-          let idx = Math.floor(Math.random() * list.length);
-          if (list.length > 1 && idx === this._lastBlipIdx) idx = (idx + 1) % list.length;
-          this._lastBlipIdx = idx;
-          if (this._blipAudio) {
-            try { this._blipAudio.pause(); this._blipAudio.currentTime = 0; } catch (_) {}
+          const ctx = this._ensureCtx();
+          if (ctx.state !== "running") { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); }
+        } catch (_) {}
+      },
+      /* Lifetime capture listeners: every real gesture re-arms. _gestureLocked lets the SFX button tell
+         "clicked while LOCKED" apart from "clicked while ON" (pointerdown runs before the button's click). */
+      armListeners() {
+        if (this._armed) return;
+        this._armed = true;
+        const onGesture = () => { this._gestureLocked = !this.isUnlocked(); this.unlock(); };
+        ["pointerdown", "keydown", "touchend"].forEach((ev) => {
+          document.addEventListener(ev, onGesture, { capture: true, passive: true });
+        });
+        // Bubble phase = after the SFX button's own click handler: the flag never outlives the click it belongs to.
+        document.addEventListener("click", () => { this._gestureLocked = false; });
+        // Firefox says when the site may play without a gesture (per-site "allow audio"): warm the context at load
+        // so the first blip is not lost to a slow audio start, and the button reads SFX:ON straight away.
+        try {
+          if (navigator.getAutoplayPolicy && navigator.getAutoplayPolicy("audiocontext") === "allowed") this.unlock();
+        } catch (_) {}
+      },
+      lockedForToggle() {
+        return !this.isUnlocked() || this._gestureLocked;
+      },
+      /* Fetch + decode only the next clip (never the same clip twice in a row). Failure leaves no buffer. */
+      _loadNextClip() {
+        if (this._loading || !this.ctx) return;
+        const list = this._blipClips;
+        let idx = Math.floor(Math.random() * list.length);
+        if (list.length > 1 && idx === this._lastBlipIdx) idx = (idx + 1) % list.length;
+        this._nextIdx = idx;
+        this._nextBuf = null;
+        this._loading = true;
+        const ctx = this.ctx;
+        try {
+          fetch(list[idx])
+            .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.arrayBuffer(); })
+            .then((ab) => ctx.decodeAudioData(ab))
+            .then((buf) => { if (this._nextIdx === idx) this._nextBuf = buf; })
+            .catch(() => {})
+            .then(() => { this._loading = false; });
+        } catch (_) { this._loading = false; }
+      },
+      /* Random snappy hyper-commentator stinger at 10% volume when a live Blip arrives.
+         Bounded wait (~2 s) for the context to start (zero-click "site allows sound" case) and for the clip to
+         decode; after that: chime if the context runs, else silence for good (nothing fires on a later click). */
+      blipVoice() {
+        if (!this.enabled) return;
+        let ctx;
+        try {
+          ctx = this._ensureCtx();
+          if (ctx.state !== "running") { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); }
+        } catch (_) { return; }
+        if (!this._nextBuf) this._loadNextClip();
+        const t0 = Date.now();
+        const attempt = () => {
+          if (!this.enabled) return;
+          const running = ctx.state === "running";
+          if (!(running && this._nextBuf) && Date.now() - t0 < 2000) { setTimeout(attempt, 100); return; }
+          if (!running) return;
+          const buf = this._nextBuf;
+          if (buf) {
+            try {
+              const src = ctx.createBufferSource();
+              const g = ctx.createGain();
+              g.gain.value = 0.10;
+              src.buffer = buf;
+              src.connect(g);
+              g.connect(ctx.destination);
+              src.start();
+              this._lastBlipIdx = this._nextIdx;
+              this._nextBuf = null;
+            } catch (_) { this.chime(); }
+          } else {
+            this.chime();
           }
-          const a = new Audio(list[idx]);
-          a.volume = 0.10;
-          a.preload = "auto";
-          this._blipAudio = a;
-          const p = a.play();
-          if (p && typeof p.catch === "function") {
-            p.catch(() => { this.chime(); });
-          }
-        } catch (_) {
-          this.chime();
-        }
+          this._loadNextClip();
+        };
+        attempt();
       },
       /* Warm, chill two-note chime when a live Post arrives (or fallback) */
       chime() {
@@ -53,7 +135,7 @@
       },
       _tone(f1, f2, dur, gainVal, type, delay) {
         try {
-          if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+          this._ensureCtx();
           if (this.ctx.state === "suspended") this.ctx.resume();
           const now = this.ctx.currentTime + delay;
           const osc = this.ctx.createOscillator();
@@ -927,16 +1009,30 @@
         if (dFxBtn) dFxBtn.textContent = fxLabel;
         const stageEl = document.getElementById("scene-stage");
         if (stageEl) stageEl.classList.toggle("fx-off", !this.fxOn);
-        const sfxLabel = tactileAudio.enabled ? "SFX:ON" : "SFX:OFF";
-        const sfxBtn = document.getElementById("sfx-toggle-btn");
-        const dSfxBtn = document.getElementById("drawer-sfx-btn");
-        if (sfxBtn) { sfxBtn.textContent = sfxLabel; sfxBtn.classList.toggle("accent-active", tactileAudio.enabled); }
-        if (dSfxBtn) dSfxBtn.textContent = sfxLabel;
+        this.applySfxUI();
         const toneLabel = this.tone === "dark" ? "DARK" : "PAPER";
         const toneBtn = document.getElementById("tone-toggle-btn");
         const dToneBtn = document.getElementById("drawer-tone-btn");
         if (toneBtn) toneBtn.textContent = toneLabel;
         if (dToneBtn) dToneBtn.textContent = toneLabel;
+      },
+
+      // SFX:OFF / SFX:LOCKED (enabled, browser still blocks sound) / SFX:ON (context really running).
+      // Called by applySettingsUI and on every AudioContext statechange. LOCKED is display-only, never saved.
+      applySfxUI() {
+        const on = tactileAudio.enabled;
+        const locked = on && !tactileAudio.isUnlocked();
+        const label = !on ? "SFX:OFF" : (locked ? "SFX:LOCKED" : "SFX:ON");
+        ["sfx-toggle-btn", "drawer-sfx-btn"].forEach((id) => {
+          const b = document.getElementById(id);
+          if (!b) return;
+          if (b._sfxTitle === undefined) b._sfxTitle = b.getAttribute("title");
+          if (b.textContent !== label) b.textContent = label;
+          if (locked) b.title = "Your browser blocks sound until you click, tap or press a key on this page";
+          else if (b._sfxTitle) b.title = b._sfxTitle;
+          else b.removeAttribute("title");
+          if (id === "sfx-toggle-btn") b.classList.toggle("accent-active", on);
+        });
       },
 
       initTopDrawer() {
@@ -1252,25 +1348,25 @@
           }
         };
 
-        let scrubReq = 0;
+        // this._scrubReq: latest preview wins; goToScene bumps it when the sharp image lands so a late preview cannot.
         let lastPreviewIdx = this.sceneIdx;
+        let previewed = false;
         const previewScene = (idx) => {
           const sc = SCENES[idx];
           if (!sc || idx === lastPreviewIdx) return;
           lastPreviewIdx = idx;
-          const myReq = ++scrubReq;
-          const base = sc.image.replace(/^assets\/scenes\//, "").replace(/\.jpg$/i, "");
+          previewed = true;
+          const myReq = (this._scrubReq = (this._scrubReq || 0) + 1);
+          this.dropPendingTransition(); // drop any pending sharp swap / transition for an older scene
           const cdnBase = (window.SETTEE_SCENE_CDN || "assets/scenes-sharp").replace(/\/+$/, "");
-          const fastUrl = `${cdnBase}/${base}-1440w.webp`;
+          const fastUrl = `${cdnBase}/${sc.slug}-1440w.webp`;
           const pre = new Image();
+          pre.crossOrigin = "anonymous"; // same CORS mode as #header-backdrop, so the hero reuses this download
           pre.src = fastUrl;
           const apply = () => {
-            if (myReq !== scrubReq) return;
-            const hBg = document.getElementById("hero-bg-img");
-            const hPrev = document.getElementById("hero-bg-prev");
-            if (hBg && hPrev) {
-              hPrev.srcset = hBg.srcset || "";
-              hPrev.src = hBg.src || "";
+            if (myReq !== this._scrubReq) return;
+            const hBg = document.getElementById("header-backdrop");
+            if (hBg) {
               hBg.srcset = "";
               hBg.src = fastUrl;
             }
@@ -1278,11 +1374,13 @@
             document.documentElement.style.setProperty("--accent", sc.accent);
             document.documentElement.style.setProperty("--accent-2", sc.accent2);
           };
-          if (pre.decode) pre.decode().then(apply).catch(apply);
+          // swapHeroSharp waits for this, so the preview does not share bandwidth with the sharp download
+          if (pre.decode) this._previewReady = pre.decode().then(apply).catch(apply);
           else pre.onload = apply;
         };
 
         slider.addEventListener("pointerdown", () => {
+          lastPreviewIdx = this.sceneIdx;
           this.isScrubbing = true;
           clearTimeout(this.cycleTimer);
         });
@@ -1306,9 +1404,14 @@
           this.isScrubbing = false;
           const idx = Number(slider.value);
           updateVisual(idx, false);
+          const hadPreview = previewed;
+          previewed = false;
           if (idx !== this.sceneIdx) {
-            this.goToScene(idx, true);
+            this.goToScene(idx, true, false, true);
           } else {
+            // Scrubbed away and back: the hero may show a 1440w preview of the current scene; bring the sharp one back.
+            // goToScene also re-syncs FX and footer in case a transition was dropped mid-way.
+            if (hadPreview) this.goToScene(idx, true, false, true);
             this.scheduleAutoCycle();
           }
         };
@@ -2003,8 +2106,51 @@
         });
       },
 
-      goToScene(idx, instant = false, fromAuto = false) {
+      /* Slider release: keep the 1440w preview on the hero and swap in the sharp image only once it is loaded
+         and decoded (same srcset/sizes/CORS mode as #header-backdrop, so the hero reuses the cached file).
+         A newer scene change bumps _trReqId and a stale sharp image never lands; landing bumps _scrubReq so a late preview cannot either. */
+      /* A scene change outside the animated path drops any pending transition (its guarded timeouts then no-op),
+         so clear the two classes those timeouts would have removed. */
+      dropPendingTransition() {
+        this._trReqId = (this._trReqId || 0) + 1;
+        const hFx = document.getElementById("header-fx");
+        const fBg = document.getElementById("footer-backdrop");
+        if (hFx) hFx.classList.remove("fx-morphing");
+        if (fBg) fBg.classList.remove("fade-out");
+      },
+
+      swapHeroSharp(s) {
+        const hBg = document.getElementById("header-backdrop");
+        if (!hBg || !s) return;
+        const reqId = (this._trReqId = (this._trReqId || 0) + 1);
+        const cdn = window.SETTEE_SCENE_CDN;
+        const srcset = [
+          `${cdn}/${s.slug}-1440w.webp 1440w`,
+          `${cdn}/${s.slug}-2880w.webp 2880w`,
+          `${cdn}/${s.slug}-3840w.webp 3840w`
+        ].join(", ");
+        const fallback = `${cdn}/${s.slug}-2880w.webp`;
+        const land = () => {
+          if (this._trReqId !== reqId) return;
+          this._scrubReq = (this._scrubReq || 0) + 1;
+          hBg.srcset = srcset;
+          hBg.src = fallback;
+        };
+        Promise.resolve(this._previewReady).then(() => {
+          if (this._trReqId !== reqId) return;
+          const pre = new Image();
+          pre.crossOrigin = "anonymous";
+          pre.sizes = hBg.sizes;
+          pre.srcset = srcset;
+          pre.src = fallback;
+          if (pre.decode) pre.decode().then(land, land);
+          else { pre.onload = land; pre.onerror = land; }
+        });
+      },
+
+      goToScene(idx, instant = false, fromAuto = false, afterPreview = false) {
         const prevScene = SCENES[this.sceneIdx] || SCENES[0];
+        if (!afterPreview) this._scrubReq = (this._scrubReq || 0) + 1; // a late slider preview must not paint over this scene
         this.sceneIdx = (idx + SCENES.length) % SCENES.length;
         const s = SCENES[this.sceneIdx];
         if (!instant && !fromAuto) tactileAudio.tick(340, 0.035, 0.04);
@@ -2088,7 +2234,11 @@
             pre.onerror = runTransition;
           }
         } else {
-          if (s.slug !== "01-bladerunner" || !hBg.getAttribute("src")) { hBg.srcset = srcset; hBg.src = fallback; }
+          if (afterPreview) this.swapHeroSharp(s);
+          else {
+            this.dropPendingTransition(); // a pending sharp swap for an older scene must not land over this one
+            if (s.slug !== "01-bladerunner" || !hBg.getAttribute("src")) { hBg.srcset = srcset; hBg.src = fallback; }
+          }
           const applyFooterBg = () => { fBg.srcset = srcset; fBg.src = fallback; };
           if (!this._footerBgLoaded && "IntersectionObserver" in window && fBg) {
             if (!this._footerBgObs) {
@@ -2853,6 +3003,17 @@
         return out;
       },
 
+      // Micro.blog cuts long link labels ("humbleha.us/apps/humb…"). When the label minus its ellipsis is a
+      // prefix of the href, return the full href without its scheme (real case kept); else null (label stays).
+      blipLinkLabel(label, href) {
+        const m = /^(.*?)(…|\.\.\.)$/su.exec(String(label || ""));
+        if (!m) return null;
+        const noScheme = (s) => s.replace(/^https?:\/\//i, "");
+        const cut = noScheme(m[1]).toLowerCase();
+        const full = noScheme(String(href || ""));
+        return cut && full.toLowerCase().startsWith(cut) ? full : null;
+      },
+
       // Fill el with lowercased blip text; link labels become real <a> (createElement/textContent only, SECURITY-AUDIT.md #3).
       // Skips the rebuild when el still holds the nodes it built for the same blip, so a focused link keeps focus.
       fillBlipText(el, b, fallback) {
@@ -2873,12 +3034,24 @@
           a.href = seg.href;
           a.target = "_blank";
           a.rel = "noopener noreferrer";
-          a.textContent = seg.text.toLowerCase();
+          const fullAddr = this.blipLinkLabel(seg.text, seg.href);
+          if (fullAddr) a.classList.add("is-address");
+          a.textContent = fullAddr || seg.text.toLowerCase();
           a.addEventListener("click", (e) => e.stopPropagation());
           el.appendChild(a);
         }
         el._blipKey = key;
         el._blipNodes = Array.from(el.childNodes);
+      },
+
+      // ":: RECENT BLIPS" label: click / Enter / Space jumps back to the newest blip (same tick as prev/next).
+      bindBlipHomeLabel(el) {
+        if (!el) return;
+        const home = () => { this.blipIdx = 0; try { this.renderBlip(); } catch (_) {} tactileAudio.tick(500, 0.018, 0.025); };
+        el.onclick = home;
+        el.onkeydown = (e) => {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); home(); }
+        };
       },
 
       renderBlip() {
@@ -3690,7 +3863,15 @@
         // Soft Tactile SFX toggle (rail + drawer synced + persisted)
         const sfxBtn = document.getElementById("sfx-toggle-btn");
         const dSfxBtn = document.getElementById("drawer-sfx-btn");
+        tactileAudio.onStateChange = () => this.applySfxUI();
+        tactileAudio.armListeners();
         const toggleSfx = () => {
+          // While LOCKED a click only arms sound (the capture pointerdown already called resume); SFX stays on.
+          if (tactileAudio.enabled && tactileAudio.lockedForToggle()) {
+            tactileAudio.unlock();
+            this.applySfxUI();
+            return;
+          }
           tactileAudio.enabled = !tactileAudio.enabled;
           this.saveSettings();
           this.applySettingsUI();
@@ -3740,6 +3921,7 @@
         const mNext = document.getElementById("mobile-blip-next");
         if (mPrev) mPrev.onclick = () => stepBlip(-1);
         if (mNext) mNext.onclick = () => stepBlip(1);
+        this.bindBlipHomeLabel(document.getElementById("mobile-blip-label"));
 
         // Keep Blipbox relative time fresh every 60s
         setInterval(() => this.renderBlip(), 60000);
@@ -3801,6 +3983,7 @@
         const sNext = document.getElementById("scene-blip-next");
         if (sPrev) sPrev.onclick = () => stepBlip(-1);
         if (sNext) sNext.onclick = () => stepBlip(1);
+        this.bindBlipHomeLabel(document.getElementById("scene-blip-label"));
 
         const dp = document.getElementById("drawer-blip-prev");
         const dn = document.getElementById("drawer-blip-next");
