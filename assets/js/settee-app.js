@@ -841,7 +841,8 @@
         const cntEl = document.getElementById("updates-counter");
         const prevBtn = document.getElementById("updates-prev");
         const nextBtn = document.getElementById("updates-next");
-        if (!verEl || !sumEl) return;
+        const hasCard = !!(verEl && sumEl);
+        let liveVersion = "";
 
         let entries = [
           { v: "v1.3.1", date: "2026-12-06", short: "Compact SITE UPDATES sidebar card reading /changelog.json" }
@@ -850,7 +851,7 @@
 
         const render = () => {
           const item = entries[idx] || entries[0];
-          if (!item) return;
+          if (!hasCard || !item) return;
           verEl.textContent = item.v || "";
           sumEl.textContent = item.short || "";
           if (dateEl) dateEl.textContent = item.date || "";
@@ -875,10 +876,24 @@
             if (Array.isArray(data?.entries) && data.entries.length) {
               entries = data.entries;
               idx = 0;
+              liveVersion = String(data.version || data.entries[0].v || "").slice(0, 40);
             }
           }
         } catch (_) {}
         render();
+        // Release tag, bottom right of the hero (every page; only once the live changelog has answered)
+        const stage = document.getElementById("scene-stage");
+        if (stage && liveVersion && !document.getElementById("scene-version")) {
+          const tag = document.createElement("div");
+          tag.id = "scene-version";
+          tag.className = "scene-version";
+          tag.setAttribute("aria-hidden", "true");
+          const txt = document.createElement("span");
+          txt.className = "micro";
+          txt.textContent = liveVersion;
+          tag.appendChild(txt);
+          stage.appendChild(tag);
+        }
       },
 
       async loadExtraScenes() {

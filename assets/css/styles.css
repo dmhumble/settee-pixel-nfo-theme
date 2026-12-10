@@ -271,6 +271,22 @@ html.hero-swipe-hover body {
   opacity: 0;
   transition: opacity 0.3s ease;
 }
+
+/* Release tag (vX.Y.Z-codename), bottom right of the hero: same soft dark shadow as the wire logo */
+.scene-version {
+  position: absolute;
+  right: 16px;
+  bottom: 12px;
+  z-index: 8;
+  pointer-events: none;
+  white-space: nowrap;
+  line-height: 1;
+  color: rgba(236, 242, 252, 0.86);
+  filter:
+    drop-shadow(0 0 2px rgba(4, 6, 12, 0.98))
+    drop-shadow(0 2px 6px rgba(4, 6, 12, 0.94))
+    drop-shadow(0 6px 14px rgba(0, 0, 0, 0.78));
+}
 .scene-cycle-bar.is-active { opacity: 1; }
 .scene-cycle-fill {
   height: 100%;

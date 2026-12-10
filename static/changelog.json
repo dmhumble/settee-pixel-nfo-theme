@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.31-snowfall",
+  "version": "v1.4.32-versiontag",
   "updated": "2026-12-10",
   "entries": [
+    {
+      "v": "v1.4.32-versiontag",
+      "date": "2026-12-10",
+      "short": "The running theme version now shows at the bottom right of the pixel hero on every page"
+    },
     {
       "v": "v1.4.31-snowfall",
       "date": "2026-12-10",
