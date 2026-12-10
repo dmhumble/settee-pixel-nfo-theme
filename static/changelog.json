@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.28-hyperblips",
-  "updated": "2026-12-09",
+  "version": "v1.4.29-bliplinks",
+  "updated": "2026-12-10",
   "entries": [
+    {
+      "v": "v1.4.29-bliplinks",
+      "date": "2026-12-10",
+      "short": "Links inside Recent Blips are now clickable (desktop, mobile and media modal), using the Worker's new links field with a bare-URL fallback; safe createElement rendering, accent underline + focus ring"
+    },
     {
       "v": "v1.4.28-hyperblips",
       "date": "2026-12-09",

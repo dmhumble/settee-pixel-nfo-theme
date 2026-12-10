@@ -2795,6 +2795,92 @@
         return s;
       },
 
+      // Split blip text into [{ text }, { text, href }]. Worker `links` ({ text, href, start }) are placed at
+      // `start` when it verifies against this (re-decoded) text, else by a sequential whole-word search;
+      // links never overlap (earlier wins). Bare http(s) URLs in the remaining text are linked too.
+      blipTextSegments(raw, links) {
+        const isHttp = (h) => {
+          try { const p = new URL(h).protocol; return p === "https:" || p === "http:"; } catch (_) { return false; }
+        };
+        const isWord = (ch) => !!ch && /[\p{L}\p{N}]/u.test(ch);
+        const ranges = [];
+        if (Array.isArray(links)) {
+          let from = 0;
+          for (const l of links) {
+            const label = l && typeof l.text === "string" ? this.decodeBlipText(l.text) : "";
+            if (!label || typeof l.href !== "string" || !isHttp(l.href)) continue;
+            let at = -1;
+            if (Number.isInteger(l.start) && l.start >= 0 && raw.substr(l.start, label.length) === label) {
+              at = l.start;
+            } else {
+              for (let k = raw.indexOf(label, from); k >= 0; k = raw.indexOf(label, k + 1)) {
+                if (!isWord(raw[k - 1]) && !isWord(raw[k + label.length])) { at = k; break; }
+              }
+            }
+            const end = at + label.length;
+            if (at < 0 || ranges.some((r) => at < r.end && end > r.start)) continue;
+            ranges.push({ start: at, end, href: l.href });
+            from = Math.max(from, end);
+          }
+        }
+        ranges.sort((a, b) => a.start - b.start);
+        const all = [];
+        const addBareUrls = (s, e) => {
+          const re = /https?:\/\/[^\s<>"']+/gi;
+          const gap = raw.slice(s, e);
+          let m;
+          while ((m = re.exec(gap))) {
+            const url = m[0].replace(/[.,;:!?)\]}]+$/, "");
+            if (url.endsWith("…") || !isHttp(url)) continue;
+            all.push({ start: s + m.index, end: s + m.index + url.length, href: url });
+          }
+        };
+        let cur = 0;
+        for (const r of ranges) {
+          addBareUrls(cur, r.start);
+          all.push(r);
+          cur = r.end;
+        }
+        addBareUrls(cur, raw.length);
+        const out = [];
+        let pos = 0;
+        for (const r of all) {
+          if (r.start > pos) out.push({ text: raw.slice(pos, r.start) });
+          out.push({ text: raw.slice(r.start, r.end), href: r.href });
+          pos = r.end;
+        }
+        if (pos < raw.length) out.push({ text: raw.slice(pos) });
+        return out;
+      },
+
+      // Fill el with lowercased blip text; link labels become real <a> (createElement/textContent only, SECURITY-AUDIT.md #3).
+      // Skips the rebuild when el still holds the nodes it built for the same blip, so a focused link keeps focus.
+      fillBlipText(el, b, fallback) {
+        if (!el) return;
+        const key = JSON.stringify([b && b.id, b && b.text, b && b.links, fallback]);
+        const kids = el.childNodes;
+        if (el._blipKey === key && el._blipNodes && kids.length === el._blipNodes.length &&
+            el._blipNodes.every((n, i) => kids[i] === n)) return;
+        const raw = this.decodeBlipText((b && b.text) || fallback);
+        el.textContent = "";
+        for (const seg of this.blipTextSegments(raw, b && b.links)) {
+          if (!seg.href) {
+            el.appendChild(document.createTextNode(seg.text.toLowerCase()));
+            continue;
+          }
+          const a = document.createElement("a");
+          a.className = "blip-text-link";
+          a.href = seg.href;
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          a.textContent = seg.text.toLowerCase();
+          a.addEventListener("click", (e) => e.stopPropagation());
+          el.appendChild(a);
+        }
+        el._blipKey = key;
+        el._blipNodes = Array.from(el.childNodes);
+      },
+
       renderBlip() {
         const blips = (window.SETTEE_DATA && window.SETTEE_DATA.blips) || [];
         if (!blips.length) return;
@@ -2833,7 +2919,7 @@
         const sDate = document.getElementById("scene-blip-date");
         const desktopMediaEl = document.getElementById("scene-blip-media");
         if (sCounter) sCounter.textContent = counterText;
-        if (sText) sText.textContent = text;
+        if (sText) this.fillBlipText(sText, b, "(visual blip)");
         if (sDate) sDate.textContent = dateLine;
         if (desktopMediaEl) desktopMediaEl.innerHTML = mediaHtml;
 
@@ -2847,7 +2933,7 @@
         if (mAgo) mAgo.textContent = ago || "BLIP";
         if (mPrev) mPrev.textContent = text;
         if (mCounter) mCounter.textContent = counterText;
-        if (mText) mText.textContent = text;
+        if (mText) this.fillBlipText(mText, b, "(visual blip)");
         if (mDate) mDate.textContent = dateLine;
         if (mobileMediaEl) mobileMediaEl.innerHTML = mediaHtml;
 
@@ -3089,12 +3175,12 @@
           sourceLabel = ytId || rawType === "YT" ? "WATCH ON YOUTUBE ↗"
             : spotifyEmbed ? "OPEN IN SPOTIFY ↗"
             : "OPEN SOURCE ↗";
-          document.getElementById("media-modal-caption").textContent = this.decodeBlipText(b.text || "").toLowerCase();
+          this.fillBlipText(document.getElementById("media-modal-caption"), b, "");
         } else {
           stage.innerHTML = "";
           const txtBox = document.createElement("div");
           txtBox.className = "media-modal-textonly";
-          txtBox.textContent = this.decodeBlipText(b.text || "(blip)").toLowerCase();
+          this.fillBlipText(txtBox, b, "(blip)");
           stage.appendChild(txtBox);
           document.getElementById("media-modal-caption").textContent = "";
         }
@@ -3137,7 +3223,7 @@
         tactileAudio.tick(420, 0.02, 0.028);
       },
 
-      animateVestaboardReveal(finalText) {
+      animateVestaboardReveal(finalText, blip) {
         const targets = [
           document.getElementById("scene-blip-text"),
           document.getElementById("mobile-blip-text")
@@ -3145,7 +3231,7 @@
         if (!targets.length) return;
         const text = String(finalText || "(visual blip)").toLowerCase();
         if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-          targets.forEach(el => { el.textContent = text; });
+          targets.forEach(el => { if (blip) this.fillBlipText(el, blip, "(visual blip)"); else el.textContent = text; });
           return;
         }
         if (this._vbRaf) cancelAnimationFrame(this._vbRaf);
@@ -3186,7 +3272,7 @@
             this._vbRaf = requestAnimationFrame(step);
           } else {
             targets.forEach(el => {
-              el.textContent = text;
+              if (blip) this.fillBlipText(el, blip, "(visual blip)"); else el.textContent = text;
               el.classList.remove("vestaboard-flapping");
             });
             this._vbRaf = null;
@@ -3205,7 +3291,7 @@
         this.blipIdx = 0;
         try { try { this.renderBlip(); } catch (_) {} } catch (_) {}
         try { try { this.renderVisuals(); } catch (_) {} } catch (_) {}
-        this.animateVestaboardReveal(newBlip.text || "(visual blip)");
+        this.animateVestaboardReveal(newBlip.text || "(visual blip)", newBlip);
         const sign = document.getElementById("scene-blip-sign");
         if (sign) {
           sign.classList.add("blip-flash");
