@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.32-versiontag",
-  "updated": "2026-12-10",
+  "version": "v1.4.33-vibeshift",
+  "updated": "2026-12-11",
   "entries": [
+    {
+      "v": "v1.4.33-vibeshift",
+      "date": "2026-12-11",
+      "short": "Scene lights: the theme can draw soft animated glows on each scene's real lamps, windows and signs once the light map is published"
+    },
     {
       "v": "v1.4.32-versiontag",
       "date": "2026-12-10",

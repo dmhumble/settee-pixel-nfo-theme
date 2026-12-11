@@ -70,6 +70,10 @@ class PixelSceneFX {
     ];
 
     this._imgLayout = null;
+    this._footerLayout = null;
+    this._footerImg = null;
+    this._lightSprites = new Map();
+    this.mapStrength = 1; // mapped-light strength; the review page's dial writes it
     this._stageImg = null;
     this._resizeObserver = null;
     this._footerObserver = null;
@@ -209,6 +213,7 @@ class PixelSceneFX {
     }
 
     this._invalidateImageLayout();
+    this._lightSprites.clear();
 
     // Rescale existing particle positions proportionally so orientation changes / address-bar
     // collapses / mobile hellobar toggles keep particles evenly distributed with zero drift.
@@ -442,6 +447,8 @@ class PixelSceneFX {
 
   _invalidateImageLayout() {
     this._imgLayout = null;
+    this._footerLayout = null;
+    this._footerImg = null;
   }
 
   _parsePositionAxis(token, freeSpace, defaultRatio) {
@@ -544,6 +551,139 @@ class PixelSceneFX {
     return [layout.ox + ix * layout.drawW, layout.oy + iy * layout.drawH];
   }
 
+  /* ---------- MAPPED LIGHTS (scene.mapLights, picture coordinates) ---------- */
+
+  /* #footer-backdrop, looked up once and again only if it leaves the document. */
+  _getFooterImage() {
+    if (!this._footerImg || this._footerImg.isConnected === false) {
+      this._footerImg = typeof document !== "undefined" ? document.getElementById("footer-backdrop") : null;
+    }
+    return this._footerImg;
+  }
+
+  /* object-fit: cover layout of #footer-backdrop on the footer canvas. 16:9 until the
+     lazy-loaded picture has a natural size. Cached like the hero layout. */
+  _getFooterLayout() {
+    const map = typeof window !== "undefined" ? window.SetteeSceneMap : null;
+    if (!map) return null;
+    const w = this.fW || 1;
+    const h = this.fH || 1;
+    const img = this._getFooterImage();
+    const natW = (img && img.naturalWidth > 0) ? img.naturalWidth : 0;
+    const natH = (img && img.naturalHeight > 0) ? img.naturalHeight : 0;
+    const c = this._footerLayout;
+    if (c && c.w === w && c.h === h && c.natW === natW && c.natH === natH) return c;
+
+    const imgAspect = (natW > 0 && natH > 0) ? (natW / natH) : (16 / 9);
+    const { tokenX, tokenY } = this._getComputedObjectPosition(img);
+    const isPx = (tok) => /px$/i.test(String(tok).trim());
+    const posX = isPx(tokenX) ? 0.5 : this._parsePositionAxis(tokenX, 1, 0.5);
+    const posY = isPx(tokenY) ? 0.8 : this._parsePositionAxis(tokenY, 1, 0.8);
+    const layout = map.coverLayout(w, h, imgAspect, posX, posY);
+    if (isPx(tokenX)) layout.ox = parseFloat(tokenX) || 0;
+    if (isPx(tokenY)) layout.oy = parseFloat(tokenY) || 0;
+    this._footerLayout = Object.assign(layout, { w, h, natW, natH });
+    return this._footerLayout;
+  }
+
+  /* Ids 01-12 keep their hand-made effects and never get mapped lights. */
+  _mapLightsAllowed() {
+    const sc = this.scene;
+    if (!sc || !Array.isArray(sc.mapLights) || sc.mapLights.length === 0) return false;
+    const n = /^\d+$/.test(String(sc.id)) ? parseInt(sc.id, 10) : NaN;
+    return !(n >= 1 && n <= 12);
+  }
+
+  /* True when the picture element currently shows this scene's image. Guards the
+     transition window: the hero picture swaps before setScene() (480 ms later) and the
+     footer picture at 340 ms, so lights are tied to the picture, not only to the scene. */
+  _imgShowsScene(img) {
+    const slug = this.scene && this.scene.slug;
+    if (!img || !slug) return false;
+    // URL contract: every scene picture is <cdn>/<slug>-<width>.webp (settee-app goToScene).
+    const src = img.currentSrc || img.src || "";
+    return src.indexOf("/" + slug + "-") !== -1;
+  }
+
+  /* One small off-screen glow per shape + colour, painted once and stamped every frame.
+     Cleared on resize(). "round": radial falloff. "rect": soft rectangle whose flat
+     middle covers the inner 4/6 of the sprite (two gradients multiplied, no pixel loop). */
+  _getLightSprite(shape, color) {
+    const key = shape + "|" + color;
+    let sprite = this._lightSprites.get(key);
+    if (sprite) return sprite;
+    if (typeof document === "undefined") return null;
+    if (this._lightSprites.size >= 64) this._lightSprites.clear();
+    const size = shape === "rect" ? 64 : 128;
+    sprite = document.createElement("canvas");
+    sprite.width = size;
+    sprite.height = size;
+    const g = sprite.getContext("2d");
+    if (!g) return null;
+    if (shape === "rect") {
+      const gx = g.createLinearGradient(0, 0, size, 0);
+      gx.addColorStop(0, `rgba(${color}, 0)`);
+      gx.addColorStop(1 / 6, `rgba(${color}, 1)`);
+      gx.addColorStop(5 / 6, `rgba(${color}, 1)`);
+      gx.addColorStop(1, `rgba(${color}, 0)`);
+      g.fillStyle = gx;
+      g.fillRect(0, 0, size, size);
+      const gy = g.createLinearGradient(0, 0, 0, size);
+      gy.addColorStop(0, "rgba(0, 0, 0, 0)");
+      gy.addColorStop(1 / 6, "rgba(0, 0, 0, 1)");
+      gy.addColorStop(5 / 6, "rgba(0, 0, 0, 1)");
+      gy.addColorStop(1, "rgba(0, 0, 0, 0)");
+      g.globalCompositeOperation = "destination-in";
+      g.fillStyle = gy;
+      g.fillRect(0, 0, size, size);
+    } else {
+      const r = size / 2;
+      const gr = g.createRadialGradient(r, r, 0, r, r, r);
+      gr.addColorStop(0, `rgba(${color}, 1)`);
+      gr.addColorStop(1, `rgba(${color}, 0)`);
+      g.fillStyle = gr;
+      g.fillRect(0, 0, size, size);
+    }
+    this._lightSprites.set(key, sprite);
+    return sprite;
+  }
+
+  /* Stamp the scene's mapped lights through `layout` (picture -> canvas CSS px). */
+  _drawMapLights(ctx, layout, w, h, strength, max) {
+    const map = typeof window !== "undefined" ? window.SetteeSceneMap : null;
+    if (!map || !ctx || !layout || !(strength > 0) || !this._mapLightsAllowed()) return;
+    const prevAlpha = ctx.globalAlpha;
+    try {
+      const visible = map.pickVisible(this.scene.mapLights, layout, w, h, max);
+      for (const light of visible) {
+        const k = map.KIND[light.kind] || map.KIND.L;
+        const a = k.alpha * map.lightLevel(light.kind, this.t, light.speed, light.phase) * strength;
+        if (!(a > 0)) continue;
+        const sprite = this._getLightSprite(light.box ? "rect" : "round", light.color);
+        if (!sprite) continue;
+        ctx.globalAlpha = Math.min(1, a);
+        if (light.box) {
+          const bl = layout.ox + light.box.l * layout.drawW;
+          const bt = layout.oy + light.box.t * layout.drawH;
+          const bw = (light.box.r - light.box.l) * layout.drawW;
+          const bh = (light.box.b - light.box.t) * layout.drawH;
+          // the sprite's flat middle (4/6) covers the box; soft edges spill 1/4 box each side
+          ctx.drawImage(sprite, bl - bw * 0.25, bt - bh * 0.25, bw * 1.5, bh * 1.5);
+        } else {
+          const rad = Math.max(2, light.r * layout.drawW * k.spread);
+          const cx = layout.ox + light.x * layout.drawW;
+          const cy = layout.oy + light.y * layout.drawH;
+          ctx.drawImage(sprite, cx - rad, cy - rad, rad * 2, rad * 2);
+        }
+      }
+    } catch (_) {
+      // a bad light list must never stop the other effects: drop it for this scene
+      if (this.scene) this.scene.mapLights = null;
+    } finally {
+      ctx.globalAlpha = prevAlpha;
+    }
+  }
+
   /* ---------- TOP HEADER: DISTINCT PER-SCENE LIVING FX ---------- */
   drawHeader() {
     const ctx = this.hCtx;
@@ -588,6 +728,11 @@ class PixelSceneFX {
         ctx.fillStyle = grad;
         ctx.fillRect(Math.floor(cx - rad), Math.floor(cy - rad), Math.ceil(rad * 2), Math.ceil(rad * 2));
       }
+    }
+
+    // 1b. Mapped lights (scene.mapLights), unless the scene keeps them for the footer only
+    if (!this.scene.mapFooterOnly && this._mapLightsAllowed() && this._imgShowsScene(this._getStageImage())) {
+      this._drawMapLights(ctx, layout, w, h, this.mapStrength, w < 600 ? 5 : 10);
     }
 
     // 2. Scene 01 & 26: Hovering LAPD Spinner cruiser silhouette in upper-right fog casting a sweeping searchlight
@@ -1236,6 +1381,11 @@ class PixelSceneFX {
         ctx.fillStyle = grad;
         ctx.fillRect(Math.floor(cx - 56), Math.floor(cy - 28), 112, 36);
       });
+    }
+
+    // Mapped lights at 40% of hero strength (never ids 01-12: see _mapLightsAllowed)
+    if (this._mapLightsAllowed() && this._imgShowsScene(this._getFooterImage())) {
+      this._drawMapLights(ctx, this._getFooterLayout(), w, h, this.mapStrength * 0.4, w < 600 ? 5 : 10);
     }
 
     // Subtle puddle ripples for wet/rainy scenes

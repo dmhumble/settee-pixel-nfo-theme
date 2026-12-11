@@ -913,11 +913,25 @@
           if (!res.ok) return;
           const data = await res.json();
           const extras = Array.isArray(data?.extraScenes) ? data.extraScenes : [];
-          if (!extras.length) return;
+          // Scene effects map: lights per slug (scene-map.js). No key, a non-object or a
+          // missing SetteeSceneMap = every scene keeps its preset exactly as before.
+          const maps = (data && typeof data.sceneMaps === "object" && !Array.isArray(data.sceneMaps) && data.sceneMaps) || {};
+          const sceneMap = window.SetteeSceneMap || null;
+          const decode = (slug) => {
+            if (!sceneMap || !Object.prototype.hasOwnProperty.call(maps, slug)) return null;
+            return sceneMap.decodeEntry(slug, maps[slug]);
+          };
           const existing = new Set(SCENES.map(s => s.slug));
+          const builtIns = SCENES.slice();
           let added = 0;
           for (const item of extras) {
             if (!item || !item.slug || existing.has(item.slug)) continue;
+            const preset = FX_PRESETS[item.fx] || FX_PRESETS.neon;
+            let decoded = null, fx = preset;
+            try {
+              decoded = decode(item.slug);
+              if (decoded) fx = sceneMap.buildSceneFx(preset, decoded);
+            } catch (_) { decoded = null; fx = preset; }
             existing.add(item.slug);
             SCENES.push({
               id: String(item.id),
@@ -927,13 +941,25 @@
               footerTag: `SCENE ${item.id}: ${item.name} (${item.year || ""})`.trim(),
               accent: item.accent || "#00f0ff",
               accent2: item.accent2 || "#fbbf24",
-              fx: FX_PRESETS[item.fx] || FX_PRESETS.neon,
+              fx,
+              mapLights: decoded ? decoded.lights : null,
               image: `assets/scenes/${item.slug}.jpg`,
               look: "ambient",
               titleFont: "plex",
               tone: "dark"
             });
             added++;
+          }
+          // Built-in scenes 13-36: lights in the footer only, hero fx untouched. 01-12 never.
+          for (const sc of builtIns) {
+            const n = /^\d+$/.test(String(sc.id)) ? parseInt(sc.id, 10) : NaN;
+            if (!(n >= 13 && n <= 36)) continue;
+            try {
+              const decoded = decode(sc.slug);
+              if (!decoded) continue;
+              sc.mapLights = decoded.lights;
+              sc.mapFooterOnly = true;
+            } catch (_) {}
           }
           if (added > 0) {
             this.syncSceneSlider();
