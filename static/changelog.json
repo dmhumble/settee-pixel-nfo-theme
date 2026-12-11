@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.34-promptdrift",
+  "version": "v1.4.35-tokenburn",
   "updated": "2026-12-11",
   "entries": [
+    {
+      "v": "v1.4.35-tokenburn",
+      "date": "2026-12-11",
+      "short": "Scenes slide in the direction you swipe or press; a new blip sounds in one tab only; drag leftovers removed"
+    },
     {
       "v": "v1.4.34-promptdrift",
       "date": "2026-12-11",

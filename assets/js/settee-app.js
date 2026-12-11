@@ -90,10 +90,22 @@
             .then(() => { this._loading = false; });
         } catch (_) { this._loading = false; }
       },
+      /* One tab per live event: the tab that gets the Web Lock "settee-sfx:<key>" plays and holds it 15 s, so other
+         tabs of this origin skip that event. No key or no navigator.locks: play as before. */
+      _oneTab(key, play) {
+        if (!key || !navigator.locks || !navigator.locks.request) { play(); return; }
+        try {
+          navigator.locks.request("settee-sfx:" + key, { ifAvailable: true }, (lock) => {
+            if (!lock) return;
+            play();
+            return new Promise((resolve) => setTimeout(resolve, 15000));
+          }).catch(() => {});
+        } catch (_) { play(); }
+      },
       /* Random snappy hyper-commentator stinger at 10% volume when a live Blip arrives.
          Bounded wait (~2 s) for the context to start (zero-click "site allows sound" case) and for the clip to
          decode; after that: chime if the context runs, else silence for good (nothing fires on a later click). */
-      blipVoice() {
+      blipVoice(key) {
         if (!this.enabled) return;
         let ctx;
         try {
@@ -107,23 +119,25 @@
           const running = ctx.state === "running";
           if (!(running && this._nextBuf) && Date.now() - t0 < 2000) { setTimeout(attempt, 100); return; }
           if (!running) return;
-          const buf = this._nextBuf;
-          if (buf) {
-            try {
-              const src = ctx.createBufferSource();
-              const g = ctx.createGain();
-              g.gain.value = 0.10;
-              src.buffer = buf;
-              src.connect(g);
-              g.connect(ctx.destination);
-              src.start();
-              this._lastBlipIdx = this._nextIdx;
-              this._nextBuf = null;
-            } catch (_) { this.chime(); }
-          } else {
-            this.chime();
-          }
-          this._loadNextClip();
+          this._oneTab(key, () => {
+            const buf = this._nextBuf;
+            if (buf) {
+              try {
+                const src = ctx.createBufferSource();
+                const g = ctx.createGain();
+                g.gain.value = 0.10;
+                src.buffer = buf;
+                src.connect(g);
+                g.connect(ctx.destination);
+                src.start();
+                this._lastBlipIdx = this._nextIdx;
+                this._nextBuf = null;
+              } catch (_) { this.chime(); }
+            } else {
+              this.chime();
+            }
+            this._loadNextClip();
+          });
         };
         attempt();
       },
@@ -1130,7 +1144,7 @@
           });
         });
         this.cycleTimer = setTimeout(() => {
-          if (document.hidden || this.modalOpen || document.querySelector(".scene-blip-sign.is-dragging")) {
+          if (document.hidden || this.modalOpen) {
             this.scheduleAutoCycle();
             return;
           }
@@ -1417,7 +1431,7 @@
             this._justSwiped = true;
             setTimeout(() => { this._justSwiped = false; }, 350);
             const dir = dx < 0 ? 1 : -1;
-            this.goToScene(this.nextKeptIndex(this.sceneIdx + dir, dir));
+            this.goToScene(this.nextKeptIndex(this.sceneIdx + dir, dir), false, false, false, dir);
           }
         }, { passive: true });
 
@@ -1482,7 +1496,7 @@
             wheelAccum = 0;
             wheelFiredAt = now;
             wheelFiredDir = dir;
-            this.goToScene(this.nextKeptIndex(this.sceneIdx + dir, dir));
+            this.goToScene(this.nextKeptIndex(this.sceneIdx + dir, dir), false, false, false, dir);
           }
         }, { passive: false });
       },
@@ -2104,7 +2118,7 @@
         });
       },
 
-      goToScene(idx, instant = false, fromAuto = false, afterPreview = false) {
+      goToScene(idx, instant = false, fromAuto = false, afterPreview = false, dir = 0) {
         const prevScene = SCENES[this.sceneIdx] || SCENES[0];
         if (!afterPreview) this._scrubReq = (this._scrubReq || 0) + 1; // a late slider preview must not paint over this scene
         this.sceneIdx = (idx + SCENES.length) % SCENES.length;
@@ -2134,13 +2148,16 @@
         ].join(", ");
         const fallback = `${window.SETTEE_SCENE_CDN}/${base}-2880w.webp`;
 
-        const trClasses = ["is-transitioning", "tr-doom", "tr-crossfade", "tr-scanline", "tr-vhs", "tr-pixel", "tr-dither", "tr-copper", "tr-plasma", "tr-crt", "tr-checker"];
+        const trClasses = ["is-transitioning", "tr-doom", "tr-crossfade", "tr-scanline", "tr-vhs", "tr-pixel", "tr-dither", "tr-copper", "tr-plasma", "tr-crt", "tr-checker", "tr-push-next", "tr-push-prev", "tr-push-fade"];
         stage.classList.remove(...trClasses);
         clearTimeout(this.transitionTimer);
 
         if (!instant && hBg.src) {
           const styles = ["dither", "doom", "pixel", "copper", "plasma", "crt", "checker", "crossfade", "scanline", "vhs"];
-          const chosen = this.transitionStyle === "mix"
+          const push = dir === 1 || dir === -1
+            ? (matchMedia("(prefers-reduced-motion: reduce)").matches ? "push-fade" : (dir === 1 ? "push-next" : "push-prev"))
+            : null;
+          const chosen = push ? push : this.transitionStyle === "mix"
             ? styles[this.transitionMixIdx++ % styles.length]
             : (styles.includes(this.transitionStyle) ? this.transitionStyle : "doom");
 
@@ -2157,6 +2174,8 @@
             hBg.src = fallback;
             void stage.offsetWidth;
             stage.classList.add("is-transitioning", `tr-${chosen}`);
+            const pushMs = !push ? 0 : push === "push-fade" ? 200
+              : (parseFloat(getComputedStyle(stage).getPropertyValue("--push-ms")) || 560);
 
             // Gently fade FX out, swap to new scene's FX at midpoint, then fade back in
             if (hFx) hFx.classList.add("fx-morphing");
@@ -2164,10 +2183,15 @@
               if (this._trReqId !== reqId) return;
               this.fxEngine.setScene(s);
               if (hFx) hFx.classList.remove("fx-morphing");
-            }, 480);
+            }, push ? pushMs : 480);
 
             if (["pixel", "doom", "dither", "copper", "plasma", "crt", "checker"].includes(chosen)) {
               this.runCanvasTransition(chosen);
+            } else if (push) {
+              cancelAnimationFrame(this.transitionRaf);
+              if (this.fxEngine && typeof this.fxEngine.cancelTransition === "function") this.fxEngine.cancelTransition();
+              const trCanvas = document.getElementById("transition-canvas");
+              if (trCanvas) trCanvas.getContext("2d").clearRect(0, 0, trCanvas.width, trCanvas.height);
             }
 
             fBg.classList.add("fade-out");
@@ -2180,7 +2204,7 @@
 
             this.transitionTimer = setTimeout(() => {
               stage.classList.remove(...trClasses);
-            }, 1900);
+            }, push ? pushMs + 60 : 1900);
           };
 
           if (pre.decode) {
@@ -3426,7 +3450,7 @@
           sign.classList.add("blip-flash");
           setTimeout(() => sign.classList.remove("blip-flash"), 1150);
         }
-        tactileAudio.blipVoice();
+        tactileAudio.blipVoice(key ? "blip:" + key : "");
       },
 
       pushLivePost(newPost) {
@@ -3510,7 +3534,11 @@
           line.appendChild(document.createTextNode(`NEW POST // ${String(newPost.title).slice(0, 34).toUpperCase()}`));
           aiLog.prepend(line);
         }
-        tactileAudio.chime();
+        if (tactileAudio.enabled && tactileAudio.isUnlocked()) {
+          tactileAudio._oneTab(normUrl ? "post:" + normUrl : "", () => tactileAudio.chime());
+        } else {
+          tactileAudio.chime();
+        }
       },
 
       async hydrateLiveBlips(workerEndpoint) {
@@ -3641,8 +3669,8 @@
       },
 
       bindEvents() {
-        (document.getElementById("prev-scene-btn") || {}).onclick = () => this.goToScene(this.nextKeptIndex(this.sceneIdx - 1, -1));
-        (document.getElementById("next-scene-btn") || {}).onclick = () => this.goToScene(this.nextKeptIndex(this.sceneIdx + 1, 1));
+        (document.getElementById("prev-scene-btn") || {}).onclick = () => this.goToScene(this.nextKeptIndex(this.sceneIdx - 1, -1), false, false, false, -1);
+        (document.getElementById("next-scene-btn") || {}).onclick = () => this.goToScene(this.nextKeptIndex(this.sceneIdx + 1, 1), false, false, false, 1);
         (document.getElementById("jump-live-btn") || {}).onclick = () => this.goToScene(1);
 
         // [X] Cut / reject current scene from rotation (if present)
@@ -3911,13 +3939,13 @@
               e.preventDefault();
               this._sceneHistory = this._sceneHistory || [];
               if (dir === -1 && this._sceneHistory.length > 0) {
-                this.goToScene(this._sceneHistory.pop());
+                this.goToScene(this._sceneHistory.pop(), false, false, false, -1);
               } else {
                 this._sceneHistory.push(this.sceneIdx);
                 if (this._sceneHistory.length > 40) this._sceneHistory.shift();
                 let rand = Math.floor(Math.random() * SCENES.length);
                 if (rand === this.sceneIdx && SCENES.length > 1) rand = (rand + 1) % SCENES.length;
-                this.goToScene(this.nextKeptIndex(rand, 1));
+                this.goToScene(this.nextKeptIndex(rand, 1), false, false, false, dir);
               }
             }
           }
