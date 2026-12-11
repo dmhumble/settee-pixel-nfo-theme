@@ -95,11 +95,13 @@
       _oneTab(key, play) {
         if (!key || !navigator.locks || !navigator.locks.request) { play(); return; }
         try {
+          let asked = false; // a request the browser rejects before asking any tab must not cost the sound
           navigator.locks.request("settee-sfx:" + key, { ifAvailable: true }, (lock) => {
+            asked = true;
             if (!lock) return;
             play();
             return new Promise((resolve) => setTimeout(resolve, 15000));
-          }).catch(() => {});
+          }).catch(() => { if (!asked) play(); });
         } catch (_) { play(); }
       },
       /* Random snappy hyper-commentator stinger at 10% volume when a live Blip arrives.
@@ -2204,7 +2206,7 @@
 
             this.transitionTimer = setTimeout(() => {
               stage.classList.remove(...trClasses);
-            }, push ? pushMs + 60 : 1900);
+            }, push ? pushMs + 400 : 1900); // push: the animation starts a frame or two after the class; forwards holds the end state
           };
 
           if (pre.decode) {
@@ -3918,7 +3920,7 @@
             (ae.tagName === "INPUT" && !["range", "button", "checkbox", "radio", "submit"].includes((ae.type || "text").toLowerCase()))
           );
           if (isTyping) return;
-          if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+          if ((e.key === "ArrowRight" || e.key === "ArrowLeft") && !e.altKey && !e.metaKey && !e.ctrlKey) {
             // Never let focused SomaFM <select> or volume slider hijack scene arrow keys
             if (ae && (ae.id === "soma-channel-select" || ae.id === "soma-vol" || ae.closest?.("#soma-card, #soma-hellobar, #mobile-soma-strip"))) {
               e.preventDefault();
@@ -3937,6 +3939,7 @@
               stepBlip(dir);
             } else {
               e.preventDefault();
+              if (e.repeat) return; // a held key must not fire a scene change on every repeat
               this._sceneHistory = this._sceneHistory || [];
               if (dir === -1 && this._sceneHistory.length > 0) {
                 this.goToScene(this._sceneHistory.pop(), false, false, false, -1);

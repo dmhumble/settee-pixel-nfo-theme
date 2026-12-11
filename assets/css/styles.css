@@ -283,6 +283,12 @@ html.hero-swipe-hover body {
     animation: none;
   }
 }
+/* No colour veil on a push: its 1.85 s fade would be cut off when the push classes come off */
+.scene-stage.is-transitioning.tr-push-next .scene-color-bridge,
+.scene-stage.is-transitioning.tr-push-prev .scene-color-bridge,
+.scene-stage.is-transitioning.tr-push-fade .scene-color-bridge {
+  animation: none;
+}
 
 .scene-transition-beam {
   display: none;
@@ -745,8 +751,7 @@ html.hero-swipe-hover body {
 }
 
 /* =========================================================
-   DIEGETIC DRAGGABLE + PINNABLE MEDIA BLIPBOX (DESKTOP)
-   Drag anywhere inside .scene-stage and click [PIN] to save!
+   DIEGETIC MEDIA BLIPBOX (DESKTOP)
    ========================================================= */
 .scene-blip-sign {
   position: absolute;

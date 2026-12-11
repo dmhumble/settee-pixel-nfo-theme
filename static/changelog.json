@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.35-tokenburn",
+  "version": "v1.4.36-vibecheck",
   "updated": "2026-12-11",
   "entries": [
+    {
+      "v": "v1.4.36-vibecheck",
+      "date": "2026-12-11",
+      "short": "Cleaner scene slides (no colour pop after landing); a held arrow key changes the scene once; browser shortcuts work again"
+    },
     {
       "v": "v1.4.35-tokenburn",
       "date": "2026-12-11",
