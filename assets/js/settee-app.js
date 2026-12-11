@@ -639,7 +639,7 @@
         accent: "#b86bff", accent2: "#4dff9e",
         fx: {
           rain: 0, mist: 1.0, mistColor: "150, 125, 195",
-          pulseColor: "184, 107, 255", lightning: true,
+          pulseColor: "184, 107, 255",
           glows: [
             { x: 0.52, y: 0.34, r: 0.26, color: "77, 255, 158", alpha: 0.16, speed: 1.6, phase: 0.2, flicker: true, imgSpace: true },
             { x: 0.42, y: 0.46, r: 0.28, color: "184, 107, 255", alpha: 0.14, speed: 1.2, phase: 1.5, flicker: false, imgSpace: true }
@@ -765,7 +765,6 @@
       rantFilter: "all",
       fxEngine: null,
       cutScenes: new Set(JSON.parse(localStorage.getItem("settee_cut_scenes") || "[]")),
-      blipPinned: false,
       titleFont: "geist",
       bodyFont: "inter",
       bodyTone: "crisp",
@@ -794,7 +793,6 @@
         this.initSomaPlayer();
         this.initSomaPjax();
         this.initSidebarReorder();
-        try { this.initBlipDragAndPin(); } catch (_) {}
         this.initTopDrawer();
         this.initMediaModal();
         try { this.initInlineHlsVideos(); } catch (_) {}
@@ -1284,89 +1282,6 @@
         if (btn) btn.textContent = `KEPT ${kept}/${SCENES.length}`;
         const dCount = document.getElementById("drawer-kept-count");
         if (dCount) dCount.textContent = `${kept}/${SCENES.length}`;
-      },
-
-      /* Draggable + Pinnable Blipbox (no-op when docked in Transmedia column) */
-      initBlipDragAndPin() {
-        if (!document.getElementById("scene-blip-sign") || !document.getElementById("blip-drag-handle")) return;
-        const stage = document.getElementById("scene-stage");
-        const box = document.getElementById("scene-blip-sign");
-        const handle = document.getElementById("blip-drag-handle");
-        const pinBtn = document.getElementById("blip-pin-btn");
-        const coordsEl = document.getElementById("blip-coords");
-        if (!stage || !box || !handle || !pinBtn) return;
-
-        const saved = JSON.parse(localStorage.getItem("settee_blip_pin") || "null");
-        if (saved && typeof saved.xPct === "number" && typeof saved.yPct === "number") {
-          box.style.left = `${saved.xPct}%`;
-          box.style.top = `${saved.yPct}%`;
-          this.blipPinned = true;
-          pinBtn.textContent = "[PINNED]";
-          pinBtn.style.color = "var(--accent-2)";
-        }
-
-        let dragging = false, startX = 0, startY = 0, origLeft = 0, origTop = 0;
-
-        handle.addEventListener("pointerdown", (e) => {
-          if (e.target.closest("button")) return;
-          dragging = true;
-          box.classList.add("is-dragging");
-          handle.setPointerCapture(e.pointerId);
-          const sRect = stage.getBoundingClientRect();
-          const bRect = box.getBoundingClientRect();
-          origLeft = bRect.left - sRect.left;
-          origTop = bRect.top - sRect.top;
-          startX = e.clientX;
-          startY = e.clientY;
-          coordsEl.style.display = "inline";
-        });
-
-        handle.addEventListener("pointermove", (e) => {
-          if (!dragging) return;
-          const sRect = stage.getBoundingClientRect();
-          const bRect = box.getBoundingClientRect();
-          const nx = Math.max(12, Math.min(sRect.width - bRect.width - 12, origLeft + (e.clientX - startX)));
-          const ny = Math.max(12, Math.min(sRect.height - bRect.height - 12, origTop + (e.clientY - startY)));
-          const xPct = Math.round((nx / sRect.width) * 100);
-          const yPct = Math.round((ny / sRect.height) * 100);
-          box.style.left = `${xPct}%`;
-          box.style.top = `${yPct}%`;
-          coordsEl.textContent = `${xPct}%/${yPct}%`;
-        });
-
-        const endDrag = () => {
-          if (!dragging) return;
-          dragging = false;
-          box.classList.remove("is-dragging");
-          setTimeout(() => { coordsEl.style.display = "none"; }, 1200);
-          if (this.blipPinned) savePin();
-        };
-        handle.addEventListener("pointerup", endDrag);
-        handle.addEventListener("pointercancel", endDrag);
-
-        const savePin = () => {
-          const sRect = stage.getBoundingClientRect();
-          const bRect = box.getBoundingClientRect();
-          const xPct = Math.round(((bRect.left - sRect.left) / sRect.width) * 100);
-          const yPct = Math.round(((bRect.top - sRect.top) / sRect.height) * 100);
-          localStorage.setItem("settee_blip_pin", JSON.stringify({ xPct, yPct }));
-        };
-
-        pinBtn.onclick = () => {
-          this.blipPinned = !this.blipPinned;
-          if (this.blipPinned) {
-            savePin();
-            pinBtn.textContent = "[PINNED]";
-            pinBtn.style.color = "var(--accent-2)";
-          } else {
-            localStorage.removeItem("settee_blip_pin");
-            box.style.left = "";
-            box.style.top = "";
-            pinBtn.textContent = "[PIN]";
-            pinBtn.style.color = "#b8c2d6";
-          }
-          tactileAudio.tick(620, 0.025, 0.03);
-        };
       },
 
       initSceneSlider() {

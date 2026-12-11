@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.33-vibeshift",
+  "version": "v1.4.34-promptdrift",
   "updated": "2026-12-11",
   "entries": [
+    {
+      "v": "v1.4.34-promptdrift",
+      "date": "2026-12-11",
+      "short": "House-keeping: three unused pieces of theme code removed; nothing visible changes"
+    },
     {
       "v": "v1.4.33-vibeshift",
       "date": "2026-12-11",
