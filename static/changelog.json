@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.39-latentspace",
+  "version": "v1.4.40-autocomplete",
   "updated": "2026-12-11",
   "entries": [
+    {
+      "v": "v1.4.40-autocomplete",
+      "date": "2026-12-11",
+      "short": "Seven transitions now start fast and land softly; lengths unchanged"
+    },
     {
       "v": "v1.4.39-latentspace",
       "date": "2026-12-11",

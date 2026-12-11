@@ -1230,7 +1230,7 @@
         }
 
         // Gradient-sized Pixel Wave: fine pixels at edges swell into chunky mosaic blocks at the wave crest
-        const start = performance.now();
+        let start = 0; // set on the first drawn frame, so a late first frame still starts at zero
         const dur = 1400;
         const baseStep = 14;
         const mx = (x, wd) => (flip ? w - x - wd : x);
@@ -1239,13 +1239,15 @@
         const jitter = Array.from({ length: cols * rows }, () => (Math.random() - 0.5) * 0.14);
 
         const step = (now) => {
+          if (!start) start = now;
           const rawP = Math.min(1, (now - start) / dur);
-          // Smooth sine ease-in-out
-          const p = 0.5 - 0.5 * Math.cos(rawP * Math.PI);
+          // Fast start, soft landing (ease-out cubic)
+          const p = 1 - Math.pow(1 - rawP, 3);
           ctx.clearRect(0, 0, w, h);
 
-          // Wave front travels gently across X from -0.25 to 1.25 (mirrored at draw time when flip is set)
-          const waveCenter = -0.22 + p * 1.44;
+          // Wave front travels across X from -0.22 to 1.48, so the whole band has left the picture at the end
+          // (mirrored at draw time when flip is set)
+          const waveCenter = -0.22 + p * 1.70;
           const waveHalfWidth = 0.34;
 
           for (let r = 0; r < rows; r++) {

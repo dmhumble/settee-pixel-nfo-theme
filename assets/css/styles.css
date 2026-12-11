@@ -177,7 +177,7 @@ html.hero-swipe-hover body {
   opacity: 1;
 }
 
-/* Smooth, subtle scene transition animations (zero bounce, pure sine ease-in-out) */
+/* Scene transition animations: fast start, soft landing (ease-out cubic, zero bounce); the colour veil keeps the sine curve */
 .scene-stage.is-transitioning .scene-backdrop-prev { opacity: 1; }
 
 /* 1. Silky Slow Crossfade */
@@ -186,7 +186,7 @@ html.hero-swipe-hover body {
   to   { opacity: 1; }
 }
 .scene-stage.tr-crossfade .scene-backdrop {
-  animation: trCrossfade 1.48s cubic-bezier(0.37, 0, 0.63, 1) forwards;
+  animation: trCrossfade 1.48s cubic-bezier(0.33, 1, 0.68, 1) forwards;
 }
 
 /* 2. CRT Scanline Wipe */
@@ -201,11 +201,11 @@ html.hero-swipe-hover body {
   100% { top: 100%; opacity: 0; }
 }
 .scene-stage.tr-scanline .scene-backdrop {
-  animation: trScanline 1.32s cubic-bezier(0.37, 0, 0.63, 1) forwards;
+  animation: trScanline 1.32s cubic-bezier(0.33, 1, 0.68, 1) forwards;
 }
 .scene-stage.tr-scanline .scene-transition-beam {
   display: block;
-  animation: trScanlineBeam 1.32s cubic-bezier(0.37, 0, 0.63, 1) forwards;
+  animation: trScanlineBeam 1.32s cubic-bezier(0.33, 1, 0.68, 1) forwards;
 }
 
 /* 3. Aperture Iris Bloom */
@@ -220,11 +220,10 @@ html.hero-swipe-hover body {
 /* 4. Subtle VHS Tracking Glide (smooth, no bounce) */
 @keyframes trVhs {
   0%   { opacity: 0; filter: contrast(1.18) saturate(1.15); }
-  45%  { opacity: 0.55; filter: contrast(1.10) saturate(1.08); }
   100% { opacity: 1; filter: none; }
 }
 .scene-stage.tr-vhs .scene-backdrop {
-  animation: trVhs 1.24s cubic-bezier(0.37, 0, 0.63, 1) forwards;
+  animation: trVhs 1.24s cubic-bezier(0.33, 1, 0.68, 1) forwards;
 }
 
 /* 5. Pixel Wave (smooth reveal synchronized with gradient pixel-wave canvas) */
@@ -233,7 +232,7 @@ html.hero-swipe-hover body {
   100% { opacity: 1; }
 }
 .scene-stage.tr-pixel .scene-backdrop {
-  animation: trPixel 1.4s cubic-bezier(0.37, 0, 0.63, 1) forwards;
+  animation: trPixel 1.4s cubic-bezier(0.33, 1, 0.68, 1) forwards;
 }
 
 .scene-transition-beam {

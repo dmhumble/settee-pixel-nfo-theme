@@ -1678,15 +1678,16 @@ class PixelSceneFX {
 
   /* 1. COPPER: Amiga Copper-list metallic raster bars sweeping vertically to reveal the new scene */
   runCopperTransition(ctx, w, h, accent, accent2, prevImg, crop) {
-    const start = performance.now();
+    let start = 0; // set on the first drawn frame, so a late first frame still starts at zero
     const dur = 880;
     const barCount = 5;
     const barH = Math.max(5, Math.round(h * 0.048));
     const palette = [accent, accent2, accent, accent2, accent];
 
     const step = (now) => {
+      if (!start) start = now;
       const raw = Math.min(1, (now - start) / dur);
-      const p = 0.5 - 0.5 * Math.cos(raw * Math.PI);
+      const p = 1 - Math.pow(1 - raw, 3); // fast start, soft landing (ease-out cubic)
       ctx.clearRect(0, 0, w, h);
 
       // Wipe front sweeps from -barBlock to h + barBlock; below wipeY still shows outgoing scene
@@ -1730,7 +1731,7 @@ class PixelSceneFX {
 
   /* 2. PLASMA: 90s demoscene interference-wave plasma burn dissolve */
   runPlasmaTransition(ctx, w, h, accent, accent2, prevImg, crop) {
-    const start = performance.now();
+    let start = 0; // set on the first drawn frame
     const dur = 1024;
     const cell = Math.max(5, Math.round(Math.min(w, h) / 26));
     const cols = Math.ceil(w / cell);
@@ -1760,8 +1761,9 @@ class PixelSceneFX {
     }
 
     const step = (now) => {
+      if (!start) start = now;
       const raw = Math.min(1, (now - start) / dur);
-      const p = 0.5 - 0.5 * Math.cos(raw * Math.PI);
+      const p = 1 - Math.pow(1 - raw, 3); // fast start, soft landing (ease-out cubic)
       const thresh = -0.14 + p * 1.28;
       const edgeW = 0.13;
       const shimmer = now * 0.006;
@@ -1954,7 +1956,7 @@ class PixelSceneFX {
 
   /* 5. DITHER: Ordered 4x4 Bayer dither wave sweep with RGB chromatic fringe */
   runDitherTransition(ctx, w, h, accent, accent2, prevImg, crop, flip = false) {
-    const start = performance.now();
+    let start = 0; // set on the first drawn frame
     const dur = 944;
     const mx = (x, wd) => (flip ? w - x - wd : x); // mirror at draw time; picture pieces keep their true place
     const cell = 2;
@@ -1969,8 +1971,9 @@ class PixelSceneFX {
     ];
 
     const step = (now) => {
+      if (!start) start = now;
       const raw = Math.min(1, (now - start) / dur);
-      const p = 0.5 - 0.5 * Math.cos(raw * Math.PI);
+      const p = 1 - Math.pow(1 - raw, 3); // fast start, soft landing (ease-out cubic)
       const wavePos = -bandW - 0.06 + p * (1.0 + bandW * 2.0 + 0.12);
 
       ctx.clearRect(0, 0, w, h);
