@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.40-autocomplete",
+  "version": "v1.4.41-zeroshot",
   "updated": "2026-12-11",
   "entries": [
+    {
+      "v": "v1.4.41-zeroshot",
+      "date": "2026-12-11",
+      "short": "A live blip lands with a small hero jolt, a pop of the Recent Blips box and a snappier glow"
+    },
     {
       "v": "v1.4.40-autocomplete",
       "date": "2026-12-11",

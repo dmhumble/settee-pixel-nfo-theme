@@ -412,9 +412,17 @@ class PixelSceneFX {
     }
   }
 
+  // Hit stop: the scene effects hold their last drawn frame for ms (a live blip landing). Transitions run on
+  // their own loop and are not held.
+  hitStop(ms) {
+    if (typeof performance === "undefined") return;
+    this._holdUntil = performance.now() + ms;
+  }
+
   loop(ts) {
     this._rafId = requestAnimationFrame(this.loop);
     if (typeof document !== "undefined" && document.hidden) return;
+    if (ts && this._holdUntil && ts < this._holdUntil) return;
     const isMobile = typeof window !== "undefined" && window.innerWidth <= 768;
     const minStep = isMobile ? 42 : 16;
     if (ts && this._lastLoopTs && (ts - this._lastLoopTs) < minStep) return;

@@ -2159,6 +2159,7 @@
         const trClasses = ["is-transitioning", "tr-doom", "tr-crossfade", "tr-scanline", "tr-vhs", "tr-pixel", "tr-dither", "tr-copper", "tr-plasma", "tr-crt", "tr-checker"];
         stage.classList.remove(...trClasses);
         clearTimeout(this.transitionTimer);
+        if (this._endBlipJolt) this._endBlipJolt(); // a blip jolt still shaking ends here: no shake under a scene change
         // Stop a canvas effect still in flight: runCanvasTransition only cancels it when the NEXT effect is a canvas
         // effect too, so without this it kept drawing the older picture over a crossfade, scanline or VHS change.
         cancelAnimationFrame(this.transitionRaf);
@@ -2179,6 +2180,7 @@
           pre.src = fallback;
           const runTransition = () => {
             if (this._trReqId !== reqId) return;
+            if (this._endBlipJolt) this._endBlipJolt(); // a blip that landed while the new picture was loading
             hPrev.srcset = hBg.srcset;
             hPrev.src = hBg.src;
             hBg.srcset = srcset;
@@ -3451,10 +3453,84 @@
         this.animateVestaboardReveal(newBlip.text || "(visual blip)", newBlip);
         const sign = document.getElementById("scene-blip-sign");
         if (sign) {
+          // Glow: snaps on, holds, fades softly (the two classes carry the two curves; see styles.css).
+          clearTimeout(this._blipFlashT);
+          clearTimeout(this._blipFlashOutT);
+          sign.classList.remove("blip-flash-out");
           sign.classList.add("blip-flash");
-          setTimeout(() => sign.classList.remove("blip-flash"), 1150);
+          this._blipFlashT = setTimeout(() => {
+            sign.classList.add("blip-flash-out");
+            sign.classList.remove("blip-flash");
+            this._blipFlashOutT = setTimeout(() => sign.classList.remove("blip-flash-out"), 950);
+          }, 420);
         }
+        try { this.blipJuice(sign); } catch (_) {}
         tactileAudio.blipVoice(key ? "blip:" + key : "");
+      },
+
+      // Blip juice, only when a LIVE blip lands: one squash-and-settle pop of the Recent Blips box and one hero
+      // jolt (the picture and its effects layer shake while the effects hold a frame). Nothing in a hidden tab or
+      // with reduced motion; no jolt with FX:OFF or while a scene change runs.
+      blipJuice(sign) {
+        if (document.hidden) return;
+        if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        const out = "cubic-bezier(0.33, 1, 0.68, 1)";
+        if (sign && typeof sign.animate === "function") {
+          if (this._blipPop) this._blipPop.cancel();
+          this._blipPop = sign.animate([
+            { transform: "scale(1, 1)", easing: out },
+            { transform: "scale(1.07, 0.93)", offset: 0.2, easing: out },
+            { transform: "scale(1, 1)" }
+          ], { duration: 420 });
+        }
+        const stage = document.getElementById("scene-stage");
+        const pic = document.getElementById("header-backdrop");
+        const fxc = document.getElementById("header-fx");
+        if (!stage || !pic || !this.fxOn || this.isScrubbing || stage.classList.contains("is-transitioning")) return;
+        // Only on a page that shows the blip (the box on wide screens, the top bar on phones): no jolt without a visible cause.
+        const mobileText = document.getElementById("mobile-blip-text");
+        const shown = [sign, mobileText].some((el) => el && el.getClientRects().length > 0);
+        if (!shown) return;
+        const phone = window.innerWidth <= 768;
+        const amp = phone ? 4 : 7;
+        const dur = phone ? 200 : 260;
+        if (this.fxEngine && typeof this.fxEngine.hitStop === "function") this.fxEngine.hitStop(140);
+        // The same picture behind the shaken one, so the strip a shift opens at the hero's edge is not dark.
+        const src = pic.currentSrc || pic.src;
+        if (src) {
+          stage.style.backgroundImage = `url("${src.replace(/["\\\n\r]/g, "")}")`;
+          stage.style.backgroundSize = "cover";
+          stage.style.backgroundRepeat = "no-repeat";
+          stage.style.backgroundPosition = getComputedStyle(pic).objectPosition;
+        }
+        const dirs = [[1, 0.4], [-1, -0.6], [0.7, 0.8], [-0.8, 0.3], [0.5, -0.5], [-0.3, 0.2], [0.2, -0.1]];
+        let t0 = 0; // set on the first drawn frame: a frame's timestamp can be older than a clock read taken here
+        cancelAnimationFrame(this._blipJoltRaf);
+        const end = () => {
+          cancelAnimationFrame(this._blipJoltRaf);
+          if (this.fxEngine && typeof this.fxEngine.hitStop === "function") this.fxEngine.hitStop(0);
+          pic.style.transform = "";
+          if (fxc) fxc.style.transform = "";
+          stage.style.backgroundImage = "";
+          stage.style.backgroundSize = "";
+          stage.style.backgroundRepeat = "";
+          stage.style.backgroundPosition = "";
+          this._endBlipJolt = null;
+        };
+        const step = (now) => {
+          if (!t0) t0 = now;
+          const el = Math.max(0, now - t0);
+          const t = el / dur;
+          if (t >= 1) return end();
+          const d = dirs[Math.floor(el / 36) % dirs.length];
+          const a = amp * (1 - t);
+          const tf = `translate(${Math.round(d[0] * a)}px, ${Math.round(d[1] * a)}px)`;
+          pic.style.transform = tf;
+          if (fxc) fxc.style.transform = tf;
+          this._blipJoltRaf = requestAnimationFrame(step);
+        };
+        this._endBlipJolt = end;
+        this._blipJoltRaf = requestAnimationFrame(step);
       },
 
       pushLivePost(newPost) {

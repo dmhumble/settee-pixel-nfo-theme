@@ -1386,9 +1386,12 @@ html.hero-swipe-hover body {
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
   border: 1px solid color-mix(in srgb, var(--accent) 34%, transparent);
+  /* Third shadow: invisible at rest. Shadow lists only ease when their inset flags match pair by pair,
+     so the blip glow (outer, outer, inset) needs the same shape here to fade instead of cutting off. */
   box-shadow:
     0 0 18px color-mix(in srgb, var(--accent) 8%, transparent),
-    0 14px 36px rgba(0, 0, 0, 0.48);
+    0 14px 36px rgba(0, 0, 0, 0.48),
+    inset 0 0 18px transparent;
   display: flex;
   flex-direction: column;
   gap: 11px;
@@ -1412,13 +1415,30 @@ html.hero-swipe-hover body {
   border-color: color-mix(in srgb, var(--accent) 42%, rgba(0, 0, 0, 0.14));
   box-shadow:
     0 0 20px color-mix(in srgb, var(--accent) 12%, transparent),
-    0 6px 20px rgba(0, 0, 0, 0.06);
+    0 6px 20px rgba(0, 0, 0, 0.06),
+    inset 0 0 18px transparent;
 }
 .blip-column-card.blip-flash {
   border-color: var(--accent-2);
   box-shadow:
     0 0 32px color-mix(in srgb, var(--accent-2) 42%, transparent),
+    0 14px 36px rgba(0, 0, 0, 0.48),
     inset 0 0 18px color-mix(in srgb, var(--accent-2) 14%, transparent);
+  /* A live blip's glow snaps on (0.09 s); .blip-flash-out fades it softly (0.9 s). The scene-colour change keeps 0.85 s. */
+  transition: background-color 0.85s cubic-bezier(0.37, 0, 0.63, 1),
+              border-color 0.09s cubic-bezier(0.33, 1, 0.68, 1),
+              box-shadow 0.09s cubic-bezier(0.33, 1, 0.68, 1);
+}
+[data-tone="paper"] .blip-column-card.blip-flash {
+  box-shadow:
+    0 0 32px color-mix(in srgb, var(--accent-2) 42%, transparent),
+    0 6px 20px rgba(0, 0, 0, 0.06),
+    inset 0 0 18px color-mix(in srgb, var(--accent-2) 14%, transparent);
+}
+.blip-column-card.blip-flash-out {
+  transition: background-color 0.85s cubic-bezier(0.37, 0, 0.63, 1),
+              border-color 0.9s cubic-bezier(0.33, 1, 0.68, 1),
+              box-shadow 0.9s cubic-bezier(0.33, 1, 0.68, 1);
 }
 .blip-column-card .scene-blip-text {
   color: var(--text);
