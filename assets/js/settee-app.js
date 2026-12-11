@@ -2157,6 +2157,12 @@
         const trClasses = ["is-transitioning", "tr-doom", "tr-crossfade", "tr-scanline", "tr-vhs", "tr-pixel", "tr-dither", "tr-copper", "tr-plasma", "tr-crt", "tr-checker"];
         stage.classList.remove(...trClasses);
         clearTimeout(this.transitionTimer);
+        // Stop a canvas effect still in flight: runCanvasTransition only cancels it when the NEXT effect is a canvas
+        // effect too, so without this it kept drawing the older picture over a crossfade, scanline or VHS change.
+        cancelAnimationFrame(this.transitionRaf);
+        if (this.fxEngine && typeof this.fxEngine.cancelTransition === "function") this.fxEngine.cancelTransition();
+        const trCanvas = document.getElementById("transition-canvas");
+        if (trCanvas) trCanvas.getContext("2d").clearRect(0, 0, trCanvas.width, trCanvas.height);
 
         if (!instant && hBg.src) {
           const styles = ["dither", "doom", "pixel", "copper", "plasma", "crt", "checker", "crossfade", "scanline", "vhs"];

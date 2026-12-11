@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.38-yolomode",
+  "version": "v1.4.39-latentspace",
   "updated": "2026-12-11",
   "entries": [
+    {
+      "v": "v1.4.39-latentspace",
+      "date": "2026-12-11",
+      "short": "A quick second scene change no longer leaves pieces of the older picture drawing over the next effect"
+    },
     {
       "v": "v1.4.38-yolomode",
       "date": "2026-12-11",
