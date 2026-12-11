@@ -595,8 +595,8 @@ class PixelSceneFX {
   }
 
   /* True when the picture element currently shows this scene's image. Guards the
-     transition window: the hero picture swaps before setScene() (480 ms later) and the
-     footer picture at 340 ms, so lights are tied to the picture, not only to the scene. */
+     transition window: the hero picture swaps before setScene() (384 ms later) and the
+     footer picture at 272 ms, so lights are tied to the picture, not only to the scene. */
   _imgShowsScene(img) {
     const slug = this.scene && this.scene.slug;
     if (!img || !slug) return false;
@@ -1598,6 +1598,7 @@ class PixelSceneFX {
      DEMOSCENE CANVAS TRANSITIONS (bladecollectivedemoscene-inspired)
      Exposes:
        fxEngine.runTransition(name, canvas, accent, accent2, opts) -> boolean
+         opts.flip = true mirrors the sideways sweeps (dither, checker) so they run right to left
        fxEngine.cancelTransition()
        PixelSceneFX.TRANSITIONS = [{ id, label }, ...]
      Supported names: "dither", "copper", "plasma", "crt", "checker"
@@ -1671,14 +1672,14 @@ class PixelSceneFX {
     const prevImg = opts.prevImg || document.getElementById("header-backdrop-prev");
     const crop = this._getCoverCrop(prevImg, w, h);
 
-    fn.call(this, ctx, w, h, accent || "#ff4fa3", accent2 || "#5ce1e6", prevImg, crop);
+    fn.call(this, ctx, w, h, accent || "#ff4fa3", accent2 || "#5ce1e6", prevImg, crop, !!opts.flip);
     return true;
   }
 
   /* 1. COPPER: Amiga Copper-list metallic raster bars sweeping vertically to reveal the new scene */
   runCopperTransition(ctx, w, h, accent, accent2, prevImg, crop) {
     const start = performance.now();
-    const dur = 1100;
+    const dur = 880;
     const barCount = 5;
     const barH = Math.max(5, Math.round(h * 0.048));
     const palette = [accent, accent2, accent, accent2, accent];
@@ -1730,7 +1731,7 @@ class PixelSceneFX {
   /* 2. PLASMA: 90s demoscene interference-wave plasma burn dissolve */
   runPlasmaTransition(ctx, w, h, accent, accent2, prevImg, crop) {
     const start = performance.now();
-    const dur = 1280;
+    const dur = 1024;
     const cell = Math.max(5, Math.round(Math.min(w, h) / 26));
     const cols = Math.ceil(w / cell);
     const rows = Math.ceil(h / cell);
@@ -1810,7 +1811,7 @@ class PixelSceneFX {
   /* 3. CRT: Authentic CRT power-cycle collapse to phosphor dot + chromatic degauss bloom */
   runCrtTransition(ctx, w, h, accent, accent2, prevImg, crop) {
     const start = performance.now();
-    const dur = 1050;
+    const dur = 840;
     const midY = h * 0.5;
     const midX = w * 0.5;
 
@@ -1898,9 +1899,10 @@ class PixelSceneFX {
   }
 
   /* 4. CHECKER: SMPTE 301 / Demoscene diagonal-wave checkerboard tile flip */
-  runCheckerTransition(ctx, w, h, accent, accent2, prevImg, crop) {
+  runCheckerTransition(ctx, w, h, accent, accent2, prevImg, crop, flip = false) {
     const start = performance.now();
-    const dur = 1180;
+    const dur = 944;
+    const mx = (x, wd) => (flip ? w - x - wd : x); // mirror at draw time; picture pieces keep their true place
     const cols = 12;
     const rows = Math.max(5, Math.round((h / w) * cols));
     const tileW = w / cols;
@@ -1926,14 +1928,15 @@ class PixelSceneFX {
           const drawW = Math.max(1, tileW * scaleX);
           const drawX = dx + (tileW - drawW) * 0.5;
 
-          this._drawPrevSlice(ctx, prevImg, crop, drawX, dy, drawW + 0.6, tileH + 0.6, w, h, dx, dy, tileW, tileH);
+          this._drawPrevSlice(ctx, prevImg, crop, mx(drawX, drawW + 0.6), dy, drawW + 0.6, tileH + 0.6, w, h, mx(dx, tileW), dy, tileW, tileH);
 
           // Neon specular glint as tile reaches edge-on angle
           if (local > 0.15) {
             const glint = Math.sin(local * Math.PI) * 0.72;
             ctx.fillStyle = (c + r) % 2 === 0 ? accent : accent2;
             ctx.globalAlpha = glint;
-            ctx.fillRect(drawX, dy, Math.max(1.5, drawW * 0.22), tileH + 0.6);
+            const glintW = Math.max(1.5, drawW * 0.22);
+            ctx.fillRect(mx(drawX, glintW), dy, glintW, tileH + 0.6);
             ctx.globalAlpha = 1;
           }
         }
@@ -1950,9 +1953,10 @@ class PixelSceneFX {
   }
 
   /* 5. DITHER: Ordered 4x4 Bayer dither wave sweep with RGB chromatic fringe */
-  runDitherTransition(ctx, w, h, accent, accent2, prevImg, crop) {
+  runDitherTransition(ctx, w, h, accent, accent2, prevImg, crop, flip = false) {
     const start = performance.now();
-    const dur = 1180;
+    const dur = 944;
+    const mx = (x, wd) => (flip ? w - x - wd : x); // mirror at draw time; picture pieces keep their true place
     const cell = 2;
     const cols = Math.ceil(w / cell);
     const rows = Math.ceil(h / cell);
@@ -1976,7 +1980,7 @@ class PixelSceneFX {
       const safeU = wavePos + bandW + 0.055;
       const safeX = Math.max(0, Math.min(w, Math.ceil((safeU / 0.86) * w / cell) * cell));
       if (safeX < w) {
-        this._drawPrevSlice(ctx, prevImg, crop, safeX, 0, w - safeX, h, w, h);
+        this._drawPrevSlice(ctx, prevImg, crop, mx(safeX, w - safeX), 0, w - safeX, h, w, h);
       }
 
       const maxCol = Math.min(cols, Math.ceil(safeX / cell));
@@ -2001,7 +2005,7 @@ class PixelSceneFX {
           const dw = Math.min(cell, w - dx);
 
           if (dist > bandW) {
-            this._drawPrevSlice(ctx, prevImg, crop, dx, dy, dw, dh, w, h);
+            this._drawPrevSlice(ctx, prevImg, crop, mx(dx, dw), dy, dw, dh, w, h);
             continue;
           }
 
@@ -2011,7 +2015,7 @@ class PixelSceneFX {
 
           // 1. Ordered Bayer dissolve from outgoing scene to incoming scene
           if (t > b) {
-            this._drawPrevSlice(ctx, prevImg, crop, dx, dy, dw, dh, w, h);
+            this._drawPrevSlice(ctx, prevImg, crop, mx(dx, dw), dy, dw, dh, w, h);
           }
 
           // 2. Luminous Bayer dither wave crest + RGB chromatic fringe
@@ -2024,10 +2028,10 @@ class PixelSceneFX {
               ctx.globalAlpha = crest * 0.62;
               if (t > 0.52 && dx + cell < w) {
                 ctx.fillStyle = "#ff6b35";
-                ctx.fillRect(dx + cell, dy, dw, dh);
+                ctx.fillRect(mx(dx + cell, dw), dy, dw, dh);
               } else if (t < 0.48 && dx - cell >= 0) {
                 ctx.fillStyle = "#38e8ff";
-                ctx.fillRect(dx - cell, dy, dw, dh);
+                ctx.fillRect(mx(dx - cell, dw), dy, dw, dh);
               }
             }
 
@@ -2041,7 +2045,7 @@ class PixelSceneFX {
               ctx.fillStyle = accent2;
               ctx.globalAlpha = 0.35 + crest * 0.60;
             }
-            ctx.fillRect(dx, dy, dw, dh);
+            ctx.fillRect(mx(dx, dw), dy, dw, dh);
             ctx.globalAlpha = 1;
           }
         }

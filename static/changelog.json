@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.37-regenerate",
+  "version": "v1.4.38-yolomode",
   "updated": "2026-12-11",
   "entries": [
+    {
+      "v": "v1.4.38-yolomode",
+      "date": "2026-12-11",
+      "short": "Sideways sweeps follow your swipe on trackpad and phone; all ten transitions are 20% shorter"
+    },
     {
       "v": "v1.4.37-regenerate",
       "date": "2026-12-11",

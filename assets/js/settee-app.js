@@ -1161,7 +1161,8 @@
         }, this.cycleSeconds * 1000);
       },
 
-      runCanvasTransition(style) {
+      // flip = true mirrors the sideways sweeps (dither, pixel, checker): right to left, for a forward swipe
+      runCanvasTransition(style, flip = false) {
         const canvas = document.getElementById("transition-canvas");
         if (!canvas) return;
         cancelAnimationFrame(this.transitionRaf);
@@ -1178,7 +1179,7 @@
         const accentMain = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#ff4fa3";
 
         if (this.fxEngine && typeof this.fxEngine.runTransition === "function") {
-          if (this.fxEngine.runTransition(style, canvas, accentMain, accent)) return;
+          if (this.fxEngine.runTransition(style, canvas, accentMain, accent, { flip })) return;
         }
 
         if (style === "doom") {
@@ -1191,7 +1192,7 @@
           }
           const hPrev = document.getElementById("header-backdrop-prev");
           const start = performance.now();
-          const dur = 1150;
+          const dur = 920;
           const step = (now) => {
             const p = Math.min(1, (now - start) / dur);
             ctx.clearRect(0, 0, w, h);
@@ -1230,8 +1231,9 @@
 
         // Gradient-sized Pixel Wave: fine pixels at edges swell into chunky mosaic blocks at the wave crest
         const start = performance.now();
-        const dur = 1750;
+        const dur = 1400;
         const baseStep = 14;
+        const mx = (x, wd) => (flip ? w - x - wd : x);
         const cols = Math.ceil(w / baseStep);
         const rows = Math.ceil(h / baseStep);
         const jitter = Array.from({ length: cols * rows }, () => (Math.random() - 0.5) * 0.14);
@@ -1242,7 +1244,7 @@
           const p = 0.5 - 0.5 * Math.cos(rawP * Math.PI);
           ctx.clearRect(0, 0, w, h);
 
-          // Wave front travels gently across X from -0.25 to 1.25
+          // Wave front travels gently across X from -0.25 to 1.25 (mirrored at draw time when flip is set)
           const waveCenter = -0.22 + p * 1.44;
           const waveHalfWidth = 0.34;
 
@@ -1270,7 +1272,7 @@
                 ctx.fillStyle = (c + r) % 2 === 0 ? accentMain : accent;
               }
               ctx.globalAlpha = Math.min(0.82, intensity * 0.85);
-              ctx.fillRect(cx, cy, pxSize, pxSize);
+              ctx.fillRect(mx(cx, pxSize), cy, pxSize, pxSize);
             }
           }
           ctx.globalAlpha = 1;
@@ -1433,7 +1435,7 @@
             this._justSwiped = true;
             setTimeout(() => { this._justSwiped = false; }, 350);
             const dir = dx < 0 ? 1 : -1;
-            this.goToScene(this.nextKeptIndex(this.sceneIdx + dir, dir));
+            this.goToScene(this.nextKeptIndex(this.sceneIdx + dir, dir), false, false, false, dir);
           }
         }, { passive: true });
 
@@ -1498,7 +1500,7 @@
             wheelAccum = 0;
             wheelFiredAt = now;
             wheelFiredDir = dir;
-            this.goToScene(this.nextKeptIndex(this.sceneIdx + dir, dir));
+            this.goToScene(this.nextKeptIndex(this.sceneIdx + dir, dir), false, false, false, dir);
           }
         }, { passive: false });
       },
@@ -2120,7 +2122,9 @@
         });
       },
 
-      goToScene(idx, instant = false, fromAuto = false, afterPreview = false) {
+      // swipeDir: +1 / -1 only from a trackpad or touch swipe (forward / back); 0 for buttons, keys, slider, auto-cycler.
+      // A forward swipe mirrors the sideways sweeps so they follow the fingers (right to left).
+      goToScene(idx, instant = false, fromAuto = false, afterPreview = false, swipeDir = 0) {
         const prevScene = SCENES[this.sceneIdx] || SCENES[0];
         if (!afterPreview) this._scrubReq = (this._scrubReq || 0) + 1; // a late slider preview must not paint over this scene
         this.sceneIdx = (idx + SCENES.length) % SCENES.length;
@@ -2180,10 +2184,10 @@
               if (this._trReqId !== reqId) return;
               this.fxEngine.setScene(s);
               if (hFx) hFx.classList.remove("fx-morphing");
-            }, 480);
+            }, 384);
 
             if (["pixel", "doom", "dither", "copper", "plasma", "crt", "checker"].includes(chosen)) {
-              this.runCanvasTransition(chosen);
+              this.runCanvasTransition(chosen, swipeDir > 0);
             }
 
             fBg.classList.add("fade-out");
@@ -2192,11 +2196,11 @@
               fBg.srcset = srcset;
               fBg.src = fallback;
               fBg.classList.remove("fade-out");
-            }, 340);
+            }, 272);
 
             this.transitionTimer = setTimeout(() => {
               stage.classList.remove(...trClasses);
-            }, 1900);
+            }, 1520);
           };
 
           if (pre.decode) {
