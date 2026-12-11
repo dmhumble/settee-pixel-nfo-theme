@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.36-vibecheck",
+  "version": "v1.4.37-regenerate",
   "updated": "2026-12-11",
   "entries": [
+    {
+      "v": "v1.4.37-regenerate",
+      "date": "2026-12-11",
+      "short": "Retro transitions back on every scene change; the sideways slide is removed"
+    },
     {
       "v": "v1.4.36-vibecheck",
       "date": "2026-12-11",

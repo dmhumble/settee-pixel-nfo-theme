@@ -1433,7 +1433,7 @@
             this._justSwiped = true;
             setTimeout(() => { this._justSwiped = false; }, 350);
             const dir = dx < 0 ? 1 : -1;
-            this.goToScene(this.nextKeptIndex(this.sceneIdx + dir, dir), false, false, false, dir);
+            this.goToScene(this.nextKeptIndex(this.sceneIdx + dir, dir));
           }
         }, { passive: true });
 
@@ -1498,7 +1498,7 @@
             wheelAccum = 0;
             wheelFiredAt = now;
             wheelFiredDir = dir;
-            this.goToScene(this.nextKeptIndex(this.sceneIdx + dir, dir), false, false, false, dir);
+            this.goToScene(this.nextKeptIndex(this.sceneIdx + dir, dir));
           }
         }, { passive: false });
       },
@@ -2120,7 +2120,7 @@
         });
       },
 
-      goToScene(idx, instant = false, fromAuto = false, afterPreview = false, dir = 0) {
+      goToScene(idx, instant = false, fromAuto = false, afterPreview = false) {
         const prevScene = SCENES[this.sceneIdx] || SCENES[0];
         if (!afterPreview) this._scrubReq = (this._scrubReq || 0) + 1; // a late slider preview must not paint over this scene
         this.sceneIdx = (idx + SCENES.length) % SCENES.length;
@@ -2150,16 +2150,13 @@
         ].join(", ");
         const fallback = `${window.SETTEE_SCENE_CDN}/${base}-2880w.webp`;
 
-        const trClasses = ["is-transitioning", "tr-doom", "tr-crossfade", "tr-scanline", "tr-vhs", "tr-pixel", "tr-dither", "tr-copper", "tr-plasma", "tr-crt", "tr-checker", "tr-push-next", "tr-push-prev", "tr-push-fade"];
+        const trClasses = ["is-transitioning", "tr-doom", "tr-crossfade", "tr-scanline", "tr-vhs", "tr-pixel", "tr-dither", "tr-copper", "tr-plasma", "tr-crt", "tr-checker"];
         stage.classList.remove(...trClasses);
         clearTimeout(this.transitionTimer);
 
         if (!instant && hBg.src) {
           const styles = ["dither", "doom", "pixel", "copper", "plasma", "crt", "checker", "crossfade", "scanline", "vhs"];
-          const push = dir === 1 || dir === -1
-            ? (matchMedia("(prefers-reduced-motion: reduce)").matches ? "push-fade" : (dir === 1 ? "push-next" : "push-prev"))
-            : null;
-          const chosen = push ? push : this.transitionStyle === "mix"
+          const chosen = this.transitionStyle === "mix"
             ? styles[this.transitionMixIdx++ % styles.length]
             : (styles.includes(this.transitionStyle) ? this.transitionStyle : "doom");
 
@@ -2176,8 +2173,6 @@
             hBg.src = fallback;
             void stage.offsetWidth;
             stage.classList.add("is-transitioning", `tr-${chosen}`);
-            const pushMs = !push ? 0 : push === "push-fade" ? 200
-              : (parseFloat(getComputedStyle(stage).getPropertyValue("--push-ms")) || 560);
 
             // Gently fade FX out, swap to new scene's FX at midpoint, then fade back in
             if (hFx) hFx.classList.add("fx-morphing");
@@ -2185,15 +2180,10 @@
               if (this._trReqId !== reqId) return;
               this.fxEngine.setScene(s);
               if (hFx) hFx.classList.remove("fx-morphing");
-            }, push ? pushMs : 480);
+            }, 480);
 
             if (["pixel", "doom", "dither", "copper", "plasma", "crt", "checker"].includes(chosen)) {
               this.runCanvasTransition(chosen);
-            } else if (push) {
-              cancelAnimationFrame(this.transitionRaf);
-              if (this.fxEngine && typeof this.fxEngine.cancelTransition === "function") this.fxEngine.cancelTransition();
-              const trCanvas = document.getElementById("transition-canvas");
-              if (trCanvas) trCanvas.getContext("2d").clearRect(0, 0, trCanvas.width, trCanvas.height);
             }
 
             fBg.classList.add("fade-out");
@@ -2206,7 +2196,7 @@
 
             this.transitionTimer = setTimeout(() => {
               stage.classList.remove(...trClasses);
-            }, push ? pushMs + 400 : 1900); // push: the animation starts a frame or two after the class; forwards holds the end state
+            }, 1900);
           };
 
           if (pre.decode) {
@@ -3671,8 +3661,8 @@
       },
 
       bindEvents() {
-        (document.getElementById("prev-scene-btn") || {}).onclick = () => this.goToScene(this.nextKeptIndex(this.sceneIdx - 1, -1), false, false, false, -1);
-        (document.getElementById("next-scene-btn") || {}).onclick = () => this.goToScene(this.nextKeptIndex(this.sceneIdx + 1, 1), false, false, false, 1);
+        (document.getElementById("prev-scene-btn") || {}).onclick = () => this.goToScene(this.nextKeptIndex(this.sceneIdx - 1, -1));
+        (document.getElementById("next-scene-btn") || {}).onclick = () => this.goToScene(this.nextKeptIndex(this.sceneIdx + 1, 1));
         (document.getElementById("jump-live-btn") || {}).onclick = () => this.goToScene(1);
 
         // [X] Cut / reject current scene from rotation (if present)
@@ -3942,13 +3932,13 @@
               if (e.repeat) return; // a held key must not fire a scene change on every repeat
               this._sceneHistory = this._sceneHistory || [];
               if (dir === -1 && this._sceneHistory.length > 0) {
-                this.goToScene(this._sceneHistory.pop(), false, false, false, -1);
+                this.goToScene(this._sceneHistory.pop());
               } else {
                 this._sceneHistory.push(this.sceneIdx);
                 if (this._sceneHistory.length > 40) this._sceneHistory.shift();
                 let rand = Math.floor(Math.random() * SCENES.length);
                 if (rand === this.sceneIdx && SCENES.length > 1) rand = (rand + 1) % SCENES.length;
-                this.goToScene(this.nextKeptIndex(rand, 1), false, false, false, dir);
+                this.goToScene(this.nextKeptIndex(rand, 1));
               }
             }
           }

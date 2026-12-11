@@ -236,60 +236,6 @@ html.hero-swipe-hover body {
   animation: trPixel 1.75s cubic-bezier(0.37, 0, 0.63, 1) forwards;
 }
 
-/* 6. Directional push (swipe, arrow buttons, arrow keys): new scene slides in from the side moved toward */
-.scene-stage {
-  --push-ms: 560ms;
-}
-@keyframes trPushInRight {
-  from { transform: translateX(100%); }
-  to   { transform: translateX(0); }
-}
-@keyframes trPushOutLeft {
-  from { transform: translateX(0); }
-  to   { transform: translateX(-100%); }
-}
-@keyframes trPushInLeft {
-  from { transform: translateX(-100%); }
-  to   { transform: translateX(0); }
-}
-@keyframes trPushOutRight {
-  from { transform: translateX(0); }
-  to   { transform: translateX(100%); }
-}
-@keyframes trPushFade {
-  from { opacity: 0; }
-  to   { opacity: 1; }
-}
-.scene-stage.tr-push-next .scene-backdrop {
-  animation: trPushInRight var(--push-ms) linear forwards;
-}
-.scene-stage.tr-push-next .scene-backdrop-prev {
-  animation: trPushOutLeft var(--push-ms) linear forwards;
-}
-.scene-stage.tr-push-prev .scene-backdrop {
-  animation: trPushInLeft var(--push-ms) linear forwards;
-}
-.scene-stage.tr-push-prev .scene-backdrop-prev {
-  animation: trPushOutRight var(--push-ms) linear forwards;
-}
-.scene-stage.tr-push-fade .scene-backdrop {
-  animation: trPushFade 200ms linear forwards;
-}
-@media (prefers-reduced-motion: reduce) {
-  .scene-stage.tr-push-next .scene-backdrop,
-  .scene-stage.tr-push-next .scene-backdrop-prev,
-  .scene-stage.tr-push-prev .scene-backdrop,
-  .scene-stage.tr-push-prev .scene-backdrop-prev {
-    animation: none;
-  }
-}
-/* No colour veil on a push: its 1.85 s fade would be cut off when the push classes come off */
-.scene-stage.is-transitioning.tr-push-next .scene-color-bridge,
-.scene-stage.is-transitioning.tr-push-prev .scene-color-bridge,
-.scene-stage.is-transitioning.tr-push-fade .scene-color-bridge {
-  animation: none;
-}
-
 .scene-transition-beam {
   display: none;
   position: absolute;
@@ -489,10 +435,6 @@ html.hero-swipe-hover body {
   transition: opacity 0.55s cubic-bezier(0.37, 0, 0.63, 1);
 }
 #header-fx.fx-morphing { opacity: 0.08; }
-/* Push: the old scene's effects leave fast (120 ms) so they never sit over the sliding pictures; fade-in unchanged */
-.scene-stage.tr-push-next #header-fx.fx-morphing,
-.scene-stage.tr-push-prev #header-fx.fx-morphing,
-.scene-stage.tr-push-fade #header-fx.fx-morphing { transition-duration: 0.12s; }
 
 .stage-hud {
   position: absolute;
