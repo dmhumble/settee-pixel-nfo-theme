@@ -1,0 +1,28 @@
+{{- /* SSR-rendered Recent Blips card (#scene-blip-sign) — cached once per build via partialCached.
+     Prevents CLS on #sidebar-sortable by painting the latest blip + 16:10 media slot immediately. */ -}}
+{{- $blipsData := partialCached "blips-data.html" . -}}
+{{- $first := $blipsData.first -}}
+{{- $count := $blipsData.count | default 25 -}}
+<div class="blip-column-card" id="scene-blip-sign" role="region" aria-label="Recent Blips" data-ssr="1">
+  <div class="blip-card-head">
+    <span class="section-kicker micro" role="button" tabindex="0" title="Back to the newest blip" aria-label="Recent Blips: back to the newest blip" id="scene-blip-label">:: RECENT BLIPS</span>
+    <div class="filter-row micro">
+      <button type="button" class="text-btn micro" id="scene-blip-prev" aria-label="Previous blip">&lt;</button>
+      <span id="scene-blip-counter" style="color:var(--muted);">1/{{ $count }}</span>
+      <button type="button" class="text-btn micro" id="scene-blip-next" aria-label="Next blip">&gt;</button>
+    </div>
+  </div>
+  <div class="scene-blip-body">
+    {{- if and $first $first.media -}}
+    {{- $m := $first.media -}}
+    <div id="scene-blip-media"><button type="button" class="blip-media-slot" data-open-blip-modal="true" title="Open {{ $m.type }} preview">{{- if $m.thumb -}}<img src="{{ $m.thumb }}" alt="" width="308" height="193" decoding="async" />{{- else -}}<div class="blip-media-placeholder micro" style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;min-height:84px;background:linear-gradient(135deg,rgba(20,28,42,0.95),rgba(11,14,20,0.98));color:var(--accent-2);letter-spacing:0.14em;">▶ {{ $m.type }}</div>{{- end -}}<span class="blip-media-badge micro">{{ $m.type }}</span><span class="blip-media-expand micro">{{ if $m.playable }}▶ PLAY{{ else }}⤢ VIEW{{ end }}</span></button></div>
+    {{- else -}}
+    <div id="scene-blip-media"></div>
+    {{- end -}}
+    <p class="scene-blip-text" id="scene-blip-text">{{ if $first }}{{ $first.text | default "(visual blip)" }}{{ else }}loading latest blip…{{ end }}</p>
+  </div>
+  <div class="scene-blip-foot micro">
+    <span id="scene-blip-date">{{ if $first }}{{ $first.date | upper }}{{ else }}—{{ end }}</span>
+    <span class="crosspost-links" id="scene-blip-crossposts">{{ if and $first $first.url }}<a href="{{ $first.url }}" target="_blank" rel="noopener" title="Permalink on sett.ee">SETT.EE</a>{{ end }}</span>
+  </div>
+</div>

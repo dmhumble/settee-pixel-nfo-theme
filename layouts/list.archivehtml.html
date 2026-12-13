@@ -20,7 +20,7 @@
   <div class="h-feed archive-card-grid">
     {{ range $posts }}
       {{- $plain := .Plain | htmlUnescape | truncate 160 -}}
-      {{- $m := partial "card_media.html" . -}}
+      {{- $m := partialCached "card_media.html" . .Permalink -}}
       <article class="h-entry archive-card">
         <div>
           <time class="dt-published micro archive-card-date" datetime="{{ .Date.Format "2006-01-02T15:04:05-0700" }}">{{ .Date.Format "02 JAN 2006" }}</time>

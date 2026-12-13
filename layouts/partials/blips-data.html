@@ -1,0 +1,56 @@
+{{- /* Cached 25-blip dataset builder (runs ONCE per build via partialCached).
+     Returns dict: json (JSON array string), count (int), first (dict or nil) */ -}}
+{{- $datedPosts := slice -}}
+{{- range .Site.RegularPages -}}
+  {{- if and (not (in .RelPermalink "/replies/")) (findRE "^/[0-9]{4}/" .RelPermalink) -}}
+    {{- $datedPosts = $datedPosts | append . -}}
+  {{- end -}}
+{{- end -}}
+{{- $blips := where $datedPosts "Title" "" | first 25 -}}
+{{- $items := slice -}}
+{{- $first := false -}}
+{{- range $i, $p := $blips -}}
+  {{- $m := partialCached "card_media.html" $p $p.Permalink -}}
+  {{- $thumb := $m.thumb -}}
+  {{- $thumb600 := $thumb -}}
+  {{- if $thumb -}}
+    {{- if or (hasPrefix $thumb "https://micro.blog/photos/") (hasPrefix $thumb "http://micro.blog/photos/") -}}
+      {{- $thumb600 = replaceRE `/photos/[^/]+/` "/photos/600x/" $thumb -}}
+    {{- else if and (or (hasPrefix $thumb "https://") (hasPrefix $thumb "http://")) (not (in $thumb "i.ytimg.com")) (not (hasPrefix $thumb "http://localhost")) (not (hasPrefix $thumb "http://127.0.0.1")) -}}
+      {{- $thumb600 = printf "https://micro.blog/photos/600x/%s" ($thumb | urlquery) -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $mediaObj := false -}}
+  {{- if $m.type -}}
+    {{- $mediaObj = dict
+      "type" $m.type
+      "thumb" (cond (ne $thumb600 "") $thumb600 nil)
+      "src" $m.src
+      "url" $p.Permalink
+      "playable" $m.playable
+    -}}
+  {{- end -}}
+  {{- $text := $p.Plain | htmlUnescape | strings.TrimSpace -}}
+  {{- $dateFmt := $p.Date.Format "02 Jan 2006 // 15:04" -}}
+  {{- $tsFmt := $p.Date.Format "2006-01-02T15:04:05Z07:00" -}}
+  {{- $entry := dict
+    "date" $dateFmt
+    "timestamp" $tsFmt
+    "text" $text
+    "url" $p.Permalink
+    "image" (cond (ne $thumb600 "") $thumb600 nil)
+    "media" (cond (ne $mediaObj false) (dict "type" $m.type "thumb" (cond (ne $thumb600 "") $thumb600 nil) "src" $m.src "url" $p.Permalink) nil)
+    "crossposts" (dict)
+  -}}
+  {{- $items = $items | append $entry -}}
+  {{- if eq $i 0 -}}
+    {{- $first = dict
+      "date" $dateFmt
+      "timestamp" $tsFmt
+      "text" $text
+      "url" $p.Permalink
+      "media" $mediaObj
+    -}}
+  {{- end -}}
+{{- end -}}
+{{- return (dict "json" ($items | jsonify) "count" (len $items) "first" $first) -}}

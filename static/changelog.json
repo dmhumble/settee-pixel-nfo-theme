@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.41-zeroshot",
-  "updated": "2026-12-11",
+  "version": "v1.4.42-hyperparam",
+  "updated": "2026-12-13",
   "entries": [
+    {
+      "v": "v1.4.42-hyperparam",
+      "date": "2026-12-13",
+      "short": "6.6x faster Hugo builds, externalized post JS, SSR Recent Blips with 600px thumbnails, plus phone jolt & transition fixes"
+    },
     {
       "v": "v1.4.41-zeroshot",
       "date": "2026-12-11",

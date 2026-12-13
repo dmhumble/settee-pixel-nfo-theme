@@ -768,6 +768,12 @@ html.hero-swipe-hover body {
   display: none;
 }
 
+#scene-blip-media:not(:empty) {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+}
+
 .blip-media-slot {
   position: relative;
   width: 100%;

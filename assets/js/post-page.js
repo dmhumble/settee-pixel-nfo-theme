@@ -1,0 +1,428 @@
+(function () {
+  // Clean up previous post-page listeners on PJAX navigation
+  if (typeof window.__setteePostCleanup === "function") {
+    try { window.__setteePostCleanup(); } catch (_) {}
+    window.__setteePostCleanup = null;
+  }
+
+  var cleanups = [];
+  window.__setteePostCleanup = function () {
+    cleanups.forEach(function (fn) {
+      try { fn(); } catch (_) {}
+    });
+    cleanups = [];
+  };
+
+  var prose = document.getElementById("post-prose-body");
+  var toc = document.getElementById("post-toc-nav");
+  var article = document.getElementById("post-article-root");
+  var progressFill = document.getElementById("post-read-progress-fill");
+
+  // 1. Build blog.humbleha.us-style chapter rail (h2/h3 -> standalone bold pseudo-headings -> graceful fallback)
+  if (prose && toc) {
+    toc.textContent = "";
+    var targets = Array.prototype.slice.call(prose.querySelectorAll("h2, h3"));
+
+    if (!targets.length) {
+      // Fallback: detect standalone <p><strong>Section</strong></p> pseudo-headings
+      var paras = Array.prototype.slice.call(prose.querySelectorAll(":scope > p"));
+      paras.forEach(function (p) {
+        if (p.children.length === 1 && p.children[0].tagName === "STRONG") {
+          var txt = (p.textContent || "").trim();
+          if (txt.length >= 3 && txt.length <= 80 && !p.querySelector("a")) {
+            targets.push(p);
+          }
+        }
+      });
+    }
+
+    if (targets.length) {
+      var label = document.createElement("div");
+      label.className = "post-toc-label micro";
+      label.textContent = "CHAPTERS";
+      toc.appendChild(label);
+
+      targets.forEach(function (el, i) {
+        if (!el.id) el.id = "sec-" + i;
+        var a = document.createElement("a");
+        a.href = "#" + el.id;
+        a.textContent = (el.textContent || "").trim().toLowerCase();
+        a.className = "post-toc-link" + (el.tagName === "H3" ? " is-sub" : "");
+        a.addEventListener("click", function (ev) {
+          ev.preventDefault();
+          el.scrollIntoView({ behavior: "smooth", block: "start" });
+          history.replaceState(null, "", "#" + el.id);
+        });
+        toc.appendChild(a);
+      });
+
+      var links = Array.prototype.slice.call(toc.querySelectorAll("a.post-toc-link"));
+      if (links.length) links[0].classList.add("active");
+
+      if ("IntersectionObserver" in window) {
+        var obs = new IntersectionObserver(function (entries) {
+          entries.forEach(function (e) {
+            if (e.isIntersecting) {
+              links.forEach(function (l) {
+                l.classList.toggle("active", l.getAttribute("href") === "#" + e.target.id);
+              });
+            }
+          });
+        }, { rootMargin: "-14% 0px -70% 0px" });
+        targets.forEach(function (t) { obs.observe(t); });
+        cleanups.push(function () { obs.disconnect(); });
+      }
+    } else {
+      // Graceful fallback when post has no sections/headings
+      var conv = document.getElementById("post-conversation");
+      var topLink = document.createElement("a");
+      topLink.href = "#post-article-root";
+      topLink.textContent = "dispatch";
+      topLink.className = "post-toc-link active";
+      toc.appendChild(topLink);
+
+      if (conv) {
+        var convLink = document.createElement("a");
+        convLink.href = "#post-conversation";
+        convLink.textContent = "conversation";
+        convLink.className = "post-toc-link";
+        toc.appendChild(convLink);
+      } else {
+        var note = document.createElement("div");
+        note.className = "post-toc-empty micro";
+        note.textContent = "SINGLE DISPATCH";
+        toc.appendChild(note);
+      }
+    }
+  }
+
+  // 2. Reading progress bar inside sticky rail
+  if (article && progressFill) {
+    var updateProgress = function () {
+      var rect = article.getBoundingClientRect();
+      var total = Math.max(1, article.offsetHeight - window.innerHeight * 0.65);
+      var scrolled = Math.min(total, Math.max(0, -rect.top));
+      progressFill.style.width = ((scrolled / total) * 100).toFixed(1) + "%";
+    };
+    window.addEventListener("scroll", updateProgress, { passive: true });
+    window.addEventListener("resize", updateProgress, { passive: true });
+    cleanups.push(function () {
+      window.removeEventListener("scroll", updateProgress);
+      window.removeEventListener("resize", updateProgress);
+    });
+    updateProgress();
+  }
+
+  // 3. Minimal hairline audio post player (hydrated from live worker /api/audio/map)
+  var audioSlot = document.getElementById("post-audio-slot");
+  var workerBase = (window.SETTEE_LIVE_WORKER || "").replace(/\/+$/, "");
+  if (audioSlot && workerBase && typeof window.fetch === "function") {
+    var normPath = function (p) {
+      var s = String(p || "").trim();
+      if (!s) return "";
+      if (s.charAt(0) !== "/") s = "/" + s;
+      s = s.replace(/\/+$/, "");
+      return s || "/";
+    };
+
+    var fmtTime = function (sec) {
+      if (!isFinite(sec) || sec < 0) sec = 0;
+      var total = Math.floor(sec);
+      var m = Math.floor(total / 60);
+      var s = total % 60;
+      return m + ":" + (s < 10 ? "0" : "") + s;
+    };
+
+    var lookupEntry = function (mapObj, raw) {
+      if (!mapObj || typeof mapObj !== "object") return null;
+      var norm = normPath(raw);
+      var normLower = norm.toLowerCase();
+      var candidates = [raw, norm, norm + "/", normLower, normLower + "/"];
+      for (var i = 0; i < candidates.length; i++) {
+        var c = candidates[i];
+        if (c && Object.prototype.hasOwnProperty.call(mapObj, c) && mapObj[c] && mapObj[c].file) {
+          return mapObj[c];
+        }
+      }
+      var keys = Object.keys(mapObj);
+      for (var k = 0; k < keys.length; k++) {
+        if (normPath(keys[k]).toLowerCase() === normLower && mapObj[keys[k]] && mapObj[keys[k]].file) {
+          return mapObj[keys[k]];
+        }
+      }
+      return null;
+    };
+
+    var mountPlayer = function (entry) {
+      var cleanFile = String(entry.file).replace(/^\/+/, "");
+      var audioSrc = workerBase + "/audio/" + cleanFile + "?v=" + encodeURIComponent(String(entry.bytes || 1));
+      var knownDuration = Number(entry.seconds) || 0;
+      var isSeeking = false;
+      var pendingSeekPct = null;
+
+      var bar = document.createElement("div");
+      bar.className = "post-audio-bar";
+      bar.setAttribute("role", "region");
+      bar.setAttribute("aria-label", "Audio version of this post");
+
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "post-audio-btn";
+      btn.setAttribute("aria-label", "Play audio");
+      btn.setAttribute("aria-pressed", "false");
+      btn.innerHTML =
+        '<svg class="post-audio-icon post-audio-icon-play" viewBox="0 0 10 10" width="10" height="10" aria-hidden="true" shape-rendering="crispEdges"><polygon points="2,1 9,5 2,9" fill="currentColor"/></svg>' +
+        '<svg class="post-audio-icon post-audio-icon-pause" viewBox="0 0 10 10" width="10" height="10" aria-hidden="true" shape-rendering="crispEdges"><rect x="2" y="1" width="2" height="8" fill="currentColor"/><rect x="6" y="1" width="2" height="8" fill="currentColor"/></svg>';
+
+      var trackWrap = document.createElement("div");
+      trackWrap.className = "post-audio-track-wrap";
+
+      var seek = document.createElement("input");
+      seek.type = "range";
+      seek.className = "post-audio-seek";
+      seek.min = "0";
+      seek.max = "1000";
+      seek.step = "1";
+      seek.value = "0";
+      seek.setAttribute("aria-label", "Seek audio");
+      seek.style.setProperty("--seek-pct", "0%");
+      trackWrap.appendChild(seek);
+
+      var timeEl = document.createElement("span");
+      timeEl.className = "post-audio-time";
+      timeEl.textContent = "0:00 / " + fmtTime(knownDuration);
+
+      var labelEl = document.createElement("span");
+      labelEl.className = "post-audio-label micro";
+      labelEl.title = "Listen \u00b7 AI clone of Phil's voice";
+      var labelFull = document.createElement("span");
+      labelFull.className = "post-audio-label-full";
+      labelFull.textContent = "LISTEN \u00b7 AI CLONE OF PHIL'S VOICE";
+      var labelShort = document.createElement("span");
+      labelShort.className = "post-audio-label-short";
+      labelShort.textContent = "PHIL AI";
+      labelEl.appendChild(labelFull);
+      labelEl.appendChild(labelShort);
+
+      var audio = document.createElement("audio");
+      audio.preload = "none";
+      audio.src = audioSrc;
+
+      var syncUI = function (cur, dur) {
+        var d = dur > 0 ? dur : knownDuration;
+        var pct = d > 0 ? Math.min(100, Math.max(0, (cur / d) * 100)) : 0;
+        seek.value = String(Math.round(pct * 10));
+        seek.style.setProperty("--seek-pct", pct.toFixed(2) + "%");
+        timeEl.textContent = fmtTime(cur) + " / " + fmtTime(d);
+      };
+
+      btn.addEventListener("click", function () {
+        if (audio.paused) {
+          var p = audio.play();
+          if (p && typeof p.catch === "function") p.catch(function () {});
+        } else {
+          audio.pause();
+        }
+      });
+
+      audio.addEventListener("play", function () {
+        bar.classList.add("is-playing");
+        btn.setAttribute("aria-label", "Pause audio");
+        btn.setAttribute("aria-pressed", "true");
+      });
+
+      audio.addEventListener("pause", function () {
+        bar.classList.remove("is-playing");
+        btn.setAttribute("aria-label", "Play audio");
+        btn.setAttribute("aria-pressed", "false");
+      });
+
+      audio.addEventListener("ended", function () {
+        bar.classList.remove("is-playing");
+        btn.setAttribute("aria-label", "Play audio");
+        btn.setAttribute("aria-pressed", "false");
+        syncUI(knownDuration, knownDuration);
+      });
+
+      var onMeta = function () {
+        if (isFinite(audio.duration) && audio.duration > 0) {
+          knownDuration = audio.duration;
+          if (pendingSeekPct !== null) {
+            audio.currentTime = pendingSeekPct * knownDuration;
+            pendingSeekPct = null;
+          }
+          if (!isSeeking) syncUI(audio.currentTime || 0, knownDuration);
+        }
+      };
+      audio.addEventListener("loadedmetadata", onMeta);
+      audio.addEventListener("durationchange", onMeta);
+
+      audio.addEventListener("timeupdate", function () {
+        if (!isSeeking) {
+          syncUI(audio.currentTime || 0, isFinite(audio.duration) ? audio.duration : knownDuration);
+        }
+      });
+
+      seek.addEventListener("pointerdown", function () { isSeeking = true; });
+      seek.addEventListener("pointerup", function () { isSeeking = false; });
+      seek.addEventListener("blur", function () { isSeeking = false; });
+
+      seek.addEventListener("input", function () {
+        isSeeking = true;
+        var pct = Number(seek.value) / 1000;
+        seek.style.setProperty("--seek-pct", (pct * 100).toFixed(2) + "%");
+        timeEl.textContent = fmtTime(pct * knownDuration) + " / " + fmtTime(knownDuration);
+      });
+
+      seek.addEventListener("change", function () {
+        var pct = Number(seek.value) / 1000;
+        isSeeking = false;
+        if (isFinite(audio.duration) && audio.duration > 0) {
+          audio.currentTime = pct * audio.duration;
+        } else {
+          pendingSeekPct = pct;
+          audio.load();
+        }
+      });
+
+      bar.appendChild(btn);
+      bar.appendChild(trackWrap);
+      bar.appendChild(timeEl);
+      bar.appendChild(labelEl);
+      bar.appendChild(audio);
+
+      audioSlot.textContent = "";
+      audioSlot.appendChild(bar);
+      audioSlot.hidden = false;
+    };
+
+    var rawPath = audioSlot.getAttribute("data-post-path") || window.location.pathname || "";
+    window.fetch(workerBase + "/api/audio/map", { credentials: "omit" })
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (data) {
+        if (!data || typeof data !== "object") return;
+        var sourceMap = (data.map && typeof data.map === "object")
+          ? data.map
+          : ((data.posts && typeof data.posts === "object") ? data.posts : data);
+        var entry = lookupEntry(sourceMap, rawPath);
+        if (entry && entry.file) mountPlayer(entry);
+      })
+      .catch(function () {});
+  }
+
+  // 4. Related / More Signals deck switcher (SAME MONTH | SAME MEDIA | RANDOM | LATEST)
+  var relWrap = document.getElementById("post-related-signals");
+  var relGrid = document.getElementById("related-card-grid");
+  var relSw = document.getElementById("related-switcher");
+
+  var initRelated = function (relData) {
+    if (!relGrid || !relSw || !relData || !Array.isArray(relData.items) || !relData.items.length) return;
+    window.SETTEE_RELATED = relData;
+
+    var esc = function (s) {
+      return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    };
+    var pickList = function (mode) {
+      var all = relData.items;
+      var list = [];
+      if (mode === "month") {
+        list = all.filter(function (x) { return x.month === relData.curMonth; });
+      } else if (mode === "media") {
+        list = all.filter(function (x) { return x.mType === relData.curMedia; });
+      } else if (mode === "random") {
+        list = all.slice();
+        for (var i = list.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var tmp = list[i]; list[i] = list[j]; list[j] = tmp;
+        }
+      } else {
+        list = all.slice();
+      }
+      return list.slice(0, 9);
+    };
+    var renderRel = function (mode) {
+      var tabs = relSw.querySelectorAll("[data-rel-mode]");
+      tabs.forEach(function (t) {
+        var on = t.getAttribute("data-rel-mode") === mode;
+        t.classList.toggle("is-active", on);
+        t.setAttribute("aria-selected", on ? "true" : "false");
+      });
+      var items = pickList(mode);
+      if (!items.length) {
+        relGrid.innerHTML = '<div class="micro" style="color:var(--muted);padding:14px 0;">no matching dispatches in this filter — try random or latest.</div>';
+        return;
+      }
+      relGrid.innerHTML = items.map(function (it) {
+        var hasMedia = it.mType && it.mType !== "TEXT" && (it.mSrc || it.mThumb);
+        var isPlayable = ["VIDEO", "YOUTUBE", "SPOTIFY", "AUDIO"].indexOf(it.mType) !== -1;
+        var cap = it.title || it.text || "";
+        var mediaHtml = "";
+        if (hasMedia) {
+          var inner = it.mThumb
+            ? '<img src="' + esc(it.mThumb) + '" alt="" loading="lazy" decoding="async" />'
+            : '<div class="blip-media-placeholder micro" style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;min-height:90px;background:linear-gradient(135deg,rgba(20,28,42,0.95),rgba(11,14,20,0.98));color:var(--accent-2);letter-spacing:0.14em;">▶ ' + esc(it.mType) + '</div>';
+          mediaHtml = '<button type="button" class="blip-media-slot archive-media-slot" data-open-archive-modal="true"'
+            + ' data-media-type="' + esc(it.mType) + '"'
+            + ' data-media-src="' + esc(it.mSrc) + '"'
+            + ' data-media-thumb="' + esc(it.mThumb) + '"'
+            + ' data-media-url="' + esc(it.url) + '"'
+            + ' data-media-date="' + esc(it.date) + '"'
+            + ' data-media-caption="' + esc(cap) + '"'
+            + ' title="Open ' + esc(it.mType) + ' in modal">'
+            + inner
+            + '<span class="blip-media-badge micro">' + esc(it.mType) + '</span>'
+            + '<span class="blip-media-expand micro">' + (isPlayable ? '▶ PLAY' : '⤢ VIEW') + '</span>'
+            + '</button>';
+        }
+        var titleHtml = it.title ? '<h3 class="archive-card-title" style="margin-top:8px;"><a href="' + esc(it.url) + '">' + esc(it.title.toLowerCase()) + '</a></h3>' : '';
+        var bodyHtml = '<p class="archive-card-body" style="margin:' + (it.title ? '4px' : '8px') + ' 0 0;">' + esc((it.text || '').toLowerCase()) + '</p>';
+        return '<article class="archive-card"><div>'
+          + '<time class="micro archive-card-date">' + esc(it.date) + '</time>'
+          + mediaHtml + titleHtml + bodyHtml
+          + '</div><div class="archive-card-foot">'
+          + '<a href="' + esc(it.url) + '" class="archive-card-arrow micro">OPEN ↗</a>'
+          + '</div></article>';
+      }).join("");
+      if (window.app && typeof window.app.initDitherThumbFallbacks === "function") {
+        window.app.initDitherThumbFallbacks();
+      }
+    };
+    relSw.addEventListener("click", function (e) {
+      var btn = e.target.closest("[data-rel-mode]");
+      if (!btn) return;
+      renderRel(btn.getAttribute("data-rel-mode"));
+    });
+    // Smart default: SAME MEDIA if >= 2 matches on media posts, else SAME MONTH if >= 2, else LATEST
+    var defaultMode = (relData.curMedia !== "TEXT" && pickList("media").length >= 2) ? "media"
+      : (pickList("month").length >= 2 ? "month" : "latest");
+    renderRel(defaultMode);
+  };
+
+  if (relWrap && relGrid && relSw) {
+    var relUrl = relWrap.getAttribute("data-related-url") || "";
+    var curUrl = relWrap.getAttribute("data-cur-url") || "";
+    var curMonth = relWrap.getAttribute("data-cur-month") || "";
+    var curMedia = relWrap.getAttribute("data-cur-media") || "TEXT";
+
+    if (relUrl && typeof window.fetch === "function") {
+      var cache = window.__setteeRelatedPoolCache || (window.__setteeRelatedPoolCache = {});
+      var loadPool = cache[relUrl]
+        ? Promise.resolve(cache[relUrl])
+        : window.fetch(relUrl, { credentials: "same-origin" })
+            .then(function (r) { return r.ok ? r.json() : []; })
+            .then(function (arr) {
+              var safe = Array.isArray(arr) ? arr : [];
+              cache[relUrl] = safe;
+              return safe;
+            })
+            .catch(function () { return []; });
+
+      loadPool.then(function (pool) {
+        var filtered = pool.filter(function (it) { return it && it.url !== curUrl; }).slice(0, 80);
+        initRelated({ curMonth: curMonth, curMedia: curMedia, items: filtered });
+      });
+    } else if (window.SETTEE_RELATED && Array.isArray(window.SETTEE_RELATED.items)) {
+      initRelated(window.SETTEE_RELATED);
+    }
+  }
+})();

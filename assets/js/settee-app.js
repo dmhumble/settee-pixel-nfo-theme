@@ -1191,10 +1191,11 @@
             delays.push(Math.min(0.28, Math.max(0, delays[c - 1] + 0.035 * (Math.floor(Math.random() * 3) - 1))));
           }
           const hPrev = document.getElementById("header-backdrop-prev");
-          const start = performance.now();
+          let start = 0; // set on the first drawn frame
           const dur = 920;
           const step = (now) => {
-            const p = Math.min(1, (now - start) / dur);
+            if (!start) start = now;
+            const p = Math.min(1, Math.max(0, (now - start) / dur));
             ctx.clearRect(0, 0, w, h);
             for (let c = 0; c < cols; c++) {
               const t = Math.min(1, Math.max(0, (p - delays[c]) / 0.72));
@@ -2089,6 +2090,11 @@
          so clear the two classes those timeouts would have removed. */
       dropPendingTransition() {
         this._trReqId = (this._trReqId || 0) + 1;
+        if (this._endBlipJolt) this._endBlipJolt();
+        cancelAnimationFrame(this.transitionRaf);
+        if (this.fxEngine && typeof this.fxEngine.cancelTransition === "function") this.fxEngine.cancelTransition();
+        const trCanvas = document.getElementById("transition-canvas");
+        if (trCanvas) trCanvas.getContext("2d").clearRect(0, 0, trCanvas.width, trCanvas.height);
         const hFx = document.getElementById("header-fx");
         const fBg = document.getElementById("footer-backdrop");
         if (hFx) hFx.classList.remove("fx-morphing");
@@ -3040,6 +3046,26 @@
         };
       },
 
+      proxyBlipThumb(url) {
+        if (!url || typeof url !== "string") return url || "";
+        const raw = url.trim();
+        if (!raw) return "";
+        if (/^https?:\/\/micro\.blog\/photos\//i.test(raw)) return raw;
+        let abs = raw;
+        if (/^sett\.ee\/uploads\//i.test(abs)) abs = `https://${abs}`;
+        else if (abs.startsWith("/uploads/")) abs = `https://sett.ee${abs}`;
+        let parsed;
+        try { parsed = new URL(abs); } catch (_) { return raw; }
+        const host = parsed.hostname.toLowerCase();
+        const isMicroBlogUpload =
+          host === "uploads.micro.blog" ||
+          host.endsWith(".uploads.micro.blog") ||
+          (host === "sett.ee" && parsed.pathname.startsWith("/uploads/"));
+        if (!isMicroBlogUpload) return raw;
+        if (/\.(svg|mp4|webm|mov|m4v|m3u8|mp3|m4a|wav|ogg|aac|opus)(\?|$)/i.test(parsed.pathname)) return raw;
+        return `https://micro.blog/photos/600x/${encodeURIComponent(abs)}`;
+      },
+
       renderBlip() {
         const blips = (window.SETTEE_DATA && window.SETTEE_DATA.blips) || [];
         if (!blips.length) return;
@@ -3055,11 +3081,13 @@
         // Full-width media ABOVE text (supports image, video, audio, youtube, spotify -> opens slick lightbox modal!)
         const m = b.media || (b.image ? { type: "IMG", thumb: b.image, src: b.image, url: b.url } : null);
         let mediaHtml = "";
+        let thumbUrl = "";
         if (m && (m.thumb || m.src)) {
           const kind = (m.type || "IMG").toUpperCase();
           const isPlayable = ["YT", "YOUTUBE", "VID", "VIDEO", "AUD", "AUDIO", "SPOTIFY"].includes(kind);
           const expandText = isPlayable ? "▶ PLAY" : "⤢ VIEW";
-          const thumbUrl = m.thumb || (!isPlayable ? m.src : "");
+          const rawThumbUrl = m.thumb || (!isPlayable ? m.src : "");
+          thumbUrl = rawThumbUrl ? this.proxyBlipThumb(rawThumbUrl) : "";
           const visualInner = thumbUrl
             ? `<img src="${thumbUrl}" alt="" loading="lazy" />`
             : `<div class="blip-media-placeholder micro" style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;min-height:84px;background:linear-gradient(135deg,rgba(20,28,42,0.95),rgba(11,14,20,0.98));color:var(--accent-2);letter-spacing:0.14em;">▶ ${kind}</div>`;
@@ -3080,7 +3108,12 @@
         if (sCounter) sCounter.textContent = counterText;
         if (sText) this.fillBlipText(sText, b, "(visual blip)");
         if (sDate) sDate.textContent = dateLine;
-        if (desktopMediaEl) desktopMediaEl.innerHTML = mediaHtml;
+        const curDesktopImg = desktopMediaEl ? desktopMediaEl.querySelector("img") : null;
+        const sameDesktopMedia = desktopMediaEl && (
+          (!mediaHtml && !desktopMediaEl.children.length) ||
+          (mediaHtml && thumbUrl && curDesktopImg && curDesktopImg.getAttribute("src") === thumbUrl && desktopMediaEl.querySelector("[data-open-blip-modal]"))
+        );
+        if (desktopMediaEl && !sameDesktopMedia) desktopMediaEl.innerHTML = mediaHtml;
 
         // Mobile / Tablet HelloBar Push-Down Recent Blips (always outside <main>)
         const mAgo = document.getElementById("mobile-hb-ago");
@@ -3488,21 +3521,16 @@
         const fxc = document.getElementById("header-fx");
         if (!stage || !pic || !this.fxOn || this.isScrubbing || stage.classList.contains("is-transitioning")) return;
         // Only on a page that shows the blip (the box on wide screens, the top bar on phones): no jolt without a visible cause.
-        const mobileText = document.getElementById("mobile-blip-text");
-        const shown = [sign, mobileText].some((el) => el && el.getClientRects().length > 0);
+        const mobilePreview = document.getElementById("mobile-hb-preview");
+        const mobileBar = document.getElementById("mobile-hellobar-toggle");
+        const shown = [sign, mobilePreview, mobileBar].some((el) => el && el.getClientRects().length > 0);
         if (!shown) return;
         const phone = window.innerWidth <= 768;
         const amp = phone ? 4 : 7;
         const dur = phone ? 200 : 260;
         if (this.fxEngine && typeof this.fxEngine.hitStop === "function") this.fxEngine.hitStop(140);
-        // The same picture behind the shaken one, so the strip a shift opens at the hero's edge is not dark.
-        const src = pic.currentSrc || pic.src;
-        if (src) {
-          stage.style.backgroundImage = `url("${src.replace(/["\\\n\r]/g, "")}")`;
-          stage.style.backgroundSize = "cover";
-          stage.style.backgroundRepeat = "no-repeat";
-          stage.style.backgroundPosition = getComputedStyle(pic).objectPosition;
-        }
+        // Overscale slightly while shaking so edges never expose #scene-stage's dark background without a second image decode.
+        const minDim = Math.max(1, Math.min(stage.clientWidth || window.innerWidth || 390, stage.clientHeight || 275));
         const dirs = [[1, 0.4], [-1, -0.6], [0.7, 0.8], [-0.8, 0.3], [0.5, -0.5], [-0.3, 0.2], [0.2, -0.1]];
         let t0 = 0; // set on the first drawn frame: a frame's timestamp can be older than a clock read taken here
         cancelAnimationFrame(this._blipJoltRaf);
@@ -3511,10 +3539,6 @@
           if (this.fxEngine && typeof this.fxEngine.hitStop === "function") this.fxEngine.hitStop(0);
           pic.style.transform = "";
           if (fxc) fxc.style.transform = "";
-          stage.style.backgroundImage = "";
-          stage.style.backgroundSize = "";
-          stage.style.backgroundRepeat = "";
-          stage.style.backgroundPosition = "";
           this._endBlipJolt = null;
         };
         const step = (now) => {
@@ -3524,7 +3548,11 @@
           if (t >= 1) return end();
           const d = dirs[Math.floor(el / 36) % dirs.length];
           const a = amp * (1 - t);
-          const tf = `translate(${Math.round(d[0] * a)}px, ${Math.round(d[1] * a)}px)`;
+          const dx = Math.round(d[0] * a);
+          const dy = Math.round(d[1] * a);
+          const pad = (dx || dy) ? (a + 1.5) : a;
+          const scale = 1 + (2 * pad) / minDim;
+          const tf = `translate3d(${dx}px, ${dy}px, 0) scale(${scale.toFixed(4)})`;
           pic.style.transform = tf;
           if (fxc) fxc.style.transform = tf;
           this._blipJoltRaf = requestAnimationFrame(step);
@@ -3713,7 +3741,7 @@
         const blips = ((window.SETTEE_DATA && window.SETTEE_DATA.blips) || []).filter(b => b.image);
         grid.innerHTML = blips.map(b => `
           <a class="visual-tile" href="${b.url}" target="_blank" rel="noopener">
-            <img src="${b.image}" alt="" loading="lazy" />
+            <img src="${this.proxyBlipThumb(b.image)}" alt="" loading="lazy" />
             <span class="micro">${b.date}</span>
           </a>
         `).join("");
@@ -3916,6 +3944,7 @@
         const dFxBtn = document.getElementById("drawer-fx-btn");
         const toggleFx = () => {
           this.fxOn = !this.fxOn;
+          if (!this.fxOn && this._endBlipJolt) this._endBlipJolt();
           this.saveSettings();
           this.applySettingsUI();
           this.fxEngine.setEnabled(this.fxOn);

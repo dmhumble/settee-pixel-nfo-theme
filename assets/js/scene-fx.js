@@ -1820,13 +1820,14 @@ class PixelSceneFX {
 
   /* 3. CRT: Authentic CRT power-cycle collapse to phosphor dot + chromatic degauss bloom */
   runCrtTransition(ctx, w, h, accent, accent2, prevImg, crop) {
-    const start = performance.now();
+    let start = 0; // set on the first drawn frame
     const dur = 840;
     const midY = h * 0.5;
     const midX = w * 0.5;
 
     const step = (now) => {
-      const raw = Math.min(1, (now - start) / dur);
+      if (!start) start = now;
+      const raw = Math.min(1, Math.max(0, (now - start) / dur));
       ctx.clearRect(0, 0, w, h);
 
       if (raw < 0.46) {
@@ -1910,7 +1911,7 @@ class PixelSceneFX {
 
   /* 4. CHECKER: SMPTE 301 / Demoscene diagonal-wave checkerboard tile flip */
   runCheckerTransition(ctx, w, h, accent, accent2, prevImg, crop, flip = false) {
-    const start = performance.now();
+    let start = 0; // set on the first drawn frame
     const dur = 944;
     const mx = (x, wd) => (flip ? w - x - wd : x); // mirror at draw time; picture pieces keep their true place
     const cols = 12;
@@ -1919,7 +1920,8 @@ class PixelSceneFX {
     const tileH = h / rows;
 
     const step = (now) => {
-      const raw = Math.min(1, (now - start) / dur);
+      if (!start) start = now;
+      const raw = Math.min(1, Math.max(0, (now - start) / dur));
       ctx.clearRect(0, 0, w, h);
 
       for (let r = 0; r < rows; r++) {

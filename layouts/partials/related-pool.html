@@ -1,0 +1,36 @@
+{{- /* Cached 81-post related pool emitted ONCE per build as a fingerprinted JSON asset via Hugo Pipes.
+     Zero config.json output format changes required (100% Micro.blog Hugo 0.158+ compatible). */ -}}
+{{- $datedPosts := slice -}}
+{{- range .Site.RegularPages -}}
+  {{- if and (not (in .RelPermalink "/replies/")) (findRE "^/[0-9]{4}/" .RelPermalink) -}}
+    {{- $datedPosts = $datedPosts | append . -}}
+  {{- end -}}
+{{- end -}}
+{{- $pool := $datedPosts | first 81 -}}
+{{- $items := slice -}}
+{{- range $p := $pool -}}
+  {{- $rawPlain := $p.Plain | htmlUnescape | strings.TrimSpace -}}
+  {{- $plain := cond (gt (len $rawPlain) 320) ($rawPlain | truncate 160) $rawPlain -}}
+  {{- $pm := partialCached "card_media.html" $p $p.Permalink -}}
+  {{- $mType := cond (ne $pm.type "") $pm.type "TEXT" -}}
+  {{- $thumb := $pm.thumb -}}
+  {{- if $thumb -}}
+    {{- if or (hasPrefix $thumb "https://micro.blog/photos/") (hasPrefix $thumb "http://micro.blog/photos/") -}}
+      {{- $thumb = replaceRE `/photos/[^/]+/` "/photos/600x/" $thumb -}}
+    {{- else if and (or (hasPrefix $thumb "https://") (hasPrefix $thumb "http://")) (not (in $thumb "i.ytimg.com")) (not (hasPrefix $thumb "http://localhost")) (not (hasPrefix $thumb "http://127.0.0.1")) -}}
+      {{- $thumb = printf "https://micro.blog/photos/600x/%s" ($thumb | urlquery) -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $items = $items | append (dict
+    "url" $p.Permalink
+    "date" ($p.Date.Format "02 JAN 2006")
+    "month" ($p.Date.Format "2006-01")
+    "title" ($p.Title | htmlUnescape)
+    "text" $plain
+    "mType" $mType
+    "mSrc" $pm.src
+    "mThumb" $thumb
+  ) -}}
+{{- end -}}
+{{- $res := resources.FromString "js/related-pool.json" ($items | jsonify) | fingerprint -}}
+{{- return (dict "url" $res.RelPermalink "count" (len $items)) -}}
