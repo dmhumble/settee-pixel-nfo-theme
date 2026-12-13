@@ -2,7 +2,8 @@
    the maths for drawing its lights. Pure: no DOM, no drawing.
 
    Entry (ruling R19): { s: "in"|"out"|"mix", l: "<9 chars per light>",
-                         b: { "<index in l>": [l, t, r, b] x1000 } (optional) }
+                         b: { "<index in l>": [l, t, r, b] x1000 } (optional),
+                         r: "<9 chars per region: W|S + 4x 2-char base36 0..1000>" (optional) }
    One light, 9 chars:
      0-1 x  base 36, 0..1000 (fraction of picture width x1000)
      2-3 y  base 36, 0..1000 (fraction of picture height x1000)
@@ -26,9 +27,11 @@ const KIND = {
 };
 
 const SETTINGS = { in: true, out: true, mix: true };
-const INDOOR_DROP = ["mist", "rain", "snow", "blizzardSnow", "searchlight"];
+const REGION_KIND = { W: "water", S: "steam" };
+const INDOOR_DROP = ["mist", "rain", "snow", "blizzardSnow", "searchlight", "twinkleStars", "oceanGlint"];
 const TWO_PI = Math.PI * 2;
 const LIGHT_LEN = 9;
+const REGION_LEN = 9;
 const RE_POS = /^[0-9a-z]{2}$/;
 const RE_R = /^[1-9a-z]$/;
 const RE_RGB = /^[0-9a-f]{3}$/;
@@ -144,7 +147,31 @@ function decodeLight(slug, s, b, index) {
   };
 }
 
-/* One sceneMaps entry -> { setting, lights } or null when malformed (also when a
+/* Region boxes string: 9 chars per region: <W|S><ll><tt><rr><bb> (2-char base36, 0..1000).
+   Returns [{ kind: "water"|"steam", box: [l, t, r, b] }, ...]. Missing or malformed -> []. */
+function decodeRegions(str) {
+  if (typeof str !== "string" || str.length === 0 || str.length % REGION_LEN !== 0) return [];
+  const out = [];
+  for (let i = 0; i < str.length; i += REGION_LEN) {
+    const code = str.charAt(i);
+    if (!own(REGION_KIND, code)) continue;
+    const ls = str.slice(i + 1, i + 3);
+    const ts = str.slice(i + 3, i + 5);
+    const rs = str.slice(i + 5, i + 7);
+    const bs = str.slice(i + 7, i + 9);
+    if (!RE_POS.test(ls) || !RE_POS.test(ts) || !RE_POS.test(rs) || !RE_POS.test(bs)) continue;
+    const l = parseInt(ls, 36);
+    const t = parseInt(ts, 36);
+    const r = parseInt(rs, 36);
+    const b = parseInt(bs, 36);
+    if (l > 1000 || t > 1000 || r > 1000 || b > 1000) continue;
+    if (l >= r || t >= b) continue;
+    out.push({ kind: REGION_KIND[code], box: [l / 1000, t / 1000, r / 1000, b / 1000] });
+  }
+  return out;
+}
+
+/* One sceneMaps entry -> { setting, lights, regions } or null when malformed (also when a
    non-empty "l" yields no light). Never throws.
    A bad light is skipped; box indexes refer to positions in the "l" string. */
 function decodeEntry(slug, entry) {
@@ -162,7 +189,8 @@ function decodeEntry(slug, entry) {
     }
     // A non-empty l with no usable light is broken, not "no lights": keep the preset.
     if (l.length > 0 && lights.length === 0) return null;
-    return { setting, lights };
+    const regions = decodeRegions(entry.r);
+    return { setting, lights, regions };
   } catch (_) {
     return null;
   }
@@ -197,7 +225,7 @@ function pickVisible(lights, layout, w, h, max) {
   return out;
 }
 
-const SetteeSceneMap = { KIND, coverLayout, decodeEntry, buildSceneFx, lightTiming, lightLevel, pickVisible };
+const SetteeSceneMap = { KIND, REGION_KIND, coverLayout, decodeEntry, decodeRegions, buildSceneFx, lightTiming, lightLevel, pickVisible };
 
 if (typeof window !== "undefined") {
   window.SetteeSceneMap = SetteeSceneMap;

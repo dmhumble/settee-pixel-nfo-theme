@@ -13,6 +13,19 @@
      10 Twin Peaks     : rolling Pacific NW pine fog + drifting golden fireflies/moths
    ========================================================= */
 
+const DEFAULT_FX_TUNE = {
+  fireEmbers: 2.0,
+  ledCore: 2.0,
+  screenShimmer: 2.0,
+  neonDip: 1.5,
+  waterGlint: 1.5,
+  steamPuffs: 2.0,
+  presetAmbient: 1.5
+};
+if (typeof window !== "undefined") {
+  window.SetteeFxTune = Object.assign({}, DEFAULT_FX_TUNE, window.SetteeFxTune || {});
+}
+
 class PixelSceneFX {
   constructor(headerCanvas, footerCanvas, emblemCanvas, incarCanvas) {
     this.hCanvas = headerCanvas;
@@ -41,6 +54,13 @@ class PixelSceneFX {
     this.blizzard = [];
     this.fireflies = [];
     this.dustMotes = [];
+    this.warmMotes = [];
+    this.crtDust = [];
+    this._sceneStars = [];
+    this._sceneOceanGlints = [];
+    this._sceneAccentRgb = "160, 215, 245";
+    this._regionWaterColors = [];
+    this._hasWaterRegion = false;
     this.headlightPhase = 0;
     this._transitionRaf = null;
 
@@ -233,6 +253,8 @@ class PixelSceneFX {
       rescaleXY(this.snowfall);
       rescaleXY(this.fireflies);
       rescaleXY(this.dustMotes);
+      rescaleXY(this.warmMotes);
+      rescaleXY(this.crtDust);
       if (this.mist) {
         for (let i = 0; i < this.mist.length; i++) {
           this.mist[i].x *= rx;
@@ -389,6 +411,26 @@ class PixelSceneFX {
       phase: Math.random() * Math.PI * 2
     }));
 
+    // Preset ambient: sparse drifting warm motes + ultra-faint CRT dust
+    this.warmMotes = Array.from({ length: 22 }, () => ({
+      x: Math.random() * w,
+      y: Math.random() * h,
+      vx: (Math.random() - 0.5) * 0.08,
+      vy: -0.04 - Math.random() * 0.09,
+      phase: Math.random() * Math.PI * 2,
+      speed: 0.9 + Math.random() * 1.4,
+      size: Math.random() > 0.72 ? 2 : 1
+    }));
+
+    this.crtDust = Array.from({ length: 20 }, () => ({
+      x: Math.random() * w,
+      y: Math.random() * h,
+      vx: (Math.random() - 0.5) * 0.07,
+      vy: -0.03 - Math.random() * 0.07,
+      phase: Math.random() * Math.PI * 2,
+      speed: 1.1 + Math.random() * 1.3
+    }));
+
     this.carDrops = Array.from({ length: 45 }, () => ({
       x: Math.random() * 192,
       y: Math.random() * 108,
@@ -402,6 +444,91 @@ class PixelSceneFX {
   setScene(sceneConfig) {
     this.scene = sceneConfig;
     this._invalidateImageLayout();
+    this._buildSceneFxCache(sceneConfig);
+  }
+
+  _tune(key) {
+    const t = (typeof window !== "undefined" && window.SetteeFxTune) || DEFAULT_FX_TUNE;
+    const v = t[key];
+    return (typeof v === "number" && Number.isFinite(v) && v >= 0) ? v : 1;
+  }
+
+  _parseHexRgb(hex, fallback) {
+    if (typeof hex !== "string") return fallback;
+    const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+    if (!m) return fallback;
+    const n = parseInt(m[1], 16);
+    return `${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}`;
+  }
+
+  _buildSceneFxCache(sc) {
+    this._sceneStars = [];
+    this._sceneOceanGlints = [];
+    this._regionWaterColors = [];
+    this._hasWaterRegion = false;
+    this._sceneAccentRgb = this._parseHexRgb(sc && sc.accent, "160, 215, 245");
+    if (!sc) return;
+
+    // Deterministic FNV-1a seed from scene slug/id (computed once per scene switch)
+    const key = String(sc.slug || sc.id || "scene");
+    let h = 0x811c9dc5;
+    for (let i = 0; i < key.length; i++) {
+      h ^= key.charCodeAt(i);
+      h = Math.imul(h, 0x01000193) >>> 0;
+    }
+    const nextRand = () => {
+      h = (Math.imul(h, 1664525) + 1013904223) >>> 0;
+      return h / 0x100000000;
+    };
+
+    for (let i = 0; i < 18; i++) {
+      this._sceneStars.push({
+        x: 0.03 + nextRand() * 0.94,
+        y: 0.04 + nextRand() * 0.30,
+        phase: nextRand() * Math.PI * 2,
+        speed: 0.65 + nextRand() * 1.45,
+        size: nextRand() > 0.78 ? 2 : 1,
+        warm: nextRand() > 0.72
+      });
+    }
+
+    for (let i = 0; i < 14; i++) {
+      this._sceneOceanGlints.push({
+        x: 0.05 + nextRand() * 0.90,
+        y: 0.68 + nextRand() * 0.27,
+        w: 5 + Math.floor(nextRand() * 14),
+        phase: nextRand() * Math.PI * 2,
+        speed: 0.8 + nextRand() * 1.4
+      });
+    }
+
+    const regions = Array.isArray(sc.mapRegions) ? sc.mapRegions : [];
+    const lights = Array.isArray(sc.mapLights) ? sc.mapLights : [];
+    for (let i = 0; i < regions.length; i++) {
+      const reg = regions[i];
+      if (!reg || !Array.isArray(reg.box)) {
+        this._regionWaterColors.push(this._sceneAccentRgb);
+        continue;
+      }
+      if (reg.kind === "water") {
+        this._hasWaterRegion = true;
+        const rcx = (reg.box[0] + reg.box[2]) * 0.5;
+        const rcy = (reg.box[1] + reg.box[3]) * 0.5;
+        let bestColor = this._sceneAccentRgb;
+        let bestDist = Infinity;
+        for (let j = 0; j < lights.length; j++) {
+          const L = lights[j];
+          const d = (L.x - rcx) * (L.x - rcx) + (L.y - rcy) * (L.y - rcy);
+          if (d < bestDist && L.color) {
+            bestDist = d;
+            bestColor = L.color;
+          }
+        }
+        this._regionWaterColors.push(bestColor);
+      } else {
+        this._regionWaterColors.push(this._sceneAccentRgb);
+      }
+    }
   }
 
   setEnabled(val) {
@@ -602,15 +729,23 @@ class PixelSceneFX {
     return !(n >= 1 && n <= 12);
   }
 
+  /* Ids 01-12 keep their hand-made effects and never get mapped regions. */
+  _mapRegionsAllowed() {
+    const sc = this.scene;
+    if (!sc || !Array.isArray(sc.mapRegions) || sc.mapRegions.length === 0) return false;
+    const n = /^\d+$/.test(String(sc.id)) ? parseInt(sc.id, 10) : NaN;
+    return !(n >= 1 && n <= 12);
+  }
+
   /* True when the picture element currently shows this scene's image. Guards the
      transition window: the hero picture swaps before setScene() (384 ms later) and the
      footer picture at 272 ms, so lights are tied to the picture, not only to the scene. */
   _imgShowsScene(img) {
     const slug = this.scene && this.scene.slug;
     if (!img || !slug) return false;
-    // URL contract: every scene picture is <cdn>/<slug>-<width>.webp (settee-app goToScene).
+    // URL contract: <cdn>/<slug>-<width>.webp (live) or local <path>/<slug>.jpg (preview).
     const src = img.currentSrc || img.src || "";
-    return src.indexOf("/" + slug + "-") !== -1;
+    return src.indexOf("/" + slug + "-") !== -1 || src.indexOf("/" + slug + ".") !== -1;
   }
 
   /* One small off-screen glow per shape + colour, painted once and stamped every frame.
@@ -656,32 +791,124 @@ class PixelSceneFX {
     return sprite;
   }
 
-  /* Stamp the scene's mapped lights through `layout` (picture -> canvas CSS px). */
+  /* Stamp the scene's mapped lights through `layout` (picture -> canvas CSS px),
+     plus subtle per-kind pixel-art micro-FX (fire embers, LED cores, screen shimmer, neon dip). */
   _drawMapLights(ctx, layout, w, h, strength, max) {
     const map = typeof window !== "undefined" ? window.SetteeSceneMap : null;
     if (!map || !ctx || !layout || !(strength > 0) || !this._mapLightsAllowed()) return;
     const prevAlpha = ctx.globalAlpha;
+    const isMobile = w < 600;
+    const scale = layout.drawW / 1440;
+    const tuneFire = this._tune("fireEmbers");
+    const tuneLed = this._tune("ledCore");
+    const tuneScreen = this._tune("screenShimmer");
+    const tuneNeon = this._tune("neonDip");
     try {
       const visible = map.pickVisible(this.scene.mapLights, layout, w, h, max);
-      for (const light of visible) {
+      for (let i = 0; i < visible.length; i++) {
+        const light = visible[i];
         const k = map.KIND[light.kind] || map.KIND.L;
-        const a = k.alpha * map.lightLevel(light.kind, this.t, light.speed, light.phase) * strength;
+        const level = map.lightLevel(light.kind, this.t, light.speed, light.phase);
+        let a = k.alpha * level * strength;
+
+        // Neon ballast micro-dip: occasional brief subtle voltage sag
+        if (light.kind === "N" && tuneNeon > 0) {
+          const dipWave = Math.sin(this.t * 3.7 + light.phase) * Math.sin(this.t * 11.3 + light.phase * 1.7);
+          if (dipWave > 0.92) {
+            a *= Math.max(0.55, 1 - 0.30 * Math.min(1.5, tuneNeon));
+          }
+        }
         if (!(a > 0)) continue;
+
         const sprite = this._getLightSprite(light.box ? "rect" : "round", light.color);
         if (!sprite) continue;
-        ctx.globalAlpha = Math.min(1, a);
+
+        let cx, cy, rad, bl, bt, bw, bh;
         if (light.box) {
-          const bl = layout.ox + light.box.l * layout.drawW;
-          const bt = layout.oy + light.box.t * layout.drawH;
-          const bw = (light.box.r - light.box.l) * layout.drawW;
-          const bh = (light.box.b - light.box.t) * layout.drawH;
-          // the sprite's flat middle (4/6) covers the box; soft edges spill 1/4 box each side
+          bl = layout.ox + light.box.l * layout.drawW;
+          bt = layout.oy + light.box.t * layout.drawH;
+          bw = (light.box.r - light.box.l) * layout.drawW;
+          bh = (light.box.b - light.box.t) * layout.drawH;
+          cx = bl + bw * 0.5;
+          cy = bt + bh * 0.5;
+          rad = Math.max(4, Math.min(bw, bh) * 0.5);
+          // Rectangular box glow stays slightly softer so large boxes never wash out pixel art
+          ctx.globalAlpha = Math.min(0.65, a * 0.85);
           ctx.drawImage(sprite, bl - bw * 0.25, bt - bh * 0.25, bw * 1.5, bh * 1.5);
         } else {
-          const rad = Math.max(2, light.r * layout.drawW * k.spread);
-          const cx = layout.ox + light.x * layout.drawW;
-          const cy = layout.oy + light.y * layout.drawH;
+          rad = Math.max(2, light.r * layout.drawW * k.spread);
+          cx = layout.ox + light.x * layout.drawW;
+          cy = layout.oy + light.y * layout.drawH;
+          ctx.globalAlpha = Math.min(1, a);
           ctx.drawImage(sprite, cx - rad, cy - rad, rad * 2, rad * 2);
+        }
+
+        // Per-kind subtle pixel-art micro-FX (pure fillRect, zero allocations/gradients)
+        ctx.globalAlpha = 1;
+        if (light.kind === "F" && tuneFire > 0) {
+          // Subtle vertical flame-core wobble + 2-4 tiny rising warm pixel embers
+          const pxSz = isMobile ? 1 : (scale > 0.7 ? 2 : 1);
+          const wobbleY = Math.sin(this.t * light.speed * 1.9 + light.phase) * Math.max(1, Math.min(2.5, rad * 0.08));
+          const coreA = Math.min(0.52, 0.26 * level * strength * tuneFire);
+          ctx.fillStyle = `rgba(${light.color}, ${coreA.toFixed(3)})`;
+          ctx.fillRect(Math.round(cx - pxSz * 0.5), Math.round(cy + wobbleY - pxSz * 0.5), pxSz, pxSz);
+
+          const emberCount = isMobile ? 2 : (3 + (i & 1));
+          const riseH = Math.max(12, Math.min(44, rad * 1.15));
+          const driftW = Math.max(2, Math.min(10, rad * 0.22));
+          for (let e = 0; e < emberCount; e++) {
+            const prog = (this.t * (0.26 + e * 0.065) + light.phase * 0.31 + e * 0.37) % 1;
+            const ex = Math.round(cx + Math.sin(this.t * 2.0 + light.phase + e * 2.3) * driftW + (e - 1) * 1.5);
+            const ey = Math.round(cy - prog * riseH);
+            if (ex < 0 || ex >= w || ey < 0 || ey >= h) continue;
+            const ea = Math.min(0.68, Math.sin(prog * Math.PI) * 0.44 * strength * tuneFire);
+            if (ea < 0.02) continue;
+            ctx.fillStyle = e === 0
+              ? `rgba(255, 214, 130, ${ea.toFixed(3)})`
+              : `rgba(${light.color}, ${ea.toFixed(3)})`;
+            const es = (e === 0 && !isMobile && prog < 0.55) ? 2 : 1;
+            ctx.fillRect(ex, ey, es, es);
+          }
+        } else if ((light.kind === "B" || light.kind === "V") && tuneLed > 0) {
+          // Crisp 1-2px pixel-locked LED core dot inside the soft halo (WarGames-style)
+          const ledSz = isMobile ? 1 : (scale > 0.75 ? 2 : 1);
+          const lx = Math.round(cx - ledSz * 0.5);
+          const ly = Math.round(cy - ledSz * 0.5);
+          const auraA = Math.min(0.32, 0.14 * level * strength * tuneLed);
+          const coreBase = light.kind === "B" ? 0.68 : 0.52;
+          const coreA = Math.min(0.92, coreBase * level * strength * tuneLed);
+          ctx.fillStyle = `rgba(${light.color}, ${auraA.toFixed(3)})`;
+          ctx.fillRect(lx - 1, ly - 1, ledSz + 2, ledSz + 2);
+          ctx.fillStyle = `rgba(${light.color}, ${coreA.toFixed(3)})`;
+          ctx.fillRect(lx, ly, ledSz, ledSz);
+        } else if (light.kind === "S" && tuneScreen > 0) {
+          // Subtle phosphor scanbar drifting inside the screen box or radius
+          const sx = light.box ? bl : cx - Math.min(18, rad * 0.45);
+          const sy = light.box ? bt : cy - Math.min(14, rad * 0.35);
+          const sw = light.box ? bw : Math.min(36, rad * 0.9);
+          const sh = light.box ? bh : Math.min(28, rad * 0.7);
+          if (sw >= 3 && sh >= 3) {
+            const prog = (this.t * 0.36 + light.phase * 0.25) % 1;
+            const scanY = Math.round(sy + prog * sh);
+            const scanA = Math.min(0.30, 0.14 * level * strength * tuneScreen);
+            ctx.fillStyle = `rgba(${light.color}, ${scanA.toFixed(3)})`;
+            ctx.fillRect(Math.round(sx), scanY, Math.max(2, Math.round(sw)), 1);
+            // Faint secondary phosphor shimmer line
+            if (Math.sin(this.t * 6.8 + light.phase) > 0.72) {
+              const sy2 = Math.round(sy + ((prog + 0.47) % 1) * sh);
+              ctx.fillStyle = `rgba(235, 250, 255, ${(scanA * 0.65).toFixed(3)})`;
+              ctx.fillRect(Math.round(sx + sw * 0.1), sy2, Math.max(2, Math.round(sw * 0.8)), 1);
+            }
+          }
+        } else if (light.kind === "N" && tuneNeon > 0) {
+          // Crisp inner neon filament core highlight
+          const filW = light.box
+            ? Math.max(4, Math.min(24, Math.round(bw * 0.45)))
+            : Math.max(3, Math.min(10, Math.round(rad * 0.28)));
+          const filH = isMobile ? 1 : (scale > 0.85 ? 2 : 1);
+          const filA = Math.min(0.42, 0.20 * level * strength * tuneNeon);
+          ctx.fillStyle = `rgba(${light.color}, ${filA.toFixed(3)})`;
+          ctx.fillRect(Math.round(cx - filW * 0.5), Math.round(cy - filH * 0.5), filW, filH);
         }
       }
     } catch (_) {
@@ -689,6 +916,80 @@ class PixelSceneFX {
       if (this.scene) this.scene.mapLights = null;
     } finally {
       ctx.globalAlpha = prevAlpha;
+    }
+  }
+
+  /* Draw Jev water & steam region boxes strictly clipped inside each box.
+     Pure fillRect, zero gradients, zero per-frame allocations. */
+  _drawMapRegions(ctx, layout, w, h, strength) {
+    if (!ctx || !layout || !(strength > 0) || !this._mapRegionsAllowed()) return;
+    const regions = this.scene.mapRegions;
+    const isMobile = w < 600;
+    const tuneWater = this._tune("waterGlint");
+    const tuneSteam = this._tune("steamPuffs");
+    if (tuneWater <= 0 && tuneSteam <= 0) return;
+
+    for (let r = 0; r < regions.length; r++) {
+      const reg = regions[r];
+      if (!reg || !Array.isArray(reg.box)) continue;
+      const bx = layout.ox + reg.box[0] * layout.drawW;
+      const by = layout.oy + reg.box[1] * layout.drawH;
+      const bw = (reg.box[2] - reg.box[0]) * layout.drawW;
+      const bh = (reg.box[3] - reg.box[1]) * layout.drawH;
+      if (bw < 4 || bh < 3 || bx + bw < 0 || bx > w || by + bh < 0 || by > h) continue;
+
+      if (reg.kind === "water" && tuneWater > 0) {
+        const rgb = this._regionWaterColors[r] || this._sceneAccentRgb;
+        const barCount = Math.min(isMobile ? 6 : 11, Math.max(4, Math.floor(bh / 4)));
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(bx, by, bw, bh);
+        ctx.clip();
+        for (let i = 0; i < barCount; i++) {
+          const frac = (i + 0.5) / barCount;
+          const yOff = by + bh * (0.08 + frac * frac * 0.84);
+          const seed = (i * 73 + r * 31) % 100;
+          const xBase = bx + bw * (0.08 + (seed / 100) * 0.72);
+          const drift = Math.sin(this.t * (0.85 + (i % 4) * 0.25) + i * 1.7 + r) * Math.min(10, bw * 0.08);
+          const barW = Math.max(4, Math.round(bw * (0.09 + ((i * 29 + r * 13) % 100) / 500)));
+          const barH = (!isMobile && frac > 0.62 && (i & 1) === 1) ? 2 : 1;
+          const shimmer = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(this.t * (1.3 + (i % 5) * 0.32) + i * 2.13 + r));
+          const a = Math.min(0.42, 0.19 * shimmer * strength * tuneWater);
+          const rx = Math.round(xBase + drift);
+          const ry = Math.round(yOff);
+          ctx.fillStyle = `rgba(${rgb}, ${a.toFixed(3)})`;
+          ctx.fillRect(rx, ry, barW, barH);
+          if (shimmer > 0.78) {
+            const specW = Math.max(2, Math.round(barW * 0.35));
+            ctx.fillStyle = `rgba(235, 248, 255, ${(a * 0.55).toFixed(3)})`;
+            ctx.fillRect(rx + Math.round((barW - specW) * 0.5), ry, specW, 1);
+          }
+        }
+        ctx.restore();
+      } else if (reg.kind === "steam" && tuneSteam > 0) {
+        const puffCount = isMobile ? 4 : 7;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(bx, by, bw, bh);
+        ctx.clip();
+        for (let i = 0; i < puffCount; i++) {
+          const prog = (this.t * (0.14 + (i % 3) * 0.04) + i / puffCount + r * 0.19) % 1;
+          const lane = 0.16 + ((i * 61 + r * 23) % 68) / 100;
+          const sway = Math.sin(this.t * 0.85 + i * 1.9 + r) * Math.min(8, bw * 0.10);
+          const px = Math.round(bx + bw * lane + sway);
+          const py = Math.round(by + bh * (0.94 - prog * 0.90));
+          const grow = 0.75 + prog * 0.65;
+          const pw = Math.max(4, Math.round(Math.min(18, bw * 0.14) * grow));
+          const ph = Math.max(2, Math.round(Math.min(6, bh * 0.07) * grow));
+          const a = Math.min(0.24, 0.13 * Math.sin(prog * Math.PI) * strength * tuneSteam);
+          if (a < 0.015) continue;
+          ctx.fillStyle = `rgba(215, 230, 245, ${a.toFixed(3)})`;
+          ctx.fillRect(px - Math.round(pw * 0.5), py, pw, ph);
+          ctx.fillStyle = `rgba(225, 238, 250, ${(a * 0.72).toFixed(3)})`;
+          ctx.fillRect(px - Math.round(pw * 0.32), py - Math.max(1, Math.round(ph * 0.6)), Math.max(3, Math.round(pw * 0.64)), Math.max(1, Math.round(ph * 0.7)));
+        }
+        ctx.restore();
+      }
     }
   }
 
@@ -738,9 +1039,82 @@ class PixelSceneFX {
       }
     }
 
-    // 1b. Mapped lights (scene.mapLights), unless the scene keeps them for the footer only
-    if (!this.scene.mapFooterOnly && this._mapLightsAllowed() && this._imgShowsScene(this._getStageImage())) {
-      this._drawMapLights(ctx, layout, w, h, this.mapStrength, w < 600 ? 5 : 10);
+    // 1b. Mapped lights + region boxes (scene.mapLights / scene.mapRegions), unless footer-only
+    if (!this.scene.mapFooterOnly && this._imgShowsScene(this._getStageImage())) {
+      if (this._mapLightsAllowed()) {
+        this._drawMapLights(ctx, layout, w, h, this.mapStrength, w < 600 ? 5 : 10);
+      }
+      if (this._mapRegionsAllowed()) {
+        this._drawMapRegions(ctx, layout, w, h, this.mapStrength);
+      }
+    }
+
+    // 1c. Subtle preset ambient micro-FX (stars, warm motes, ocean glint, CRT dust)
+    const tuneAmb = this._tune("presetAmbient");
+    if (tuneAmb > 0) {
+      const isMob = w < 600;
+      const isIndoor = this.scene.mapSetting === "in";
+      if (fx.twinkleStars && !isIndoor && this._sceneStars.length) {
+        const starCount = isMob ? Math.min(9, this._sceneStars.length) : this._sceneStars.length;
+        for (let i = 0; i < starCount; i++) {
+          const st = this._sceneStars[i];
+          const sx = Math.round(st.x * w);
+          const sy = Math.round(st.y * h);
+          const tw = 0.20 + 0.80 * (0.5 + 0.5 * Math.sin(this.t * st.speed + st.phase));
+          const a = Math.min(0.75, 0.38 * tw * tuneAmb);
+          const sz = isMob ? 1 : st.size;
+          ctx.fillStyle = st.warm
+            ? `rgba(255, 240, 206, ${a.toFixed(3)})`
+            : `rgba(226, 242, 255, ${a.toFixed(3)})`;
+          ctx.fillRect(sx, sy, sz, sz);
+        }
+      }
+      if (fx.warmMotes && this.warmMotes.length) {
+        const moteCount = Math.min(this.warmMotes.length, isMob ? 10 : Math.max(12, Math.round(this.warmMotes.length * widthFactor)));
+        const indoorMult = isIndoor ? 0.45 : 1;
+        for (let i = 0; i < moteCount; i++) {
+          const m = this.warmMotes[i];
+          m.x += m.vx + Math.sin(this.t * 0.55 + m.phase) * 0.04;
+          m.y += m.vy;
+          if (m.y < -2) { m.y = h + 2; m.x = Math.random() * w; }
+          if (m.x < 0) m.x = w;
+          if (m.x > w) m.x = 0;
+          const pulse = 0.5 + 0.5 * Math.sin(this.t * m.speed + m.phase);
+          const a = Math.min(0.45, (0.07 + 0.14 * pulse) * indoorMult * tuneAmb);
+          const sz = isMob ? 1 : m.size;
+          ctx.fillStyle = `rgba(255, 202, 134, ${a.toFixed(3)})`;
+          ctx.fillRect(Math.floor(m.x), Math.floor(m.y), sz, sz);
+        }
+      }
+      if (fx.oceanGlint && !isIndoor && !this._hasWaterRegion && this._sceneOceanGlints.length) {
+        const glintCount = isMob ? Math.min(7, this._sceneOceanGlints.length) : this._sceneOceanGlints.length;
+        for (let i = 0; i < glintCount; i++) {
+          const gl = this._sceneOceanGlints[i];
+          const gx = Math.round(gl.x * w + Math.sin(this.t * 0.7 + gl.phase) * 3);
+          const gy = Math.round(gl.y * h);
+          const gw = Math.max(3, Math.round(gl.w * Math.max(0.5, s)));
+          const sh = 0.5 + 0.5 * Math.sin(this.t * gl.speed + gl.phase);
+          const a = Math.min(0.38, 0.18 * sh * sh * tuneAmb);
+          ctx.fillStyle = `rgba(195, 232, 255, ${a.toFixed(3)})`;
+          ctx.fillRect(gx, gy, gw, (!isMob && i % 3 === 0) ? 2 : 1);
+        }
+      }
+      if (fx.crtDust && this.crtDust.length) {
+        const dustCount = Math.min(this.crtDust.length, isMob ? 10 : Math.max(12, Math.round(this.crtDust.length * widthFactor)));
+        const indoorMult = isIndoor ? 0.55 : 1;
+        for (let i = 0; i < dustCount; i++) {
+          const m = this.crtDust[i];
+          m.x += m.vx + Math.sin(this.t * 0.6 + m.phase) * 0.035;
+          m.y += m.vy;
+          if (m.y < -2) { m.y = h + 2; m.x = Math.random() * w; }
+          if (m.x < 0) m.x = w;
+          if (m.x > w) m.x = 0;
+          const pulse = 0.5 + 0.5 * Math.sin(this.t * m.speed + m.phase);
+          const a = Math.min(0.32, (0.05 + 0.09 * pulse) * indoorMult * tuneAmb);
+          ctx.fillStyle = `rgba(175, 238, 232, ${a.toFixed(3)})`;
+          ctx.fillRect(Math.floor(m.x), Math.floor(m.y), 1, 1);
+        }
+      }
     }
 
     // 2. Scene 01 & 26: Hovering LAPD Spinner cruiser silhouette in upper-right fog casting a sweeping searchlight
@@ -1391,9 +1765,15 @@ class PixelSceneFX {
       });
     }
 
-    // Mapped lights at 40% of hero strength (never ids 01-12: see _mapLightsAllowed)
-    if (this._mapLightsAllowed() && this._imgShowsScene(this._getFooterImage())) {
-      this._drawMapLights(ctx, this._getFooterLayout(), w, h, this.mapStrength * 0.4, w < 600 ? 5 : 10);
+    // Mapped lights & region boxes at 40% of hero strength (never ids 01-12)
+    if (this._imgShowsScene(this._getFooterImage())) {
+      const fLayout = this._getFooterLayout();
+      if (this._mapLightsAllowed()) {
+        this._drawMapLights(ctx, fLayout, w, h, this.mapStrength * 0.4, w < 600 ? 5 : 10);
+      }
+      if (this._mapRegionsAllowed()) {
+        this._drawMapRegions(ctx, fLayout, w, h, this.mapStrength * 0.4);
+      }
     }
 
     // Subtle puddle ripples for wet/rainy scenes

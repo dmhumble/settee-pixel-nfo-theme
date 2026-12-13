@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.42-hyperparam",
+  "version": "v1.4.43-softmax",
   "updated": "2026-12-13",
   "entries": [
+    {
+      "v": "v1.4.43-softmax",
+      "date": "2026-12-13",
+      "short": "Subtle realism FX across 365 scenes: rising fire embers, crisp LED cores, screen phosphor shimmer, neon ballast dips, clipped water glints & rising steam puffs, plus upgraded stars/warm/ocean/crt presets"
+    },
     {
       "v": "v1.4.42-hyperparam",
       "date": "2026-12-13",
