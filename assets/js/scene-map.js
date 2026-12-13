@@ -3,7 +3,7 @@
 
    Entry (ruling R19): { s: "in"|"out"|"mix", l: "<9 chars per light>",
                          b: { "<index in l>": [l, t, r, b] x1000 } (optional),
-                         r: "<9 chars per region: W|S + 4x 2-char base36 0..1000>" (optional) }
+                         r: "<9 chars per region: W|S|C|R + 4x 2-char base36 0..1000>" (optional) }
    One light, 9 chars:
      0-1 x  base 36, 0..1000 (fraction of picture width x1000)
      2-3 y  base 36, 0..1000 (fraction of picture height x1000)
@@ -27,7 +27,7 @@ const KIND = {
 };
 
 const SETTINGS = { in: true, out: true, mix: true };
-const REGION_KIND = { W: "water", S: "steam" };
+const REGION_KIND = { W: "water", S: "steam", C: "led_cluster", R: "laser" };
 const INDOOR_DROP = ["mist", "rain", "snow", "blizzardSnow", "searchlight", "twinkleStars", "oceanGlint"];
 const TWO_PI = Math.PI * 2;
 const LIGHT_LEN = 9;
@@ -147,8 +147,9 @@ function decodeLight(slug, s, b, index) {
   };
 }
 
-/* Region boxes string: 9 chars per region: <W|S><ll><tt><rr><bb> (2-char base36, 0..1000).
-   Returns [{ kind: "water"|"steam", box: [l, t, r, b] }, ...]. Missing or malformed -> []. */
+/* Region boxes/vectors string: 9 chars per region: <W|S|C|R><ll><tt><rr><bb> (2-char base36, 0..1000).
+   W=water, S=steam, C=led_cluster (rect l<r, t<b); R=laser (beam vector [x1,y1,x2,y2], reversed ok if len>=0.01).
+   Returns [{ kind: "water"|"steam"|"led_cluster"|"laser", box: [a, b, c, d] }, ...]. Missing or malformed -> []. */
 function decodeRegions(str) {
   if (typeof str !== "string" || str.length === 0 || str.length % REGION_LEN !== 0) return [];
   const out = [];
@@ -165,7 +166,11 @@ function decodeRegions(str) {
     const r = parseInt(rs, 36);
     const b = parseInt(bs, 36);
     if (l > 1000 || t > 1000 || r > 1000 || b > 1000) continue;
-    if (l >= r || t >= b) continue;
+    if (code === "R") {
+      if (Math.hypot((r - l) / 1000, (b - t) / 1000) < 0.01) continue;
+    } else {
+      if (l >= r || t >= b) continue;
+    }
     out.push({ kind: REGION_KIND[code], box: [l / 1000, t / 1000, r / 1000, b / 1000] });
   }
   return out;

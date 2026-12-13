@@ -20,7 +20,10 @@ const DEFAULT_FX_TUNE = {
   neonDip: 1.5,
   waterGlint: 1.5,
   steamPuffs: 2.0,
-  presetAmbient: 1.5
+  presetAmbient: 1.5,
+  fireBounce: 1.5,
+  ledClusters: 1.8,
+  laserBeams: 1.8
 };
 if (typeof window !== "undefined") {
   window.SetteeFxTune = Object.assign({}, DEFAULT_FX_TUNE, window.SetteeFxTune || {});
@@ -60,6 +63,8 @@ class PixelSceneFX {
     this._sceneOceanGlints = [];
     this._sceneAccentRgb = "160, 215, 245";
     this._regionWaterColors = [];
+    this._regionLaserColors = [];
+    this._regionClusterCache = new Map();
     this._hasWaterRegion = false;
     this.headlightPhase = 0;
     this._transitionRaf = null;
@@ -465,6 +470,8 @@ class PixelSceneFX {
     this._sceneStars = [];
     this._sceneOceanGlints = [];
     this._regionWaterColors = [];
+    this._regionLaserColors = [];
+    this._regionClusterCache.clear();
     this._hasWaterRegion = false;
     this._sceneAccentRgb = this._parseHexRgb(sc && sc.accent, "160, 215, 245");
     if (!sc) return;
@@ -508,6 +515,7 @@ class PixelSceneFX {
       const reg = regions[i];
       if (!reg || !Array.isArray(reg.box)) {
         this._regionWaterColors.push(this._sceneAccentRgb);
+        this._regionLaserColors.push(this._sceneAccentRgb);
         continue;
       }
       if (reg.kind === "water") {
@@ -525,10 +533,91 @@ class PixelSceneFX {
           }
         }
         this._regionWaterColors.push(bestColor);
+        this._regionLaserColors.push(this._sceneAccentRgb);
+      } else if (reg.kind === "laser") {
+        const mx = (reg.box[0] + reg.box[2]) * 0.5;
+        const my = (reg.box[1] + reg.box[3]) * 0.5;
+        let bestColor = this._sceneAccentRgb;
+        let bestDist = 0.09; // within 0.30 normalized radius
+        for (let j = 0; j < lights.length; j++) {
+          const L = lights[j];
+          if (!L.color) continue;
+          const dm = (L.x - mx) * (L.x - mx) + (L.y - my) * (L.y - my);
+          const d1 = (L.x - reg.box[0]) * (L.x - reg.box[0]) + (L.y - reg.box[1]) * (L.y - reg.box[1]);
+          const d2 = (L.x - reg.box[2]) * (L.x - reg.box[2]) + (L.y - reg.box[3]) * (L.y - reg.box[3]);
+          const d = Math.min(dm, d1, d2);
+          if (d < bestDist) {
+            bestDist = d;
+            bestColor = L.color;
+          }
+        }
+        this._regionWaterColors.push(this._sceneAccentRgb);
+        this._regionLaserColors.push(bestColor);
       } else {
         this._regionWaterColors.push(this._sceneAccentRgb);
+        this._regionLaserColors.push(this._sceneAccentRgb);
       }
     }
+  }
+
+  /* Deterministically seed 12-22 pinpoint LEDs for a `led_cluster` (C) region box.
+     Cached per scene + region geometry so per-frame drawing has zero allocations. */
+  _getClusterLeds(regIndex, reg) {
+    const slug = (this.scene && (this.scene.slug || this.scene.id)) || "scene";
+    const key = `${slug}|${regIndex}|${reg.box[0]},${reg.box[1]},${reg.box[2]},${reg.box[3]}`;
+    const cached = this._regionClusterCache.get(key);
+    if (cached) return cached;
+    if (this._regionClusterCache.size >= 64) this._regionClusterCache.clear();
+
+    let h = 0x811c9dc5;
+    for (let i = 0; i < key.length; i++) {
+      h ^= key.charCodeAt(i);
+      h = Math.imul(h, 0x01000193) >>> 0;
+    }
+    const nextRand = () => {
+      h = (Math.imul(h, 1664525) + 1013904223) >>> 0;
+      return h / 0x100000000;
+    };
+
+    const rcx = (reg.box[0] + reg.box[2]) * 0.5;
+    const rcy = (reg.box[1] + reg.box[3]) * 0.5;
+    const lights = (this.scene && Array.isArray(this.scene.mapLights)) ? this.scene.mapLights : [];
+    let nearColor = null;
+    let bestDist = 0.08;
+    for (let j = 0; j < lights.length; j++) {
+      const L = lights[j];
+      if (!L.color) continue;
+      const d = (L.x - rcx) * (L.x - rcx) + (L.y - rcy) * (L.y - rcy);
+      if (d < bestDist) {
+        bestDist = d;
+        nearColor = L.color;
+      }
+    }
+
+    const palette = ["255, 188, 76", "72, 238, 255", "255, 76, 88", "235, 248, 255", "72, 255, 148"];
+    const count = 12 + Math.floor(nextRand() * 11); // 12..22 LEDs
+    const cols = Math.max(3, Math.round(Math.sqrt(count * 1.4)));
+    const rows = Math.max(2, Math.ceil(count / cols));
+    const leds = [];
+    for (let i = 0; i < count; i++) {
+      const col = i % cols;
+      const row = Math.floor(i / cols);
+      const rx = Math.min(0.95, Math.max(0.05, (col + 0.25 + nextRand() * 0.5) / cols));
+      const ry = Math.min(0.95, Math.max(0.05, (row + 0.25 + nextRand() * 0.5) / rows));
+      const useNear = nearColor && nextRand() < 0.45;
+      const color = useNear ? nearColor : palette[Math.floor(nextRand() * palette.length)];
+      leds.push({
+        rx,
+        ry,
+        color,
+        speed: 0.9 + nextRand() * 3.6,
+        phase: nextRand() * Math.PI * 2,
+        mode: i % 3, // 0=activity blink, 1=pulse, 2=steady-with-dip
+        big: nextRand() > 0.72
+      });
+    }
+    this._regionClusterCache.set(key, leds);
+    return leds;
   }
 
   setEnabled(val) {
@@ -791,6 +880,75 @@ class PixelSceneFX {
     return sprite;
   }
 
+  /* Firelight ambient wall-bounce & shadow flicker (0 extra bytes in sceneMaps!).
+     Synced deterministically to the scene's F lights. Reuses cached radial sprite +
+     low-alpha fillRect edge bands (zero per-frame gradient allocations). */
+  _drawFireBounce(ctx, layout, w, h, strength, map, tuneBounce) {
+    const lights = this.scene && this.scene.mapLights;
+    if (!Array.isArray(lights) || lights.length === 0 || !(tuneBounce > 0)) return;
+    let count = 0;
+    let sumX = 0;
+    let sumY = 0;
+    let sumLevel = 0;
+    let bounceColor = null;
+    let leadPhase = 0;
+    for (let i = 0; i < lights.length; i++) {
+      const L = lights[i];
+      if (!L || L.kind !== "F") continue;
+      if (count === 0) {
+        bounceColor = L.color || "255, 152, 64";
+        leadPhase = L.phase || 0;
+      }
+      sumX += L.x;
+      sumY += L.y;
+      sumLevel += map.lightLevel("F", this.t, L.speed, L.phase);
+      count++;
+    }
+    if (count === 0) return;
+
+    const avgLevel = sumLevel / count; // ~0.6..1.0
+    const breath = 0.5 + 0.5 * Math.sin(this.t * 1.35 + leadPhase);
+    // Normalize organic flicker into 0..1
+    const flickerNorm = Math.min(1, Math.max(0, (avgLevel - 0.62) / 0.36 * 0.72 + breath * 0.28));
+
+    const cx = Math.min(w, Math.max(0, layout.ox + (sumX / count) * layout.drawW));
+    const cy = Math.min(h, Math.max(0, layout.oy + (sumY / count) * layout.drawH));
+
+    // 1. Subtle warm ambient wall-bounce wash (reuses cached round sprite, zero gradients)
+    const sprite = this._getLightSprite("round", bounceColor);
+    if (sprite) {
+      const rad = Math.max(w * 0.44, h * 0.92);
+      const washA = Math.min(0.22, (0.038 + 0.062 * flickerNorm) * strength * tuneBounce);
+      if (washA > 0.004) {
+        ctx.globalAlpha = washA;
+        ctx.drawImage(sprite, cx - rad, cy - rad, rad * 2, rad * 2);
+      }
+    }
+
+    // 2. Gently breathing dark-edge shadow flicker (pure low-alpha fillRect edge bands)
+    ctx.globalAlpha = 1;
+    const shadowA = Math.min(0.16, (0.022 + 0.044 * (1 - flickerNorm)) * strength * tuneBounce);
+    if (shadowA > 0.004) {
+      const bandX = Math.max(12, Math.round(w * 0.09));
+      const bandY = Math.max(8, Math.round(h * 0.11));
+      const leftBias = cx > w * 0.5 ? 1.15 : 0.75;
+      const rightBias = cx <= w * 0.5 ? 1.15 : 0.75;
+      // Outer + inner stepped bands for soft shadow falloff without gradient allocation
+      const outer = `rgba(10, 5, 3, ${shadowA.toFixed(3)})`;
+      const inner = `rgba(10, 5, 3, ${(shadowA * 0.45).toFixed(3)})`;
+      const lw = Math.round(bandX * leftBias);
+      const rw = Math.round(bandX * rightBias);
+      ctx.fillStyle = outer;
+      ctx.fillRect(0, 0, lw, h);
+      ctx.fillRect(w - rw, 0, rw, h);
+      ctx.fillRect(lw, 0, Math.max(0, w - lw - rw), Math.round(bandY * 0.7));
+      ctx.fillRect(lw, h - bandY, Math.max(0, w - lw - rw), bandY);
+      ctx.fillStyle = inner;
+      ctx.fillRect(lw, 0, Math.round(lw * 0.75), h);
+      ctx.fillRect(w - rw - Math.round(rw * 0.75), 0, Math.round(rw * 0.75), h);
+    }
+  }
+
   /* Stamp the scene's mapped lights through `layout` (picture -> canvas CSS px),
      plus subtle per-kind pixel-art micro-FX (fire embers, LED cores, screen shimmer, neon dip). */
   _drawMapLights(ctx, layout, w, h, strength, max) {
@@ -800,10 +958,14 @@ class PixelSceneFX {
     const isMobile = w < 600;
     const scale = layout.drawW / 1440;
     const tuneFire = this._tune("fireEmbers");
+    const tuneBounce = this._tune("fireBounce");
     const tuneLed = this._tune("ledCore");
     const tuneScreen = this._tune("screenShimmer");
     const tuneNeon = this._tune("neonDip");
     try {
+      if (tuneBounce > 0) {
+        this._drawFireBounce(ctx, layout, w, h, strength, map, tuneBounce);
+      }
       const visible = map.pickVisible(this.scene.mapLights, layout, w, h, max);
       for (let i = 0; i < visible.length; i++) {
         const light = visible[i];
@@ -919,19 +1081,107 @@ class PixelSceneFX {
     }
   }
 
-  /* Draw Jev water & steam region boxes strictly clipped inside each box.
-     Pure fillRect, zero gradients, zero per-frame allocations. */
+  /* Draw region FX: water (W), steam (S), pinpoint LED clusters (C), and laser beams (R).
+     Zero per-frame gradients; pure fillRect / stroke micro-FX. */
   _drawMapRegions(ctx, layout, w, h, strength) {
     if (!ctx || !layout || !(strength > 0) || !this._mapRegionsAllowed()) return;
     const regions = this.scene.mapRegions;
     const isMobile = w < 600;
+    const scale = layout.drawW / 1440;
     const tuneWater = this._tune("waterGlint");
     const tuneSteam = this._tune("steamPuffs");
-    if (tuneWater <= 0 && tuneSteam <= 0) return;
+    const tuneLedCluster = this._tune("ledClusters");
+    const tuneLaser = this._tune("laserBeams");
+    if (tuneWater <= 0 && tuneSteam <= 0 && tuneLedCluster <= 0 && tuneLaser <= 0) return;
 
     for (let r = 0; r < regions.length; r++) {
       const reg = regions[r];
       if (!reg || !Array.isArray(reg.box)) continue;
+
+      // Laser beams (R) use vector [x1, y1, x2, y2] which may be reversed or axis-aligned
+      if (reg.kind === "laser") {
+        if (tuneLaser <= 0) continue;
+        const x1 = layout.ox + reg.box[0] * layout.drawW;
+        const y1 = layout.oy + reg.box[1] * layout.drawH;
+        const x2 = layout.ox + reg.box[2] * layout.drawW;
+        const y2 = layout.oy + reg.box[3] * layout.drawH;
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const len = Math.hypot(dx, dy);
+        if (len < 3) continue;
+        const minX = Math.min(x1, x2), maxX = Math.max(x1, x2);
+        const minY = Math.min(y1, y2), maxY = Math.max(y1, y2);
+        if (maxX < -12 || minX > w + 12 || maxY < -12 || minY > h + 12) continue;
+
+        const rgb = this._regionLaserColors[r] || this._sceneAccentRgb;
+        const hum = 0.80 + 0.14 * Math.sin(this.t * 4.6 + r * 1.73) + 0.06 * Math.sin(this.t * 13.7 + r * 2.9);
+        const outerA = Math.min(0.32, 0.14 * hum * strength * tuneLaser);
+        const midA = Math.min(0.58, 0.28 * hum * strength * tuneLaser);
+        const coreA = Math.min(0.92, 0.56 * hum * strength * tuneLaser);
+
+        ctx.save();
+        ctx.lineCap = "round";
+        // Outer glow stroke
+        ctx.strokeStyle = `rgba(${rgb}, ${outerA.toFixed(3)})`;
+        ctx.lineWidth = isMobile ? 3 : 5;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+        // Mid bloom stroke
+        ctx.strokeStyle = `rgba(${rgb}, ${midA.toFixed(3)})`;
+        ctx.lineWidth = isMobile ? 1.5 : 2.2;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+        // Crisp 1px bright core
+        ctx.strokeStyle = `rgba(255, 246, 252, ${coreA.toFixed(3)})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+        ctx.restore();
+
+        // Faint animated shimmer / dust motes drifting along the beam
+        const moteCount = isMobile ? 3 : 6;
+        const nx = -dy / len;
+        const ny = dx / len;
+        for (let m = 0; m < moteCount; m++) {
+          const prog = (this.t * (0.24 + (m % 3) * 0.09) + m / moteCount + r * 0.17) % 1;
+          const jitter = Math.sin(this.t * 3.1 + m * 2.4 + r) * (isMobile ? 1.0 : 1.6);
+          const mx = Math.round(x1 + dx * prog + nx * jitter);
+          const my = Math.round(y1 + dy * prog + ny * jitter);
+          if (mx < 0 || mx >= w || my < 0 || my >= h) continue;
+          const ma = Math.min(0.65, 0.34 * Math.sin(prog * Math.PI) * strength * tuneLaser);
+          if (ma < 0.02) continue;
+          ctx.fillStyle = (m & 1) === 0
+            ? `rgba(255, 248, 255, ${ma.toFixed(3)})`
+            : `rgba(${rgb}, ${ma.toFixed(3)})`;
+          ctx.fillRect(mx, my, 1, 1);
+        }
+
+        // Tiny twinkling 4-point pixel specular mirror glint at both endpoints
+        for (let ep = 0; ep < 2; ep++) {
+          const ex = Math.round(ep === 0 ? x1 : x2);
+          const ey = Math.round(ep === 0 ? y1 : y2);
+          if (ex < -6 || ex > w + 6 || ey < -6 || ey > h + 6) continue;
+          const tw = 0.42 + 0.58 * (0.5 + 0.5 * Math.sin(this.t * (3.1 + ep * 1.15) + r * 2.3 + ep * 1.9));
+          const arm = isMobile ? (tw > 0.72 ? 3 : 2) : Math.round(2 + tw * 3);
+          const glintA = Math.min(0.88, 0.46 * tw * strength * tuneLaser);
+          const haloA = Math.min(0.45, 0.24 * tw * strength * tuneLaser);
+          ctx.fillStyle = `rgba(${rgb}, ${haloA.toFixed(3)})`;
+          ctx.fillRect(ex - arm, ey, arm * 2 + 1, 1);
+          ctx.fillRect(ex, ey - arm, 1, arm * 2 + 1);
+          ctx.fillStyle = `rgba(255, 250, 255, ${glintA.toFixed(3)})`;
+          const innerArm = Math.max(1, arm - 1);
+          ctx.fillRect(ex - innerArm, ey, innerArm * 2 + 1, 1);
+          ctx.fillRect(ex, ey - innerArm, 1, innerArm * 2 + 1);
+        }
+        continue;
+      }
+
       const bx = layout.ox + reg.box[0] * layout.drawW;
       const by = layout.oy + reg.box[1] * layout.drawH;
       const bw = (reg.box[2] - reg.box[0]) * layout.drawW;
@@ -989,6 +1239,36 @@ class PixelSceneFX {
           ctx.fillRect(px - Math.round(pw * 0.32), py - Math.max(1, Math.round(ph * 0.6)), Math.max(3, Math.round(pw * 0.64)), Math.max(1, Math.round(ph * 0.7)));
         }
         ctx.restore();
+      } else if (reg.kind === "led_cluster" && tuneLedCluster > 0) {
+        const leds = this._getClusterLeds(r, reg);
+        const drawCount = isMobile ? Math.max(6, leds.length >> 1) : leds.length;
+        for (let i = 0; i < drawCount; i++) {
+          const led = leds[i];
+          const lx = Math.round(bx + led.rx * bw);
+          const ly = Math.round(by + led.ry * bh);
+          if (lx < -2 || lx >= w + 2 || ly < -2 || ly >= h + 2) continue;
+          let on;
+          if (led.mode === 0) {
+            const s1 = Math.sin(this.t * led.speed + led.phase);
+            const s2 = Math.sin(this.t * (led.speed * 2.17) + led.phase * 1.6);
+            on = (s1 * s2) > 0.10 ? 0.90 : 0.12;
+          } else if (led.mode === 1) {
+            on = 0.18 + 0.76 * (0.5 + 0.5 * Math.sin(this.t * led.speed + led.phase));
+          } else {
+            const dip = Math.sin(this.t * led.speed * 2.9 + led.phase) > 0.86;
+            on = dip ? 0.22 : 0.78;
+          }
+          const coreA = Math.min(0.92, 0.54 * on * strength * tuneLedCluster);
+          if (coreA < 0.02) continue;
+          const sz = (!isMobile && led.big && scale > 0.75) ? 2 : 1;
+          if (!isMobile && on > 0.55) {
+            const auraA = Math.min(0.28, coreA * 0.28);
+            ctx.fillStyle = `rgba(${led.color}, ${auraA.toFixed(3)})`;
+            ctx.fillRect(lx - 1, ly - 1, sz + 2, sz + 2);
+          }
+          ctx.fillStyle = `rgba(${led.color}, ${coreA.toFixed(3)})`;
+          ctx.fillRect(lx, ly, sz, sz);
+        }
       }
     }
   }

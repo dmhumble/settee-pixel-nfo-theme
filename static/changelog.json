@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.43-softmax",
+  "version": "v1.4.44-tensor",
   "updated": "2026-12-13",
   "entries": [
+    {
+      "v": "v1.4.44-tensor",
+      "date": "2026-12-13",
+      "short": "Lamplighter v2 FX: firelight wall-bounce & shadow flicker (0 extra bytes), pinpoint blinking LED clusters (C), laser beam & mirror glint FX (R), paired with 360 shaped screen/neon boxes, 77 LED clusters & 53 auto-promoted Jev lights"
+    },
     {
       "v": "v1.4.43-softmax",
       "date": "2026-12-13",
