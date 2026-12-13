@@ -1,9 +1,9 @@
 {
-	"version": "https://jsonfeed.org/version/1",
+	"version": "https://jsonfeed.org/version/1.1",
 	"title": {{ .Site.Title | jsonify }},
 	"icon": "{{ .Site.Params.author.avatar }}",
 	"home_page_url": "{{ .Site.BaseURL }}",
-	"feed_url": "{{ .Site.BaseURL }}photos/index.json",
+	"feed_url": "{{ .Site.BaseURL }}archive/index.json",
 	"items": [
 		{{- $list := (where .Site.Pages "Type" "post") -}}
 		{{- $len := (len $list) -}}
@@ -11,7 +11,7 @@
 			{
 				"id": "{{ .Permalink }}",
 				"title": {{ .Title | jsonify }},
-				"content_text": {{ .Summary | plainify | htmlUnescape | truncate 100 | jsonify }},
+				"content_text": {{ .Plain | htmlUnescape | strings.TrimSpace | jsonify }},
 				"date_published": "{{ .Date.Format "2006-01-02T15:04:05-07:00" }}",
 				"url": "{{ .Permalink }}"
 			}

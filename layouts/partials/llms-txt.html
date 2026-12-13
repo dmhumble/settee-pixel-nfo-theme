@@ -1,0 +1,136 @@
+{{- /* Dynamic /llms.txt and /llms-full.txt published ONCE per build via partialCached + Hugo Pipes.
+     100% Micro.blog Hugo 0.158+ compatible (zero config.json output format changes). */ -}}
+{{- $base := strings.TrimSuffix "/" (.Site.BaseURL | default "https://sett.ee") -}}
+{{- $datedPosts := slice -}}
+{{- range .Site.RegularPages -}}
+  {{- if and (not (in .RelPermalink "/replies/")) (findRE "^/[0-9]{4}/" .RelPermalink) -}}
+    {{- $datedPosts = $datedPosts | append . -}}
+  {{- end -}}
+{{- end -}}
+{{- $essays := where $datedPosts "Title" "!=" "" -}}
+{{- $blips := where $datedPosts "Title" "" -}}
+{{- $topEssays := $essays | first 20 -}}
+{{- $topBlips := $blips | first 10 -}}
+{{- $fullEssays := $essays | first 15 -}}
+
+{{- /* --- Build /llms.txt --- */ -}}
+{{- $lines := slice
+  "# sett.ee"
+  ""
+  "> Gen-X taste & live vision — Phil's AI transmedia blog built on real agency and sharp judgement. Live blips, narrated essays & 365 pixel-art scenes."
+  ""
+  "sett.ee is Phil's (humbleha.us) live transmedia blog built with Hugo on Micro.blog and Cloudflare Workers. It combines long-form essays (\"Rantings\"), real-time micro-posts (\"Blips\"), embedded AI voice-cloned audio narration on posts, visual/photo archives, and live streams."
+  ""
+  "## Live Agent & AI Endpoints"
+  ""
+  "- [Remote MCP Server (Streamable HTTP)](https://live.sett.ee/mcp): Public read-only JSON-RPC 2.0 MCP endpoint (`get_latest_blips`, `get_recent_posts`, `get_post_markdown`, `get_live_status`, `get_scene_manifest`)."
+  "- [Live Status API (JSON)](https://live.sett.ee/agent/v1/status): Real-time site status, active reader count, and latest blip timestamp."
+  "- [Live Agent Event Stream (SSE)](https://live.sett.ee/agent/stream): Real-time Server-Sent Events stream of blips, posts, and live presence."
+  (printf "- [Unified Search Index (JSON)](%s/search-index.json): Compact client & agent index of essays and recent blips with Markdown twin URLs." $base)
+  (printf "- [Full Text Digest (Markdown)](%s/llms-full.txt): Full Markdown text of the latest 15 essays plus /now/, /tools/, and /about/." $base)
+  ""
+  "## Feeds & Machine-Readable Endpoints"
+  ""
+  (printf "- [RSS Feed (XML)](%s/feed.xml): Full site RSS feed of posts and blips." $base)
+  (printf "- [JSON Feed v1.1](%s/feed.json): Standard JSON Feed v1.1 with titles, HTML content, plain text, dates, and tags." $base)
+  (printf "- [Archive Index (JSON)](%s/archive/index.json): Complete chronological archive of all posts in JSON." $base)
+  (printf "- [Photos Feed (JSON)](%s/photos/index.json): Visual media and photo posts in JSON." $base)
+  (printf "- [Podcast / Audio Feed (XML)](%s/podcast.xml): Audio posts and narrated episodes (when enabled)." $base)
+  (printf "- [Sitemap (XML)](%s/sitemap.xml): Full XML sitemap of all pages and posts." $base)
+  ""
+  "## Primary Sections"
+  ""
+  (printf "- [Home / Rantings & Live Blips](%s/): Latest long-form posts, real-time blips stream, and interactive 8-bit Gen-X pixel-art dioramas." $base)
+  (printf "- [Archive](%s/archive/): Full chronological index of all posts and blips." $base)
+  (printf "- [Visuals / Photos](%s/photos/): Full-width masonry gallery of images and visual posts." $base)
+  (printf "- [Now](%s/now/): What Phil is working on and focused on right now." $base)
+  (printf "- [Tools / IUseThis](%s/tools/): Hardware, software, AI agents, and transmedia stack." $base)
+  (printf "- [About](%s/about/): Background on Phil and sett.ee." $base)
+  (printf "- [Replies](%s/replies/): Public conversations and replies across Micro.blog, Bluesky, and Mastodon." $base)
+  ""
+  "## Latest Essays (Markdown Twins Available)"
+  ""
+-}}
+{{- range $p := $topEssays -}}
+  {{- $mdBase := $p.RelPermalink | strings.TrimPrefix "/" | strings.TrimSuffix "/" | strings.TrimSuffix ".html" -}}
+  {{- $mdUrl := printf "%s/%s/index.md" $base $mdBase -}}
+  {{- $sum := $p.Plain | htmlUnescape | strings.TrimSpace | replaceRE "\\s+" " " | truncate 140 -}}
+  {{- $title := $p.Title | htmlUnescape | strings.TrimSpace -}}
+  {{- $lines = $lines | append (printf "- [%s](%s) ([md](%s)) — %s · %d words: %s" $title $p.Permalink $mdUrl ($p.Date.Format "2006-01-02") $p.WordCount $sum) -}}
+{{- end -}}
+
+{{- $lines = $lines | append "" "## Latest Blips" "" -}}
+{{- range $p := $topBlips -}}
+  {{- $txt := $p.Plain | htmlUnescape | strings.TrimSpace | replaceRE "\\s+" " " | truncate 180 -}}
+  {{- if eq $txt "" -}}{{- $txt = "(visual/media blip)" -}}{{- end -}}
+  {{- $lines = $lines | append (printf "- [%s](%s): %s" ($p.Date.Format "2006-01-02") $p.Permalink $txt) -}}
+{{- end -}}
+
+{{- $lines = $lines | append
+  ""
+  "## Audio Narration"
+  ""
+  "Long-form posts include an embedded AI voice-cloned audio player (`LISTEN · AI CLONE OF PHIL'S VOICE`) backed by MP3 narration hosted on `https://live.sett.ee/audio/`."
+  ""
+  "## Guidelines for AI Agents"
+  ""
+  "- Public content on `sett.ee` is open for indexing, summarization, and citation with attribution to `https://sett.ee` (Phil / humbleha.us)."
+  "- Every post has a clean Markdown twin at `<post-path-without-.html>/index.md` (advertised via `<link rel=\"alternate\" type=\"text/markdown\">`)."
+  "- Prefer `/llms-full.txt`, `/search-index.json`, `/feed.json`, or `https://live.sett.ee/mcp` rather than scraping rendered HTML."
+  "- Contact & identity metadata: `/.well-known/about.md` and `/.well-known/contact.vcf`."
+-}}
+{{- $llmsTxt := printf "%s\n" (delimit $lines "\n") -}}
+{{- $resLlms := resources.FromString "llms.txt" $llmsTxt -}}
+{{- $resLlms.Publish -}}
+
+{{- /* --- Build /llms-full.txt --- */ -}}
+{{- $full := slice
+  "# sett.ee — Full Text Digest"
+  ""
+  "> Complete Markdown text of Phil's core pages (/now/, /tools/, /about/) and the latest 15 titled essays on sett.ee."
+  (printf "> Source: %s | Index: %s/llms.txt | Live MCP: https://live.sett.ee/mcp" $base $base)
+  ""
+-}}
+
+{{- range $slug := (slice "/now/" "/tools/" "/about/") -}}
+  {{- $found := false -}}
+  {{- range $.Site.RegularPages -}}
+    {{- if eq (strings.TrimSuffix "/" .RelPermalink) (strings.TrimSuffix "/" $slug) -}}
+      {{- $found = . -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if $found -}}
+    {{- $pTitle := $found.Title | default (strings.Trim "/" $slug) | htmlUnescape | strings.TrimSpace -}}
+    {{- $full = $full | append
+      "---"
+      ""
+      (printf "## %s (%s)" $pTitle $found.Permalink)
+      ""
+      ($found.RawContent | strings.TrimSpace)
+      ""
+    -}}
+  {{- end -}}
+{{- end -}}
+
+{{- $full = $full | append "---" "" "# Latest 15 Essays" "" -}}
+{{- range $p := $fullEssays -}}
+  {{- $mdBase := $p.RelPermalink | strings.TrimPrefix "/" | strings.TrimSuffix "/" | strings.TrimSuffix ".html" -}}
+  {{- $mdUrl := printf "%s/%s/index.md" $base $mdBase -}}
+  {{- $title := $p.Title | htmlUnescape | strings.TrimSpace -}}
+  {{- $cats := "" -}}
+  {{- with $p.Params.categories -}}
+    {{- $cats = printf " | Categories: %s" (delimit . ", ") -}}
+  {{- end -}}
+  {{- $full = $full | append
+    "---"
+    ""
+    (printf "## %s" $title)
+    (printf "Date: %s | Words: %d | URL: %s | Markdown: %s%s" ($p.Date.Format "2006-01-02") $p.WordCount $p.Permalink $mdUrl $cats)
+    ""
+    ($p.RawContent | strings.TrimSpace)
+    ""
+  -}}
+{{- end -}}
+{{- $llmsFullTxt := printf "%s\n" (delimit $full "\n") -}}
+{{- $resFull := resources.FromString "llms-full.txt" $llmsFullTxt -}}
+{{- $resFull.Publish -}}

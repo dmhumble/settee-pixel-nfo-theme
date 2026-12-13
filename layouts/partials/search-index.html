@@ -1,0 +1,45 @@
+{{- /* Unified /search-index.json emitted ONCE per build via partialCached + Hugo Pipes.
+     Powers client Cmd+K command palette (lazy-loaded on first open) and agent lookup.
+     Schema: [{t, u, m, d, c, s, k}] = title, url, mdUrl, date, categories, snippet, kind ("post"|"blip"). */ -}}
+{{- $datedPosts := slice -}}
+{{- range .Site.RegularPages -}}
+  {{- if and (not (in .RelPermalink "/replies/")) (findRE "^/[0-9]{4}/" .RelPermalink) -}}
+    {{- $datedPosts = $datedPosts | append . -}}
+  {{- end -}}
+{{- end -}}
+{{- $essays := where $datedPosts "Title" "!=" "" -}}
+{{- $blips := where $datedPosts "Title" "" | first 100 -}}
+{{- $items := slice -}}
+
+{{- range $p := $essays -}}
+  {{- $mdBase := $p.RelPermalink | strings.TrimPrefix "/" | strings.TrimSuffix "/" | strings.TrimSuffix ".html" -}}
+  {{- $snippet := $p.Plain | htmlUnescape | strings.TrimSpace | replaceRE "\\s+" " " | truncate 140 -}}
+  {{- $cats := $p.Params.categories | default (slice) -}}
+  {{- $items = $items | append (dict
+    "t" ($p.Title | htmlUnescape | strings.TrimSpace)
+    "u" $p.RelPermalink
+    "m" (printf "/%s/index.md" $mdBase)
+    "d" ($p.Date.Format "2006-01-02")
+    "c" $cats
+    "s" $snippet
+    "k" "post"
+  ) -}}
+{{- end -}}
+
+{{- range $p := $blips -}}
+  {{- $mdBase := $p.RelPermalink | strings.TrimPrefix "/" | strings.TrimSuffix "/" | strings.TrimSuffix ".html" -}}
+  {{- $snippet := $p.Plain | htmlUnescape | strings.TrimSpace | replaceRE "\\s+" " " | truncate 140 -}}
+  {{- $cats := $p.Params.categories | default (slice) -}}
+  {{- $items = $items | append (dict
+    "t" ""
+    "u" $p.RelPermalink
+    "m" (printf "/%s/index.md" $mdBase)
+    "d" ($p.Date.Format "2006-01-02")
+    "c" $cats
+    "s" $snippet
+    "k" "blip"
+  ) -}}
+{{- end -}}
+
+{{- $res := resources.FromString "search-index.json" ($items | jsonify) -}}
+{{- $res.Publish -}}

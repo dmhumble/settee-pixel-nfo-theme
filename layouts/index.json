@@ -1,5 +1,5 @@
 {
-	"version": "https://jsonfeed.org/version/1",
+	"version": "https://jsonfeed.org/version/1.1",
 	"title": {{ .Site.Title | jsonify }},
 	"icon": "{{ .Site.Params.author.avatar }}",
 	"home_page_url": "{{ .Site.BaseURL }}",
@@ -22,6 +22,7 @@
 				{{- $s := replace $s "\\u003e" ">" -}}
 				{{- $s := replace $s "\\u0026" "&" }}
 				"content_html": {{ $s }},
+				"content_text": {{ .Plain | htmlUnescape | strings.TrimSpace | jsonify }},
 				{{ if .Params.custom_summary }}"summary": {{ .Summary | plainify | htmlUnescape | jsonify }},{{ end }}
 				"date_published": "{{ .Date.Format "2006-01-02T15:04:05-07:00" }}",
 				"url": "{{ .Permalink }}"

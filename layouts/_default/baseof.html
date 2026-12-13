@@ -1,3 +1,5 @@
+{{- partialCached "llms-txt.html" . -}}
+{{- partialCached "search-index.html" . -}}
 <!DOCTYPE html>
 <html lang="en" data-look="ambient" data-title-font="geist" data-tone="dark" data-scene="01">
 <head>
@@ -233,6 +235,23 @@
     </div>
   </div>
 
+  <!-- CMD+K TINKERER COMMAND PALETTE -->
+  <div id="cmdk-modal" class="cmdk-modal" hidden inert aria-hidden="true">
+    <div class="cmdk-backdrop" id="cmdk-backdrop"></div>
+    <div class="cmdk-dialog" role="dialog" aria-modal="true" aria-label="Command palette">
+      <div class="cmdk-head">
+        <span class="cmdk-prompt micro" aria-hidden="true">&gt;_</span>
+        <input type="search" id="cmdk-input" class="cmdk-input" placeholder="Search essays, blips, 365 scenes, or AI actions..." autocomplete="off" spellcheck="false" aria-label="Search posts, scenes, and actions" />
+        <button type="button" class="cmdk-close micro" id="cmdk-close">ESC</button>
+      </div>
+      <div class="cmdk-results" id="cmdk-results" role="listbox" aria-label="Search results"></div>
+      <div class="cmdk-foot micro">
+        <span>↑↓ NAVIGATE · ↵ OPEN · ESC CLOSE</span>
+        <span id="cmdk-status">READY</span>
+      </div>
+    </div>
+  </div>
+
   <!-- 0A. PERSISTENT DESKTOP SOMAFM HELLOBAR (> 768px, outside <main> for PJAX persistence) -->
   <div class="soma-hellobar" id="soma-hellobar" hidden role="region" aria-label="SomaFM persistent player">
     <div class="soma-hellobar-inner">
@@ -350,6 +369,8 @@
       </div>
 
       <div class="rail-right">
+        <span id="live-viewers-pill" class="live-viewers-pill micro" hidden aria-live="polite"></span>
+        <button type="button" class="text-btn micro cmdk-trigger" id="cmdk-trigger" title="Search &amp; AI Command Palette (Cmd+K)" aria-label="Open command palette" aria-keyshortcuts="Meta+K Control+K">⌘K</button>
         <button class="text-btn micro accent-active" id="fx-toggle-btn" title="Toggle per-scene atmospheric FX">FX:ON</button>
         <button class="text-btn micro accent-active" id="sfx-toggle-btn" title="Toggle hover clicks (new-blip chime stays active unless muted)">SFX:LOCKED</button>
       </div>

@@ -1455,6 +1455,20 @@ html.hero-swipe-hover body {
   overflow-wrap: anywhere;
   word-break: break-word;
 }
+/* Desktop (>768px): keep #scene-blip-sign height stable when a newer live blip hydrates
+   between Micro.blog builds so #sidebar-sortable below does not shift (CLS 0.000) */
+@media (min-width: 769px) {
+  #scene-blip-sign {
+    min-height: 236px;
+    contain: layout style;
+  }
+  #scene-blip-sign .scene-blip-body {
+    flex: 1 0 auto;
+  }
+  #scene-blip-sign #scene-blip-text {
+    min-height: 6.2em; /* 4 lines @ line-height 1.55 (~84px) */
+  }
+}
 /* Live new-post notification card (hidden until a titled post arrives over WebSocket) */
 .live-post-alert[hidden] {
   display: none !important;
@@ -3569,4 +3583,354 @@ select:hover, select:focus {
   font-size: 12px;
   letter-spacing: 0.18em;
   color: rgba(232, 240, 250, 0.72) !important;
+}
+
+/* ==========================================================================
+   AI-FRIENDLY & TINKERER HUD: Post AI Bar, Live Viewers Pill, Cmd+K Palette
+   ========================================================================== */
+
+/* 1. Post AI Action Bar (.post-ai-bar / .post-ai-btn) */
+.post-ai-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 22px;
+  padding: 9px 11px;
+  border-radius: 5px;
+  background: color-mix(in srgb, rgba(11, 13, 20, 0.88) 93%, var(--accent-2) 7%);
+  border: 1px solid color-mix(in srgb, var(--accent-2) 26%, var(--rule-strong));
+}
+.post-ai-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border-radius: 3px;
+  border: 1px solid var(--rule-strong);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-soft);
+  font-family: var(--font-micro, "Silkscreen", monospace);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  line-height: 1.2;
+  text-decoration: none;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 0.16s ease, border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+}
+.post-ai-btn:hover,
+.post-ai-btn:focus-visible {
+  color: var(--accent-2);
+  border-color: var(--accent-2);
+  background: color-mix(in srgb, var(--accent-2) 10%, transparent);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent-2) 20%, transparent);
+  outline: none;
+}
+.post-ai-btn.is-copied {
+  color: #39e681;
+  border-color: #39e681;
+  background: rgba(57, 230, 129, 0.12);
+}
+[data-tone="paper"] .post-ai-bar {
+  background: color-mix(in srgb, var(--bg-soft) 94%, var(--accent-2) 6%);
+  border-color: color-mix(in srgb, var(--accent-2) 34%, rgba(0, 0, 0, 0.14));
+}
+[data-tone="paper"] .post-ai-btn {
+  background: rgba(0, 0, 0, 0.03);
+  border-color: rgba(0, 0, 0, 0.16);
+  color: var(--text);
+}
+[data-tone="paper"] .post-ai-btn:hover,
+[data-tone="paper"] .post-ai-btn:focus-visible {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  box-shadow: none;
+}
+[data-tone="paper"] .post-ai-btn.is-copied {
+  color: #0e7a3e;
+  border-color: #0e7a3e;
+  background: rgba(14, 122, 62, 0.09);
+}
+
+/* 2. Live Reader Presence Pill (#live-viewers-pill) */
+.live-viewers-pill[hidden],
+#live-viewers-pill[hidden] {
+  display: none !important;
+}
+.live-viewers-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(57, 230, 129, 0.35);
+  background: rgba(10, 16, 18, 0.72);
+  color: #9bf7c1;
+  font-family: var(--font-micro, "Silkscreen", monospace);
+  font-size: 9.5px;
+  letter-spacing: 0.12em;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.live-viewers-pill::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #39e681;
+  box-shadow: 0 0 8px rgba(57, 230, 129, 0.85);
+  flex-shrink: 0;
+  animation: liveViewerPulse 2.4s ease-in-out infinite;
+}
+@keyframes liveViewerPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.85); }
+}
+[data-tone="paper"] .live-viewers-pill {
+  background: rgba(14, 122, 62, 0.09);
+  border-color: rgba(14, 122, 62, 0.34);
+  color: #0e7a3e;
+}
+[data-tone="paper"] .live-viewers-pill::before {
+  background: #0e7a3e;
+  box-shadow: 0 0 6px rgba(14, 122, 62, 0.45);
+}
+
+/* 3. Cmd+K Trigger Button (#cmdk-trigger) */
+.cmdk-trigger,
+#cmdk-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 7px;
+  border-radius: 3px;
+  border: 1px solid var(--rule-strong);
+  background: rgba(11, 13, 20, 0.65);
+  color: var(--text-soft);
+  font-family: var(--font-micro, "Silkscreen", monospace);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: color 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+}
+.cmdk-trigger:hover,
+.cmdk-trigger:focus-visible,
+#cmdk-trigger:hover,
+#cmdk-trigger:focus-visible {
+  color: var(--accent-2);
+  border-color: var(--accent-2);
+  background: color-mix(in srgb, var(--accent-2) 12%, rgba(11, 13, 20, 0.85));
+  outline: none;
+}
+[data-tone="paper"] .cmdk-trigger,
+[data-tone="paper"] #cmdk-trigger {
+  background: rgba(0, 0, 0, 0.04);
+  border-color: rgba(0, 0, 0, 0.18);
+  color: var(--text);
+}
+
+/* 4. Cmd+K Command Palette Modal (#cmdk-modal) */
+.cmdk-modal[hidden],
+#cmdk-modal[hidden] {
+  display: none !important;
+}
+.cmdk-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 950;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: min(12vh, 96px) 16px 24px;
+}
+.cmdk-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(5, 7, 12, 0.72);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.cmdk-dialog {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 600px;
+  max-height: min(72vh, 560px);
+  display: flex;
+  flex-direction: column;
+  border-radius: 8px;
+  overflow: hidden;
+  background: color-mix(in srgb, #0c0f18 94%, var(--accent-2) 6%);
+  border: 1px solid color-mix(in srgb, var(--accent-2) 38%, rgba(255, 255, 255, 0.14));
+  box-shadow:
+    0 0 36px color-mix(in srgb, var(--accent-2) 16%, transparent),
+    0 24px 64px rgba(0, 0, 0, 0.65);
+}
+.cmdk-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--rule);
+}
+.cmdk-prompt {
+  color: var(--accent-2);
+  font-size: 12px;
+  flex-shrink: 0;
+}
+.cmdk-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  color: var(--text);
+  font-family: var(--font-body, "Inter", sans-serif);
+  font-size: 15px;
+  line-height: 1.4;
+  outline: none;
+}
+.cmdk-input::placeholder {
+  color: var(--muted);
+}
+.cmdk-close {
+  flex-shrink: 0;
+  padding: 4px 7px;
+  border-radius: 3px;
+  border: 1px solid var(--rule-strong);
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-micro, "Silkscreen", monospace);
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+}
+.cmdk-close:hover,
+.cmdk-close:focus-visible {
+  color: var(--accent-2);
+  border-color: var(--accent-2);
+  outline: none;
+}
+.cmdk-results,
+.cmdk-list {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cmdk-group-label {
+  padding: 8px 8px 4px;
+  color: var(--accent-2);
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  opacity: 0.85;
+}
+.cmdk-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+.cmdk-item.is-active,
+.cmdk-item:hover {
+  background: color-mix(in srgb, var(--accent-2) 11%, rgba(255, 255, 255, 0.04));
+  border-color: color-mix(in srgb, var(--accent-2) 34%, transparent);
+}
+.cmdk-badge {
+  flex-shrink: 0;
+  min-width: 44px;
+  text-align: center;
+  padding: 2px 5px;
+  border-radius: 3px;
+  border: 1px solid var(--rule-strong);
+  color: var(--accent-2);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+}
+.cmdk-item-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cmdk-item-title {
+  font-size: 13.5px;
+  line-height: 1.35;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cmdk-item-meta {
+  font-size: 11.5px;
+  line-height: 1.3;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cmdk-empty {
+  padding: 28px 12px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+}
+.cmdk-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+}
+[data-tone="paper"] .cmdk-dialog {
+  background: var(--bg-soft, #f6f4ee);
+  border-color: rgba(0, 0, 0, 0.18);
+  box-shadow: 0 20px 56px rgba(0, 0, 0, 0.22);
+}
+[data-tone="paper"] .cmdk-item.is-active,
+[data-tone="paper"] .cmdk-item:hover {
+  background: color-mix(in srgb, var(--accent) 10%, rgba(0, 0, 0, 0.03));
+  border-color: color-mix(in srgb, var(--accent) 32%, rgba(0, 0, 0, 0.12));
+}
+[data-tone="paper"] .cmdk-badge,
+[data-tone="paper"] .cmdk-group-label,
+[data-tone="paper"] .cmdk-prompt {
+  color: var(--accent);
+}
+@media (max-width: 640px) {
+  .cmdk-modal {
+    padding: 12px 10px 16px;
+  }
+  .cmdk-dialog {
+    max-height: 82vh;
+  }
+  .cmdk-hints {
+    display: none;
+  }
+  .post-ai-bar {
+    gap: 6px;
+    padding: 8px 9px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .live-viewers-pill::before {
+    animation: none;
+  }
 }

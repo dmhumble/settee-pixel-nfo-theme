@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.44-tensor",
+  "version": "v1.4.45-embedding",
   "updated": "2026-12-13",
   "entries": [
+    {
+      "v": "v1.4.45-embedding",
+      "date": "2026-12-13",
+      "short": "AI-friendly Hugo 0.158+ upgrade: dynamic /llms.txt & /llms-full.txt, per-post Markdown twins + COPY MD / ASK AI toolbar, lazy Cmd+K Command Palette + /search-index.json, LIVE // N READING presence HUD, rich JSON-LD + Content-Signal + JSON Feed v1.1, and Desktop CLS 0.000 polish"
+    },
     {
       "v": "v1.4.44-tensor",
       "date": "2026-12-13",

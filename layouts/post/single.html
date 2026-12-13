@@ -10,6 +10,27 @@ window.SETTEE_DATA = {
 };
 </script>
 
+{{- /* Publish clean per-post Markdown twin at <post-path-without-.html>/index.md */ -}}
+{{- $mdBase := .RelPermalink | strings.TrimPrefix "/" | strings.TrimSuffix "/" | strings.TrimSuffix ".html" -}}
+{{- $mdRelPath := printf "%s/index.md" $mdBase -}}
+{{- $mdRelUrl := printf "/%s" $mdRelPath -}}
+{{- $mdAbsUrl := printf "%s%s" (strings.TrimSuffix "/" (.Site.BaseURL | default "https://sett.ee")) $mdRelUrl -}}
+{{- $mdTitle := .Title | default (.Summary | plainify | htmlUnescape | strings.TrimSpace | truncate 70) | default "sett.ee post" | htmlUnescape | strings.TrimSpace -}}
+{{- $mdLines := slice
+  "---"
+  (printf "title: %s" ($mdTitle | jsonify))
+  (printf "date: %s" (.Date.Format "2006-01-02T15:04:05Z07:00"))
+  (printf "url: %s" .Permalink)
+  (printf "word_count: %d" .WordCount)
+-}}
+{{- with .Params.categories -}}
+  {{- $mdLines = $mdLines | append (printf "categories: %s" (. | jsonify)) -}}
+{{- end -}}
+{{- $mdLines = $mdLines | append "---" "" (.RawContent | strings.TrimSpace) "" -}}
+{{- $mdRes := resources.FromString $mdRelPath (delimit $mdLines "\n") -}}
+{{- $mdRes.Publish -}}
+{{- $aiPrompt := printf "Read %s (from Phil's blog sett.ee) and help me analyze or discuss its key ideas." $mdAbsUrl -}}
+
 <div class="post-two-col">
   <!-- LEFT COLUMN (310px, exact homepage inset & Recent Blips card size) + READING/TOC stacked below -->
   <aside class="side-stack ambient-aside post-rail-left" aria-label="Recent Blips and Post Navigation">
@@ -143,6 +164,12 @@ window.SETTEE_DATA = {
     <h1 class="post-hero-title p-name">{{ .Title | lower }}</h1>
     <div id="post-audio-slot" class="post-audio-slot" data-post-path="{{ .RelPermalink }}" hidden></div>
     {{ end }}
+    <div class="post-ai-bar micro" aria-label="Markdown and AI actions">
+      <button type="button" class="post-ai-btn" data-copy-md="{{ $mdRelUrl }}" title="Copy this post as clean Markdown">COPY MD</button>
+      <a class="post-ai-btn" href="https://claude.ai/new?q={{ $aiPrompt | urlquery }}" target="_blank" rel="noopener">ASK CLAUDE ↗</a>
+      <a class="post-ai-btn" href="https://chatgpt.com/?q={{ $aiPrompt | urlquery }}" target="_blank" rel="noopener">ASK CHATGPT ↗</a>
+      <a class="post-ai-btn" href="https://www.perplexity.ai/search?q={{ $aiPrompt | urlquery }}" target="_blank" rel="noopener">PERPLEXITY ↗</a>
+    </div>
     <div class="prose e-content" id="post-prose-body">
       {{- $content := .Content -}}
       {{- $content = replaceRE `src="sett\.ee/uploads/` `src="https://sett.ee/uploads/` $content -}}

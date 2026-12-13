@@ -425,4 +425,92 @@
       initRelated(window.SETTEE_RELATED);
     }
   }
+
+  // 5. Post AI bar: [data-copy-md] fetches index.md twin and copies Markdown to clipboard
+  var copyTextToClipboard = function (text) {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      return navigator.clipboard.writeText(text).catch(function () {
+        return fallbackCopy(text);
+      });
+    }
+    return fallbackCopy(text);
+  };
+
+  var fallbackCopy = function (text) {
+    return new Promise(function (resolve, reject) {
+      try {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.top = "-9999px";
+        ta.style.left = "-9999px";
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, ta.value.length);
+        var ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (ok) resolve();
+        else reject(new Error("execCommand copy failed"));
+      } catch (err) {
+        reject(err);
+      }
+    });
+  };
+
+  var copyMdBtns = Array.prototype.slice.call(document.querySelectorAll("[data-copy-md]"));
+  copyMdBtns.forEach(function (btn) {
+    var defaultLabel = (btn.getAttribute("data-default-label") || btn.textContent || "COPY MD").trim();
+    btn.setAttribute("data-default-label", defaultLabel);
+    var resetTimer = null;
+    var busy = false;
+
+    var onClick = function () {
+      if (busy) return;
+      var mdUrl = btn.getAttribute("data-copy-md") || "";
+      if (!mdUrl || typeof window.fetch !== "function") return;
+      busy = true;
+      btn.setAttribute("aria-busy", "true");
+      btn.textContent = "COPYING...";
+      if (resetTimer) {
+        clearTimeout(resetTimer);
+        resetTimer = null;
+      }
+
+      window.fetch(mdUrl, { credentials: "same-origin" })
+        .then(function (res) {
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          return res.text();
+        })
+        .then(function (mdText) {
+          return copyTextToClipboard(mdText);
+        })
+        .then(function () {
+          btn.classList.add("is-copied");
+          btn.textContent = "COPIED \u2713";
+        })
+        .catch(function () {
+          btn.classList.remove("is-copied");
+          btn.textContent = "COPY FAILED";
+        })
+        .then(function () {
+          busy = false;
+          btn.removeAttribute("aria-busy");
+          resetTimer = setTimeout(function () {
+            btn.classList.remove("is-copied");
+            btn.textContent = defaultLabel;
+            resetTimer = null;
+          }, 1800);
+        });
+    };
+
+    btn.addEventListener("click", onClick);
+    cleanups.push(function () {
+      btn.removeEventListener("click", onClick);
+      if (resetTimer) {
+        clearTimeout(resetTimer);
+        resetTimer = null;
+      }
+    });
+  });
 })();

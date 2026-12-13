@@ -46,6 +46,11 @@
 {{ end }}
 
 <link rel="alternate" type="text/markdown" href="{{ "llms.txt" | absURL }}" title="{{ $.Site.Title }} — LLMs.txt">
+{{- if and .IsPage (eq .Type "post") -}}
+{{- $mdBase := .RelPermalink | strings.TrimPrefix "/" | strings.TrimSuffix "/" | strings.TrimSuffix ".html" -}}
+{{- $mdAbsUrl := printf "%s/%s/index.md" (strings.TrimSuffix "/" (.Site.BaseURL | default "https://sett.ee")) $mdBase }}
+<link rel="alternate" type="text/markdown" href="{{ $mdAbsUrl }}" title="{{ .Title | default $.Site.Title }} (Markdown)">
+{{- end -}}
 
 {{- $siteTagline := "Gen-X taste & live vision — Phil's AI transmedia blog built on real agency and sharp judgement. Live blips, narrated essays & 365 pixel-art scenes." -}}
 {{- $authorName := .Site.Params.author.name | default "Phil" -}}
@@ -94,11 +99,16 @@
     "mainEntityOfPage" (dict "@type" "WebPage" "@id" .Permalink)
     "datePublished" (.Date.Format "2006-01-02T15:04:05Z07:00")
     "dateModified" (.Lastmod.Format "2006-01-02T15:04:05Z07:00")
+    "wordCount" .WordCount
+    "speakable" (dict "@type" "SpeakableSpecification" "cssSelector" (slice ".post-hero-title" ".prose" ".post-title" ".post-content"))
     "image" $postImg
     "inLanguage" "en"
     "author" (dict "@type" "Person" "name" $authorName "url" "https://humbleha.us")
     "publisher" (dict "@type" "Person" "name" $authorName "url" $siteUrl)
   -}}
+  {{- with .Params.categories -}}
+    {{- $schema = merge $schema (dict "keywords" .) -}}
+  {{- end -}}
   <script type="application/ld+json">{{ $schema | jsonify | safeJS }}</script>
 {{- end -}}
 

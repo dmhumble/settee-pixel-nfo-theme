@@ -771,7 +771,12 @@
     ];
 
     const app = {
+      scenes: SCENES,
       sceneIdx: 0,
+      liveViewers: 0,
+      cmdkOpen: false,
+      _cmdkIndex: null,
+      _cmdkLoading: false,
       mode: "channels",
       tone: "dark",
       fxOn: true,
@@ -811,6 +816,7 @@
         this.initSidebarReorder();
         this.initTopDrawer();
         this.initMediaModal();
+        try { this.initCommandPalette(); } catch (_) {}
         try { this.initInlineHlsVideos(); } catch (_) {}
         try { this.initDitherThumbFallbacks(); } catch (_) {}
         this.bindEvents();
@@ -3716,12 +3722,15 @@
               if (e.data === "pong") return;
               try {
                 const msg = JSON.parse(e.data);
+                if (msg && msg.type === "hello" && typeof msg.viewers === "number") this.updateLiveViewers(msg.viewers);
+                if (msg && msg.type === "presence" && typeof msg.viewers === "number") this.updateLiveViewers(msg.viewers);
                 if (msg && msg.type === "blip" && msg.blip) onBlip(msg.blip);
                 if (msg && msg.type === "post" && msg.post) this.pushLivePost(msg.post);
               } catch (_) {}
             });
             ws.addEventListener("close", () => {
               clearInterval(pingTimer);
+              this.updateLiveViewers(0);
               if (!openedOnce) {
                 connectSSE();
                 return;
@@ -3737,6 +3746,430 @@
           }
         };
         connectWS();
+      },
+
+      updateLiveViewers(count) {
+        const el = document.getElementById("live-viewers-pill");
+        const n = Number(count);
+        const safe = Number.isFinite(n) && n >= 1 ? Math.floor(n) : 0;
+        this.liveViewers = safe;
+        if (!el) return;
+        if (safe >= 1) {
+          el.textContent = `LIVE // ${safe} READING`;
+          el.hidden = false;
+        } else {
+          el.hidden = true;
+          el.textContent = "";
+        }
+      },
+
+      initCommandPalette() {
+        const modal = document.getElementById("cmdk-modal");
+        const trigger = document.getElementById("cmdk-trigger");
+        if (!modal) return;
+
+        // Ensure closed + inert state on boot (matches perf-gate check #7)
+        modal.hidden = true;
+        modal.inert = true;
+        modal.setAttribute("aria-hidden", "true");
+
+        // Self-hydrate inner DOM if template only provided the shell
+        if (!modal.querySelector("#cmdk-input")) {
+          modal.innerHTML =
+            '<div class="cmdk-backdrop" id="cmdk-backdrop" data-cmdk-close="true"></div>' +
+            '<div class="cmdk-dialog" role="dialog" aria-modal="true" aria-label="Command palette">' +
+              '<div class="cmdk-head">' +
+                '<span class="cmdk-prompt micro" aria-hidden="true">&gt;_</span>' +
+                '<input type="search" id="cmdk-input" class="cmdk-input" placeholder="Search essays, blips, 365 scenes, or actions..." autocomplete="off" spellcheck="false" aria-label="Search essays, blips, scenes, and actions" />' +
+                '<button type="button" class="cmdk-close micro" id="cmdk-close" data-cmdk-close="true" aria-label="Close command palette">ESC</button>' +
+              '</div>' +
+              '<div class="cmdk-results" id="cmdk-results" role="listbox" aria-label="Search results"></div>' +
+              '<div class="cmdk-foot micro">' +
+                '<span id="cmdk-status">READY</span>' +
+                '<span class="cmdk-hints">↑↓ NAV · ↵ OPEN · ESC CLOSE</span>' +
+              '</div>' +
+            '</div>';
+        }
+
+        const input = modal.querySelector("#cmdk-input");
+        const resultsEl = modal.querySelector("#cmdk-results") || modal.querySelector("#cmdk-list");
+        const statusEl = modal.querySelector("#cmdk-status");
+        const closeBtn = modal.querySelector("#cmdk-close");
+        const backdrop = modal.querySelector("#cmdk-backdrop") || modal.querySelector(".cmdk-backdrop");
+        if (!input || !resultsEl) return;
+
+        let activeIdx = 0;
+        let flatItems = [];
+        let lastFocused = null;
+        let statusFlashTimer = null;
+
+        const setStatus = (msg, temporary) => {
+          if (!statusEl) return;
+          if (statusFlashTimer) {
+            clearTimeout(statusFlashTimer);
+            statusFlashTimer = null;
+          }
+          statusEl.textContent = msg;
+          if (temporary) {
+            statusFlashTimer = setTimeout(() => {
+              statusFlashTimer = null;
+              if (this.cmdkOpen) updateCountStatus();
+            }, 1800);
+          }
+        };
+
+        const updateCountStatus = () => {
+          if (!statusEl) return;
+          if (this._cmdkLoading) {
+            statusEl.textContent = "LOADING INDEX...";
+            return;
+          }
+          const total = flatItems.length;
+          statusEl.textContent = total === 1 ? "1 MATCH" : `${total} MATCHES`;
+        };
+
+        const copyString = (text) => {
+          if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+            return navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+          }
+          return fallbackCopy(text);
+        };
+
+        const fallbackCopy = (text) => new Promise((resolve, reject) => {
+          try {
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            ta.setAttribute("readonly", "");
+            ta.style.position = "fixed";
+            ta.style.top = "-9999px";
+            ta.style.left = "-9999px";
+            document.body.appendChild(ta);
+            ta.select();
+            const ok = document.execCommand("copy");
+            document.body.removeChild(ta);
+            if (ok) resolve();
+            else reject(new Error("copy failed"));
+          } catch (err) {
+            reject(err);
+          }
+        });
+
+        const getActions = () => [
+          {
+            group: "ACTIONS",
+            badge: "AI",
+            title: "Copy llms.txt URL",
+            meta: "https://sett.ee/llms.txt",
+            search: "copy llms.txt url ai agent markdown context",
+            run: () => {
+              copyString("https://sett.ee/llms.txt")
+                .then(() => setStatus("COPIED llms.txt URL \u2713", true))
+                .catch(() => setStatus("COPY FAILED", true));
+              tactileAudio.tick(640, 0.022, 0.03);
+            }
+          },
+          {
+            group: "ACTIONS",
+            badge: "MCP",
+            title: "Open live.sett.ee/mcp",
+            meta: "Remote MCP server descriptor",
+            search: "open live.sett.ee/mcp model context protocol agent api",
+            run: () => {
+              window.open("https://live.sett.ee/mcp", "_blank", "noopener");
+              closeCmdk();
+            }
+          },
+          {
+            group: "ACTIONS",
+            badge: this.fxOn ? "ON" : "OFF",
+            title: "Toggle FX",
+            meta: `Scene ambient effects (${this.fxOn ? "currently on" : "currently off"})`,
+            search: "toggle fx ambient effects rain mist glow canvas",
+            run: () => {
+              if (typeof this.toggleFx === "function") this.toggleFx();
+              renderResults(input.value);
+              setStatus(`FX ${this.fxOn ? "ON" : "OFF"}`, true);
+            }
+          },
+          {
+            group: "ACTIONS",
+            badge: tactileAudio.enabled ? "ON" : "OFF",
+            title: "Toggle SFX",
+            meta: `Tactile sound effects (${tactileAudio.enabled ? "currently on" : "currently off"})`,
+            search: "toggle sfx sound audio clicks voice mute unmute",
+            run: () => {
+              if (typeof this.toggleSfx === "function") this.toggleSfx();
+              renderResults(input.value);
+              setStatus(`SFX ${tactileAudio.enabled ? "ON" : "OFF"}`, true);
+            }
+          }
+        ];
+
+        const matchesTokens = (haystack, tokens) => {
+          if (!tokens.length) return true;
+          const h = String(haystack || "").toLowerCase();
+          for (let i = 0; i < tokens.length; i++) {
+            if (h.indexOf(tokens[i]) === -1) return false;
+          }
+          return true;
+        };
+
+        const syncActive = () => {
+          const rows = resultsEl.querySelectorAll(".cmdk-item");
+          rows.forEach((row, idx) => {
+            const on = idx === activeIdx;
+            row.classList.toggle("is-active", on);
+            row.setAttribute("aria-selected", on ? "true" : "false");
+            if (on) row.scrollIntoView({ block: "nearest" });
+          });
+        };
+
+        const executeItem = (idx) => {
+          const item = flatItems[idx];
+          if (!item || typeof item.run !== "function") return;
+          item.run();
+        };
+
+        const renderResults = (rawQuery) => {
+          const q = String(rawQuery || "").trim().toLowerCase();
+          const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
+          const groups = [];
+
+          // 1. Quick AI / Tinkerer Actions
+          const actions = getActions().filter((a) => matchesTokens(`${a.title} ${a.meta} ${a.search}`, tokens));
+          if (actions.length) groups.push({ label: "ACTIONS", items: actions });
+
+          // 2. Essays & Blips from lazy-loaded /search-index.json
+          const indexArr = Array.isArray(this._cmdkIndex) ? this._cmdkIndex : [];
+          const postMatches = [];
+          const maxPosts = q ? 12 : 6;
+          for (let i = 0; i < indexArr.length && postMatches.length < maxPosts; i++) {
+            const it = indexArr[i];
+            if (!it || !it.u) continue;
+            const cats = Array.isArray(it.c) ? it.c.join(" ") : (it.c || "");
+            const hay = `${it.t || ""} ${it.s || ""} ${cats} ${it.d || ""} ${it.k || ""}`;
+            if (!matchesTokens(hay, tokens)) continue;
+            const isBlip = it.k === "blip";
+            postMatches.push({
+              group: "DISPATCHES",
+              badge: isBlip ? "BLIP" : "ESSAY",
+              title: it.t || it.s || it.u,
+              meta: [it.d, isBlip ? "" : (it.s || "").slice(0, 72)].filter(Boolean).join(" · "),
+              run: () => {
+                closeCmdk();
+                if (typeof this.pjaxNavigate === "function" && it.u.startsWith("/")) {
+                  this.pjaxNavigate(new URL(it.u, window.location.origin).href, true);
+                } else {
+                  window.location.href = it.u;
+                }
+              }
+            });
+          }
+          if (postMatches.length) groups.push({ label: "ESSAYS & BLIPS", items: postMatches });
+
+          // 3. All 365 Pixel-Art Scenes (app.scenes)
+          const scenes = Array.isArray(this.scenes) ? this.scenes : SCENES;
+          const sceneMatches = [];
+          const maxScenes = q ? 12 : 6;
+          for (let i = 0; i < scenes.length && sceneMatches.length < maxScenes; i++) {
+            const sc = scenes[i];
+            if (!sc) continue;
+            const hay = `${sc.id || ""} ${sc.name || ""} ${sc.slug || ""} ${sc.footerTag || ""}`;
+            if (!matchesTokens(hay, tokens)) continue;
+            const targetIdx = i;
+            sceneMatches.push({
+              group: "SCENES",
+              badge: `#${sc.id || String(i + 1).padStart(2, "0")}`,
+              title: sc.name || sc.slug,
+              meta: sc.footerTag || sc.slug,
+              run: () => {
+                this.goToScene(targetIdx, false);
+                closeCmdk();
+                tactileAudio.tick(580, 0.022, 0.03);
+              }
+            });
+          }
+          if (sceneMatches.length) {
+            groups.push({ label: `PIXEL-ART SCENES (${scenes.length})`, items: sceneMatches });
+          }
+
+          flatItems = [];
+          resultsEl.textContent = "";
+
+          if (!groups.length) {
+            const empty = document.createElement("div");
+            empty.className = "cmdk-empty micro";
+            empty.textContent = this._cmdkLoading ? "LOADING SEARCH INDEX..." : "NO MATCHES FOUND";
+            resultsEl.appendChild(empty);
+            activeIdx = 0;
+            updateCountStatus();
+            return;
+          }
+
+          groups.forEach((grp) => {
+            const head = document.createElement("div");
+            head.className = "cmdk-group-label micro";
+            head.textContent = grp.label;
+            resultsEl.appendChild(head);
+
+            grp.items.forEach((item) => {
+              const itemIdx = flatItems.length;
+              flatItems.push(item);
+
+              const btn = document.createElement("button");
+              btn.type = "button";
+              btn.className = "cmdk-item";
+              btn.setAttribute("role", "option");
+              btn.setAttribute("aria-selected", "false");
+              btn.dataset.cmdkIdx = String(itemIdx);
+
+              const badge = document.createElement("span");
+              badge.className = "cmdk-badge micro";
+              badge.textContent = item.badge;
+
+              const textWrap = document.createElement("span");
+              textWrap.className = "cmdk-item-text";
+
+              const titleEl = document.createElement("span");
+              titleEl.className = "cmdk-item-title";
+              titleEl.textContent = item.title;
+              textWrap.appendChild(titleEl);
+
+              if (item.meta) {
+                const metaEl = document.createElement("span");
+                metaEl.className = "cmdk-item-meta";
+                metaEl.textContent = item.meta;
+                textWrap.appendChild(metaEl);
+              }
+
+              btn.appendChild(badge);
+              btn.appendChild(textWrap);
+
+              btn.addEventListener("mouseenter", () => {
+                activeIdx = itemIdx;
+                syncActive();
+              });
+              btn.addEventListener("click", () => executeItem(itemIdx));
+              resultsEl.appendChild(btn);
+            });
+          });
+
+          activeIdx = 0;
+          syncActive();
+          updateCountStatus();
+        };
+
+        const ensureIndexLoaded = () => {
+          if (this._cmdkIndex !== null || this._cmdkLoading) return;
+          this._cmdkLoading = true;
+          updateCountStatus();
+          fetch("/search-index.json", { credentials: "same-origin" })
+            .then((res) => (res.ok ? res.json() : []))
+            .then((data) => {
+              this._cmdkIndex = Array.isArray(data) ? data : [];
+            })
+            .catch(() => {
+              this._cmdkIndex = [];
+            })
+            .then(() => {
+              this._cmdkLoading = false;
+              if (this.cmdkOpen) renderResults(input.value);
+            });
+        };
+
+        const openCmdk = () => {
+          if (this.cmdkOpen) return;
+          lastFocused = document.activeElement;
+          this.cmdkOpen = true;
+          modal.hidden = false;
+          modal.inert = false;
+          modal.classList.add("is-open");
+          modal.setAttribute("aria-hidden", "false");
+          if (trigger) trigger.setAttribute("aria-expanded", "true");
+          renderResults(input.value);
+          ensureIndexLoaded();
+          setTimeout(() => {
+            input.focus();
+            input.select();
+          }, 0);
+          tactileAudio.tick(620, 0.022, 0.03);
+        };
+
+        const closeCmdk = () => {
+          if (!this.cmdkOpen) return;
+          this.cmdkOpen = false;
+          modal.classList.remove("is-open");
+          modal.setAttribute("aria-hidden", "true");
+          modal.inert = true;
+          modal.hidden = true;
+          if (trigger) trigger.setAttribute("aria-expanded", "false");
+          if (lastFocused && typeof lastFocused.focus === "function" && document.contains(lastFocused)) {
+            try { lastFocused.focus(); } catch (_) {}
+          }
+          tactileAudio.tick(420, 0.018, 0.025);
+        };
+
+        this.openCommandPalette = openCmdk;
+        this.closeCommandPalette = closeCmdk;
+
+        if (trigger) {
+          trigger.setAttribute("aria-haspopup", "dialog");
+          trigger.setAttribute("aria-expanded", "false");
+          trigger.addEventListener("click", (e) => {
+            e.preventDefault();
+            if (this.cmdkOpen) closeCmdk();
+            else openCmdk();
+          });
+        }
+
+        if (closeBtn) closeBtn.addEventListener("click", () => closeCmdk());
+        if (backdrop) backdrop.addEventListener("click", () => closeCmdk());
+        modal.addEventListener("click", (e) => {
+          if (e.target === modal || e.target.closest("[data-cmdk-close]")) closeCmdk();
+        });
+
+        input.addEventListener("input", () => renderResults(input.value));
+        input.addEventListener("keydown", (e) => {
+          if (e.key === "ArrowDown") {
+            e.preventDefault();
+            if (flatItems.length) {
+              activeIdx = (activeIdx + 1) % flatItems.length;
+              syncActive();
+            }
+          } else if (e.key === "ArrowUp") {
+            e.preventDefault();
+            if (flatItems.length) {
+              activeIdx = (activeIdx - 1 + flatItems.length) % flatItems.length;
+              syncActive();
+            }
+          } else if (e.key === "Enter") {
+            e.preventDefault();
+            executeItem(activeIdx);
+          } else if (e.key === "Escape") {
+            e.preventDefault();
+            closeCmdk();
+          }
+        });
+
+        document.addEventListener("keydown", (e) => {
+          if ((e.metaKey || e.ctrlKey) && !e.altKey && String(e.key || "").toLowerCase() === "k") {
+            const ae = document.activeElement;
+            const isTypingElsewhere = ae && ae !== input && (
+              ae.isContentEditable ||
+              ae.tagName === "TEXTAREA" ||
+              (ae.tagName === "INPUT" && !["range", "button", "checkbox", "radio", "submit"].includes((ae.type || "text").toLowerCase()))
+            );
+            if (isTypingElsewhere) return;
+            e.preventDefault();
+            if (this.cmdkOpen) closeCmdk();
+            else openCmdk();
+            return;
+          }
+          if (e.key === "Escape" && this.cmdkOpen) {
+            e.preventDefault();
+            closeCmdk();
+          }
+        });
       },
 
       renderVisuals() {
@@ -3954,6 +4387,7 @@
           this.fxEngine.setEnabled(this.fxOn);
           tactileAudio.tick(540, 0.022, 0.03);
         };
+        this.toggleFx = toggleFx;
         if (fxBtn) fxBtn.onclick = toggleFx;
         if (dFxBtn) dFxBtn.onclick = toggleFx;
 
@@ -3974,6 +4408,7 @@
           this.applySettingsUI();
           if (tactileAudio.enabled) tactileAudio.tick(680, 0.03, 0.04);
         };
+        this.toggleSfx = toggleSfx;
         if (sfxBtn) sfxBtn.onclick = toggleSfx;
         if (dSfxBtn) dSfxBtn.onclick = toggleSfx;
 
@@ -4024,6 +4459,7 @@
         setInterval(() => this.renderBlip(), 60000);
 
         window.addEventListener("keydown", (e) => {
+          if (this.cmdkOpen) return;
           const ae = document.activeElement;
           const isTyping = ae && (
             ae.isContentEditable ||
