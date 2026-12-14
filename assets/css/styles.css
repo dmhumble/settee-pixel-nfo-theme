@@ -3594,12 +3594,15 @@ select:hover, select:focus {
   list-style: none;
   cursor: pointer;
   user-select: none;
+  color: var(--accent-2);
 }
 .post-ai-trigger::-webkit-details-marker {
   display: none;
 }
+.post-ai-trigger:hover,
 .post-ai-menu[open] .post-ai-trigger {
-  color: var(--accent-2);
+  color: var(--text);
+  text-shadow: 0 0 10px color-mix(in srgb, var(--accent-2) 55%, transparent);
 }
 .post-ai-dropdown {
   position: absolute;
@@ -3641,6 +3644,14 @@ select:hover, select:focus {
 .post-ai-item.is-copied {
   color: #39e681;
   background: rgba(57, 230, 129, 0.12);
+}
+[data-tone="paper"] .post-ai-trigger {
+  color: var(--accent);
+}
+[data-tone="paper"] .post-ai-trigger:hover,
+[data-tone="paper"] .post-ai-menu[open] .post-ai-trigger {
+  color: var(--text);
+  text-shadow: none;
 }
 [data-tone="paper"] .post-ai-dropdown {
   background: var(--bg-soft, #f6f4ee);

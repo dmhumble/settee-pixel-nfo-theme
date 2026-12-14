@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.46-logit",
+  "version": "v1.4.47-dropout",
   "updated": "2026-12-14",
   "entries": [
+    {
+      "v": "v1.4.47-dropout",
+      "date": "2026-12-14",
+      "short": "Highlight borderless 'ASK AI ▾' dropdown in accent color beside '< BACK', prevent Escape from opening the top drawer when closing Cmd+K or ASK AI, and deduplicate LIVE READING by unique visitor IP"
+    },
     {
       "v": "v1.4.46-logit",
       "date": "2026-12-14",

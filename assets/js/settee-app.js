@@ -1126,7 +1126,7 @@
           this._escDrawerBound = true;
           document.addEventListener("keydown", (e) => {
             if (e.key !== "Escape") return;
-            if (this.modalOpen) return;
+            if (this.modalOpen || this.cmdkOpen || document.querySelector(".post-ai-menu[open]")) return;
             const ae = document.activeElement;
             if (ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA" || ae.tagName === "SELECT" || ae.isContentEditable)) {
               ae.blur();
@@ -4170,6 +4170,7 @@
             executeItem(activeIdx);
           } else if (e.key === "Escape") {
             e.preventDefault();
+            e.stopPropagation();
             closeCmdk();
           }
         });
@@ -4190,6 +4191,7 @@
           }
           if (e.key === "Escape" && this.cmdkOpen) {
             e.preventDefault();
+            e.stopPropagation();
             closeCmdk();
           }
         });
