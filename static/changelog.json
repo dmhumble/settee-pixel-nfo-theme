@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.45-embedding",
-  "updated": "2026-12-13",
+  "version": "v1.4.46-logit",
+  "updated": "2026-12-14",
   "entries": [
+    {
+      "v": "v1.4.46-logit",
+      "date": "2026-12-14",
+      "short": "Move post AI actions into a sleek borderless 'AI ▾' dropdown beside '< BACK' and fix tiny Silkscreen text on LIVE READING & Cmd+K, plus URL/attribute hardening, clean Markdown twins, scene-01 jump fix & dead CSS removal"
+    },
     {
       "v": "v1.4.45-embedding",
       "date": "2026-12-13",

@@ -352,20 +352,27 @@
         relGrid.innerHTML = '<div class="micro" style="color:var(--muted);padding:14px 0;">no matching dispatches in this filter — try random or latest.</div>';
         return;
       }
+      var safeUrl = function (u) {
+        var s = String(u || "").trim();
+        return /^(\/(?!\/)|https?:\/\/)/i.test(s) ? s : "";
+      };
       relGrid.innerHTML = items.map(function (it) {
-        var hasMedia = it.mType && it.mType !== "TEXT" && (it.mSrc || it.mThumb);
+        var itemUrl = safeUrl(it.url) || "#";
+        var safeThumb = safeUrl(it.mThumb);
+        var safeSrc = safeUrl(it.mSrc);
+        var hasMedia = it.mType && it.mType !== "TEXT" && (safeSrc || safeThumb);
         var isPlayable = ["VIDEO", "YOUTUBE", "SPOTIFY", "AUDIO"].indexOf(it.mType) !== -1;
         var cap = it.title || it.text || "";
         var mediaHtml = "";
         if (hasMedia) {
-          var inner = it.mThumb
-            ? '<img src="' + esc(it.mThumb) + '" alt="" loading="lazy" decoding="async" />'
+          var inner = safeThumb
+            ? '<img src="' + esc(safeThumb) + '" alt="" loading="lazy" decoding="async" />'
             : '<div class="blip-media-placeholder micro" style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;min-height:90px;background:linear-gradient(135deg,rgba(20,28,42,0.95),rgba(11,14,20,0.98));color:var(--accent-2);letter-spacing:0.14em;">▶ ' + esc(it.mType) + '</div>';
           mediaHtml = '<button type="button" class="blip-media-slot archive-media-slot" data-open-archive-modal="true"'
             + ' data-media-type="' + esc(it.mType) + '"'
-            + ' data-media-src="' + esc(it.mSrc) + '"'
-            + ' data-media-thumb="' + esc(it.mThumb) + '"'
-            + ' data-media-url="' + esc(it.url) + '"'
+            + ' data-media-src="' + esc(safeSrc) + '"'
+            + ' data-media-thumb="' + esc(safeThumb) + '"'
+            + ' data-media-url="' + esc(itemUrl) + '"'
             + ' data-media-date="' + esc(it.date) + '"'
             + ' data-media-caption="' + esc(cap) + '"'
             + ' title="Open ' + esc(it.mType) + ' in modal">'
@@ -374,13 +381,13 @@
             + '<span class="blip-media-expand micro">' + (isPlayable ? '▶ PLAY' : '⤢ VIEW') + '</span>'
             + '</button>';
         }
-        var titleHtml = it.title ? '<h3 class="archive-card-title" style="margin-top:8px;"><a href="' + esc(it.url) + '">' + esc(it.title.toLowerCase()) + '</a></h3>' : '';
+        var titleHtml = it.title ? '<h3 class="archive-card-title" style="margin-top:8px;"><a href="' + esc(itemUrl) + '">' + esc(it.title.toLowerCase()) + '</a></h3>' : '';
         var bodyHtml = '<p class="archive-card-body" style="margin:' + (it.title ? '4px' : '8px') + ' 0 0;">' + esc((it.text || '').toLowerCase()) + '</p>';
         return '<article class="archive-card"><div>'
           + '<time class="micro archive-card-date">' + esc(it.date) + '</time>'
           + mediaHtml + titleHtml + bodyHtml
           + '</div><div class="archive-card-foot">'
-          + '<a href="' + esc(it.url) + '" class="archive-card-arrow micro">OPEN ↗</a>'
+          + '<a href="' + esc(itemUrl) + '" class="archive-card-arrow micro">OPEN ↗</a>'
           + '</div></article>';
       }).join("");
       if (window.app && typeof window.app.initDitherThumbFallbacks === "function") {
@@ -457,6 +464,27 @@
       }
     });
   };
+
+  var aiMenus = Array.prototype.slice.call(document.querySelectorAll(".post-ai-menu"));
+  if (aiMenus.length) {
+    var onDocClick = function (e) {
+      aiMenus.forEach(function (m) {
+        if (m.open && !m.contains(e.target)) m.open = false;
+      });
+    };
+    var onDocKey = function (e) {
+      if (e.key !== "Escape") return;
+      aiMenus.forEach(function (m) {
+        if (m.open) m.open = false;
+      });
+    };
+    document.addEventListener("click", onDocClick);
+    document.addEventListener("keydown", onDocKey);
+    cleanups.push(function () {
+      document.removeEventListener("click", onDocClick);
+      document.removeEventListener("keydown", onDocKey);
+    });
+  }
 
   var copyMdBtns = Array.prototype.slice.call(document.querySelectorAll("[data-copy-md]"));
   copyMdBtns.forEach(function (btn) {

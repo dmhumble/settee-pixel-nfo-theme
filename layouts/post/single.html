@@ -26,7 +26,7 @@ window.SETTEE_DATA = {
 {{- with .Params.categories -}}
   {{- $mdLines = $mdLines | append (printf "categories: %s" (. | jsonify)) -}}
 {{- end -}}
-{{- $mdLines = $mdLines | append "---" "" (.RawContent | strings.TrimSpace) "" -}}
+{{- $mdLines = $mdLines | append "---" "" (.RawContent | replaceRE "(?s)<!--.*?-->" "" | strings.TrimSpace) "" -}}
 {{- $mdRes := resources.FromString $mdRelPath (delimit $mdLines "\n") -}}
 {{- $mdRes.Publish -}}
 {{- $aiPrompt := printf "Read %s (from Phil's blog sett.ee) and help me analyze or discuss its key ideas." $mdAbsUrl -}}
@@ -158,18 +158,23 @@ window.SETTEE_DATA = {
       <a class="section-kicker micro u-url" href="{{ .Permalink }}" style="text-decoration:none;">
         <time class="dt-published" datetime="{{ .Date.Format "2006-01-02T15:04:05Z07:00" }}">{{ .Date.Format "02 Jan 2006 // 15:04" | upper }}</time>
       </a>
-      <a class="text-btn micro" href="{{ "/" | relURL }}">&lt; BACK</a>
+      <div class="post-head-actions">
+        <details class="post-ai-menu">
+          <summary class="text-btn micro post-ai-trigger" aria-label="Markdown and AI actions">AI ▾</summary>
+          <div class="post-ai-dropdown" role="menu">
+            <button type="button" class="post-ai-item micro" role="menuitem" data-copy-md="{{ $mdRelUrl }}" title="Copy this post as clean Markdown">COPY MD</button>
+            <a class="post-ai-item micro" role="menuitem" href="https://claude.ai/new?q={{ $aiPrompt | urlquery }}" target="_blank" rel="noopener">ASK CLAUDE ↗</a>
+            <a class="post-ai-item micro" role="menuitem" href="https://chatgpt.com/?q={{ $aiPrompt | urlquery }}" target="_blank" rel="noopener">ASK CHATGPT ↗</a>
+            <a class="post-ai-item micro" role="menuitem" href="https://www.perplexity.ai/search?q={{ $aiPrompt | urlquery }}" target="_blank" rel="noopener">PERPLEXITY ↗</a>
+          </div>
+        </details>
+        <a class="text-btn micro" href="{{ "/" | relURL }}">&lt; BACK</a>
+      </div>
     </div>
     {{ if .Title }}
     <h1 class="post-hero-title p-name">{{ .Title | lower }}</h1>
     <div id="post-audio-slot" class="post-audio-slot" data-post-path="{{ .RelPermalink }}" hidden></div>
     {{ end }}
-    <div class="post-ai-bar micro" aria-label="Markdown and AI actions">
-      <button type="button" class="post-ai-btn" data-copy-md="{{ $mdRelUrl }}" title="Copy this post as clean Markdown">COPY MD</button>
-      <a class="post-ai-btn" href="https://claude.ai/new?q={{ $aiPrompt | urlquery }}" target="_blank" rel="noopener">ASK CLAUDE ↗</a>
-      <a class="post-ai-btn" href="https://chatgpt.com/?q={{ $aiPrompt | urlquery }}" target="_blank" rel="noopener">ASK CHATGPT ↗</a>
-      <a class="post-ai-btn" href="https://www.perplexity.ai/search?q={{ $aiPrompt | urlquery }}" target="_blank" rel="noopener">PERPLEXITY ↗</a>
-    </div>
     <div class="prose e-content" id="post-prose-body">
       {{- $content := .Content -}}
       {{- $content = replaceRE `src="sett\.ee/uploads/` `src="https://sett.ee/uploads/` $content -}}

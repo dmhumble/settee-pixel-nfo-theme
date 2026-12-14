@@ -2239,7 +2239,11 @@
           if (afterPreview) this.swapHeroSharp(s);
           else {
             this.dropPendingTransition(); // a pending sharp swap for an older scene must not land over this one
-            if (s.slug !== "01-bladerunner" || !hBg.getAttribute("src")) { hBg.srcset = srcset; hBg.src = fallback; }
+            const curSrc = hBg.getAttribute("src") || "";
+            if (s.slug !== "01-bladerunner" || !curSrc || !curSrc.includes("01-bladerunner")) {
+              hBg.srcset = srcset;
+              hBg.src = fallback;
+            }
           }
           const applyFooterBg = () => { fBg.srcset = srcset; fBg.src = fallback; };
           if (!this._footerBgLoaded && "IntersectionObserver" in window && fBg) {
@@ -3056,24 +3060,41 @@
         };
       },
 
+      escAttr(str) {
+        return String(str == null ? "" : str)
+          .replace(/&/g, "&amp;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;");
+      },
+
+      safeNavUrl(url) {
+        if (!url || typeof url !== "string") return "";
+        const s = url.trim();
+        return /^(\/(?!\/)|https?:\/\/)/i.test(s) ? s : "";
+      },
+
       proxyBlipThumb(url) {
-        if (!url || typeof url !== "string") return url || "";
+        if (!url || typeof url !== "string") return "";
         const raw = url.trim();
         if (!raw) return "";
         if (/^https?:\/\/micro\.blog\/photos\//i.test(raw)) return raw;
         let abs = raw;
         if (/^sett\.ee\/uploads\//i.test(abs)) abs = `https://${abs}`;
         else if (abs.startsWith("/uploads/")) abs = `https://sett.ee${abs}`;
+        else if (/^\/(?!\/)/.test(abs)) return abs;
         let parsed;
-        try { parsed = new URL(abs); } catch (_) { return raw; }
+        try { parsed = new URL(abs); } catch (_) { return ""; }
+        if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return "";
         const host = parsed.hostname.toLowerCase();
         const isMicroBlogUpload =
           host === "uploads.micro.blog" ||
           host.endsWith(".uploads.micro.blog") ||
           (host === "sett.ee" && parsed.pathname.startsWith("/uploads/"));
-        if (!isMicroBlogUpload) return raw;
-        if (/\.(svg|mp4|webm|mov|m4v|m3u8|mp3|m4a|wav|ogg|aac|opus)(\?|$)/i.test(parsed.pathname)) return raw;
-        return `https://micro.blog/photos/600x/${encodeURIComponent(abs)}`;
+        if (!isMicroBlogUpload) return parsed.href;
+        if (/\.(svg|mp4|webm|mov|m4v|m3u8|mp3|m4a|wav|ogg|aac|opus)(\?|$)/i.test(parsed.pathname)) return parsed.href;
+        return `https://micro.blog/photos/600x/${encodeURIComponent(parsed.href)}`;
       },
 
       renderBlip() {
@@ -3099,7 +3120,7 @@
           const rawThumbUrl = m.thumb || (!isPlayable ? m.src : "");
           thumbUrl = rawThumbUrl ? this.proxyBlipThumb(rawThumbUrl) : "";
           const visualInner = thumbUrl
-            ? `<img src="${thumbUrl}" alt="" loading="lazy" />`
+            ? `<img src="${this.escAttr(thumbUrl)}" alt="" loading="lazy" />`
             : `<div class="blip-media-placeholder micro" style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;min-height:84px;background:linear-gradient(135deg,rgba(20,28,42,0.95),rgba(11,14,20,0.98));color:var(--accent-2);letter-spacing:0.14em;">▶ ${kind}</div>`;
           mediaHtml = `
             <button type="button" class="blip-media-slot" data-open-blip-modal="true" title="Open ${kind} preview">
@@ -3957,10 +3978,12 @@
               meta: [it.d, isBlip ? "" : (it.s || "").slice(0, 72)].filter(Boolean).join(" · "),
               run: () => {
                 closeCmdk();
-                if (typeof this.pjaxNavigate === "function" && it.u.startsWith("/")) {
-                  this.pjaxNavigate(new URL(it.u, window.location.origin).href, true);
+                const targetUrl = this.safeNavUrl(it.u);
+                if (!targetUrl) return;
+                if (typeof this.pjaxNavigate === "function" && targetUrl.startsWith("/")) {
+                  this.pjaxNavigate(new URL(targetUrl, window.location.origin).href, true);
                 } else {
-                  window.location.href = it.u;
+                  window.location.href = targetUrl;
                 }
               }
             });
@@ -4176,12 +4199,17 @@
         const grid = document.getElementById("visuals-grid");
         if (!grid) return;
         const blips = ((window.SETTEE_DATA && window.SETTEE_DATA.blips) || []).filter(b => b.image);
-        grid.innerHTML = blips.map(b => `
-          <a class="visual-tile" href="${b.url}" target="_blank" rel="noopener">
-            <img src="${this.proxyBlipThumb(b.image)}" alt="" loading="lazy" />
-            <span class="micro">${b.date}</span>
+        grid.innerHTML = blips.map(b => {
+          const href = this.safeNavUrl(b.url) || "#";
+          const imgSrc = this.proxyBlipThumb(b.image);
+          if (!imgSrc) return "";
+          return `
+          <a class="visual-tile" href="${this.escAttr(href)}" target="_blank" rel="noopener">
+            <img src="${this.escAttr(imgSrc)}" alt="" loading="lazy" />
+            <span class="micro">${this.escAttr(b.date)}</span>
           </a>
-        `).join("");
+        `;
+        }).join("");
       },
 
       startLivePulses() {

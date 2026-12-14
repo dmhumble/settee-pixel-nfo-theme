@@ -106,7 +106,7 @@
       ""
       (printf "## %s (%s)" $pTitle $found.Permalink)
       ""
-      ($found.RawContent | strings.TrimSpace)
+      ($found.RawContent | replaceRE "(?s)<!--.*?-->" "" | strings.TrimSpace)
       ""
     -}}
   {{- end -}}
@@ -127,7 +127,7 @@
     (printf "## %s" $title)
     (printf "Date: %s | Words: %d | URL: %s | Markdown: %s%s" ($p.Date.Format "2006-01-02") $p.WordCount $p.Permalink $mdUrl $cats)
     ""
-    ($p.RawContent | strings.TrimSpace)
+    ($p.RawContent | replaceRE "(?s)<!--.*?-->" "" | strings.TrimSpace)
     ""
   -}}
 {{- end -}}
