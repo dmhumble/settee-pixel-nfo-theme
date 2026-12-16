@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.54-logitbias",
+  "version": "v1.4.55-tokenizer",
   "updated": "2026-12-16",
   "entries": [
+    {
+      "v": "v1.4.55-tokenizer",
+      "date": "2026-12-16",
+      "short": "Replace descriptive signage style labels on text-only Recent Blips modals with the blip's actual DATE // TIME"
+    },
     {
       "v": "v1.4.54-logitbias",
       "date": "2026-12-16",

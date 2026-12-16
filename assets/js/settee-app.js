@@ -3536,17 +3536,17 @@
 
       pickSignageStyle() {
         const styles = [
-          { cls: "sign-transit", label: "TRANSIT BOARD // BLIP" },
-          { cls: "sign-diner", label: "NEON MARQUEE // BLIP" },
-          { cls: "sign-amber-led", label: "AMBER MATRIX // BLIP" },
-          { cls: "sign-crt", label: "CRT BULLETIN // BLIP" },
-          { cls: "sign-gallery", label: "GALLERY PLACARD // BLIP" },
-          { cls: "sign-cinema", label: "CINEMA LIGHTBOX // BLIP" }
+          "sign-transit",
+          "sign-diner",
+          "sign-amber-led",
+          "sign-crt",
+          "sign-gallery",
+          "sign-cinema"
         ];
         let idx = Math.floor(Math.random() * styles.length);
         if (styles.length > 1 && idx === this._lastSignageIdx) idx = (idx + 1) % styles.length;
         this._lastSignageIdx = idx;
-        return styles[idx];
+        return { cls: styles[idx] };
       },
 
       ensureHls() {
@@ -4104,7 +4104,18 @@
 
           const tag = document.createElement("div");
           tag.className = "media-modal-signage-tag";
-          tag.textContent = signage.label;
+          let signageDateTime = (b.date || "").trim().toUpperCase();
+          if (!signageDateTime.includes("//") && b.timestamp) {
+            const dt = new Date(b.timestamp);
+            if (!Number.isNaN(dt.getTime())) {
+              const months = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
+              const dd = String(dt.getDate()).padStart(2, "0");
+              const hh = String(dt.getHours()).padStart(2, "0");
+              const mm = String(dt.getMinutes()).padStart(2, "0");
+              signageDateTime = `${dd} ${months[dt.getMonth()]} ${dt.getFullYear()} // ${hh}:${mm}`;
+            }
+          }
+          tag.textContent = signageDateTime || "BLIP";
 
           const txtBox = document.createElement("div");
           txtBox.className = "media-modal-textonly";
