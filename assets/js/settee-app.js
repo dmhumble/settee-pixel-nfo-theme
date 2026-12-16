@@ -3360,6 +3360,7 @@
           if (isVideoCard && btn) {
             const imgEl = btn.querySelector("img");
             if (imgEl) this.maybeFixDarkVideoPoster(imgEl, videoSrcUrl, btn);
+            else this.mountVideoPosterFallback(videoSrcUrl, btn);
           }
         });
 
@@ -3593,21 +3594,35 @@
         v.className = "blip-video-poster-fallback";
         v.muted = true;
         v.playsInline = true;
-        v.preload = "metadata";
+        v.preload = "auto";
         v.setAttribute("aria-hidden", "true");
-        v.style.cssText = "position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;z-index:0;";
+        v.style.cssText = "position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;z-index:1;opacity:0;transition:opacity 180ms ease;";
         const isHls = /\.m3u8(\?|$)/i.test(videoUrl);
         let hlsInst = null;
-        const seekToBright = () => {
-          const target = Number.isFinite(v.duration) && v.duration > 0 ? Math.min(2.0, Math.max(0.5, v.duration * 0.2)) : 2.0;
-          try { v.currentTime = target; } catch (_) {}
-        };
-        v.addEventListener("loadedmetadata", seekToBright, { once: true });
-        v.addEventListener("seeked", () => {
+        let revealed = false;
+        const reveal = () => {
+          if (revealed) return;
+          revealed = true;
+          v.style.opacity = "1";
           try { v.pause(); } catch (_) {}
           if (hlsInst) { try { hlsInst.stopLoad(); } catch (_) {} }
-        }, { once: true });
-        containerEl.insertBefore(v, containerEl.firstChild);
+        };
+        const seekToBright = () => {
+          const target = Number.isFinite(v.duration) && v.duration > 0 ? Math.min(2.0, Math.max(0.8, v.duration * 0.2)) : 2.0;
+          try { v.currentTime = target; } catch (_) { reveal(); }
+        };
+        v.addEventListener("loadedmetadata", seekToBright, { once: true });
+        v.addEventListener("seeked", reveal, { once: true });
+        // Ensure badges stay above the video preview layer
+        containerEl.querySelectorAll(".blip-media-badge, .blip-media-expand, .video-rail-play, .video-rail-now").forEach((el) => {
+          if (!el.style.zIndex) el.style.zIndex = "2";
+        });
+        const refImg = containerEl.querySelector("img");
+        if (refImg && refImg.parentNode === containerEl) {
+          containerEl.insertBefore(v, refImg.nextSibling);
+        } else {
+          containerEl.insertBefore(v, containerEl.firstChild);
+        }
         if (isHls) {
           if (v.canPlayType("application/vnd.apple.mpegurl")) {
             v.src = videoUrl;
@@ -3643,15 +3658,32 @@
           try {
             isDark = this.isCanvasDarkOrBlank(imgEl);
           } catch (_) {
-            // Poster image was CORS-tainted; retry dark check via anonymous probe once
-            const probe = new Image();
-            probe.crossOrigin = "anonymous";
-            probe.onload = () => {
-              try {
-                if (this.isCanvasDarkOrBlank(probe)) this._extractBrightVideoFrame(imgEl, videoUrl, containerEl, cacheKey);
-              } catch (_) {}
+            // Poster image was CORS-tainted; retry dark check via anonymous probe (and proxyBlipThumb fallback)
+            const rawSrc = imgEl.currentSrc || imgEl.src;
+            const tryProbe = (src, allowProxyRetry) => {
+              const probe = new Image();
+              probe.crossOrigin = "anonymous";
+              probe.onload = () => {
+                try {
+                  if (this.isCanvasDarkOrBlank(probe)) this._extractBrightVideoFrame(imgEl, videoUrl, containerEl, cacheKey);
+                } catch (_) {
+                  this._extractBrightVideoFrame(imgEl, videoUrl, containerEl, cacheKey);
+                }
+              };
+              probe.onerror = () => {
+                if (allowProxyRetry) {
+                  const proxied = this.proxyBlipThumb(src);
+                  if (proxied && proxied !== src) {
+                    tryProbe(proxied, false);
+                    return;
+                  }
+                }
+                // CDN blocked CORS probe — still attempt bright-frame extraction/fallback
+                this._extractBrightVideoFrame(imgEl, videoUrl, containerEl, cacheKey);
+              };
+              probe.src = src;
             };
-            probe.src = imgEl.currentSrc || imgEl.src;
+            tryProbe(rawSrc, true);
             return;
           }
           if (!isDark) return;

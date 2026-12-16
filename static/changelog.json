@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.53-kvcache",
+  "version": "v1.4.54-logitbias",
   "updated": "2026-12-16",
   "entries": [
+    {
+      "v": "v1.4.54-logitbias",
+      "date": "2026-12-16",
+      "short": "Fix dark video poster auto-fix layering (fallback <video> renders above black <img> at z-index 1 with badges at z-index 2), retry CORS-tainted Micro.blog posters via proxyBlipThumb, and handle posterless video blips"
+    },
     {
       "v": "v1.4.53-kvcache",
       "date": "2026-12-16",
