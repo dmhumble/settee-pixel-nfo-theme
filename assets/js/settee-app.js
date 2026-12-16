@@ -3289,7 +3289,7 @@
           thumbUrl = rawThumbUrl ? this.proxyBlipThumb(rawThumbUrl) : "";
           const isVideoThumb = isPlayable && /\.(mp4|webm|mov|m4v|m3u8)(\?|$)/i.test(m.src || m.url || "");
           const visualInner = thumbUrl
-            ? `<img src="${this.escAttr(thumbUrl)}" alt="" loading="lazy"${isVideoThumb ? ' crossorigin="anonymous"' : ""} />`
+            ? `<img src="${this.escAttr(thumbUrl)}" alt="" loading="lazy" />`
             : `<div class="blip-media-placeholder micro" style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;min-height:84px;background:linear-gradient(135deg,rgba(20,28,42,0.95),rgba(11,14,20,0.98));color:var(--accent-2);letter-spacing:0.14em;">▶ ${kind}</div>`;
           mediaHtml = `
             <button type="button" class="blip-media-slot" data-open-blip-modal="true" title="Open ${kind} preview">
@@ -3359,7 +3359,7 @@
           if (btn) btn.onclick = () => this.openMediaModal(b);
           if (isVideoCard && btn) {
             const imgEl = btn.querySelector("img");
-            if (imgEl) this.maybeFixDarkVideoPoster(imgEl, videoSrcUrl, btn);
+            if (imgEl) this.maybeFixDarkVideoPoster(imgEl, videoSrcUrl, btn, { fallbackOnTaint: true });
             else this.mountVideoPosterFallback(videoSrcUrl, btn);
           }
         });
@@ -3639,8 +3639,9 @@
         }
       },
 
-      maybeFixDarkVideoPoster(imgEl, videoUrl, containerEl) {
+      maybeFixDarkVideoPoster(imgEl, videoUrl, containerEl, opts = {}) {
         if (!imgEl || !videoUrl || !/\.(mp4|webm|mov|m4v|m3u8)(\?|$)/i.test(videoUrl)) return;
+        const fallbackOnTaint = !!opts.fallbackOnTaint;
         if (imgEl.dataset.vposterChecked === videoUrl) return;
         imgEl.dataset.vposterChecked = videoUrl;
         const cacheKey = `settee_vposter_${videoUrl}`;
@@ -3658,32 +3659,11 @@
           try {
             isDark = this.isCanvasDarkOrBlank(imgEl);
           } catch (_) {
-            // Poster image was CORS-tainted; retry dark check via anonymous probe (and proxyBlipThumb fallback)
-            const rawSrc = imgEl.currentSrc || imgEl.src;
-            const tryProbe = (src, allowProxyRetry) => {
-              const probe = new Image();
-              probe.crossOrigin = "anonymous";
-              probe.onload = () => {
-                try {
-                  if (this.isCanvasDarkOrBlank(probe)) this._extractBrightVideoFrame(imgEl, videoUrl, containerEl, cacheKey);
-                } catch (_) {
-                  this._extractBrightVideoFrame(imgEl, videoUrl, containerEl, cacheKey);
-                }
-              };
-              probe.onerror = () => {
-                if (allowProxyRetry) {
-                  const proxied = this.proxyBlipThumb(src);
-                  if (proxied && proxied !== src) {
-                    tryProbe(proxied, false);
-                    return;
-                  }
-                }
-                // CDN blocked CORS probe — still attempt bright-frame extraction/fallback
-                this._extractBrightVideoFrame(imgEl, videoUrl, containerEl, cacheKey);
-              };
-              probe.src = src;
-            };
-            tryProbe(rawSrc, true);
+            // Micro.blog poster CDNs send no CORS headers, so pixels can't be read.
+            // NEVER force crossorigin on the visible <img> (that blocks the image entirely).
+            // On the main Recent Blips card, overlay a CORS-free paused <video> frame (Option C);
+            // it stays invisible until seeked, so the real poster remains as a safe base.
+            if (fallbackOnTaint) this.mountVideoPosterFallback(videoUrl, containerEl);
             return;
           }
           if (!isDark) return;
@@ -3691,7 +3671,12 @@
         };
 
         if (imgEl.complete && imgEl.naturalWidth > 0) runCheck();
-        else imgEl.addEventListener("load", runCheck, { once: true });
+        else {
+          imgEl.addEventListener("load", runCheck, { once: true });
+          if (fallbackOnTaint) {
+            imgEl.addEventListener("error", () => this.mountVideoPosterFallback(videoUrl, containerEl), { once: true });
+          }
+        }
       },
 
       _extractBrightVideoFrame(imgEl, videoUrl, containerEl, cacheKey) {
@@ -3839,7 +3824,6 @@
           const vidUrl = m.src || m.url || "";
           if (thumbSrc) {
             const img = document.createElement("img");
-            img.crossOrigin = "anonymous";
             img.src = thumbSrc;
             img.alt = "";
             img.loading = "lazy";

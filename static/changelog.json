@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.55-tokenizer",
+  "version": "v1.4.56-hotswap",
   "updated": "2026-12-16",
   "entries": [
+    {
+      "v": "v1.4.56-hotswap",
+      "date": "2026-12-16",
+      "short": "Fix broken video blip thumbnails (removed crossorigin from visible posters, since Micro.blog image hosts send no CORS headers) while keeping the CORS-free paused-video dark-frame fix on the Recent Blips card"
+    },
     {
       "v": "v1.4.55-tokenizer",
       "date": "2026-12-16",
