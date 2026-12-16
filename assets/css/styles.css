@@ -1109,8 +1109,8 @@ html.hero-swipe-hover body {
   transition: color 0.18s ease, transform 0.18s ease;
 }
 .rail-left .text-btn {
-  min-width: 24px;
-  min-height: 28px;
+  min-width: 48px;
+  min-height: 48px;
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
@@ -1255,9 +1255,9 @@ html.hero-swipe-hover body {
     gap: 4px;
   }
   .rail-left .text-btn {
-    min-width: 20px;
-    min-height: 24px;
-    padding: 2px;
+    min-width: 48px;
+    min-height: 48px;
+    padding: 0;
   }
   .scene-scrubber {
     flex: 1 1 52px;

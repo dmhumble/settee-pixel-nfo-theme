@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.51-contextwindow",
+  "version": "v1.4.52-prefill",
   "updated": "2026-12-16",
   "entries": [
+    {
+      "v": "v1.4.52-prefill",
+      "date": "2026-12-16",
+      "short": "Edge random 8-bit initial scene in settee-failover-worker with zero double-hero LCP fetch in settee-app.js, Lighthouse Accessibility 100/100 (24×24px scene rail touch targets & Gumroad ribbon aria-label), and updated single-post smoke check"
+    },
     {
       "v": "v1.4.51-contextwindow",
       "date": "2026-12-16",

@@ -887,6 +887,22 @@
           try { sessionStorage.setItem("settee_last_idx", String(requested)); } catch (_) {}
           return requested;
         }
+        const edgeId = (
+          document.documentElement.dataset.edgeScene ||
+          document.getElementById("scene-stage")?.dataset.edgeScene ||
+          ""
+        ).trim();
+        if (edgeId) {
+          const edgeIdx = SCENES.findIndex((s) => s.id === edgeId || s.slug === edgeId);
+          if (edgeIdx >= 0) {
+            try { sessionStorage.setItem("settee_last_idx", String(edgeIdx)); } catch (_) {}
+            return edgeIdx;
+          }
+        }
+        const isSubpage = window.location.pathname !== "/" && window.location.pathname !== "/index.html";
+        if (!isSubpage) {
+          return this.nextKeptIndex(0, 1);
+        }
         let prevIdx = -1;
         try { prevIdx = Number(sessionStorage.getItem("settee_last_idx") ?? -1); } catch (_) {}
         let pick = Math.floor(Math.random() * SCENES.length);
@@ -2207,12 +2223,19 @@
         const fBg = document.getElementById("footer-backdrop");
         const hFx = document.getElementById("header-fx");
         const base = s.slug;
-        const srcset = [
+        const isMobile = window.innerWidth <= 768;
+        const has720 = base === "01-bladerunner";
+        const srcsetParts = [];
+        if (has720) srcsetParts.push(`${window.SETTEE_SCENE_CDN}/${base}-720w.webp 720w`);
+        srcsetParts.push(
           `${window.SETTEE_SCENE_CDN}/${base}-1440w.webp 1440w`,
           `${window.SETTEE_SCENE_CDN}/${base}-2880w.webp 2880w`,
           `${window.SETTEE_SCENE_CDN}/${base}-3840w.webp 3840w`
-        ].join(", ");
-        const fallback = `${window.SETTEE_SCENE_CDN}/${base}-2880w.webp`;
+        );
+        const srcset = srcsetParts.join(", ");
+        const fallback = isMobile
+          ? `${window.SETTEE_SCENE_CDN}/${base}-${has720 ? "720w" : "1440w"}.webp`
+          : `${window.SETTEE_SCENE_CDN}/${base}-2880w.webp`;
 
         const trClasses = ["is-transitioning", "tr-doom", "tr-crossfade", "tr-scanline", "tr-vhs", "tr-pixel", "tr-dither", "tr-copper", "tr-plasma", "tr-crt", "tr-checker"];
         stage.classList.remove(...trClasses);
@@ -2282,7 +2305,7 @@
           else {
             this.dropPendingTransition(); // a pending sharp swap for an older scene must not land over this one
             const curSrc = hBg.getAttribute("src") || "";
-            if (s.slug !== "01-bladerunner" || !curSrc || !curSrc.includes("01-bladerunner")) {
+            if (!curSrc || !curSrc.includes(`${s.slug}-`)) {
               hBg.srcset = srcset;
               hBg.src = fallback;
             }
