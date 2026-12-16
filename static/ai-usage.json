@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-16T14:03:51.326Z",
+  "generatedAt": "2026-12-16T14:49:38.965Z",
   "date": "2026-12-16",
   "monthlySubTotalUsd": 240,
   "windows": {
     "today": {
       "label": "TODAY",
       "conversations": 1,
-      "prompts": 15,
+      "prompts": 20,
       "tokens": {
         "total": 0,
         "input": 0,
@@ -21,7 +21,7 @@
     "week": {
       "label": "WEEK",
       "conversations": 65,
-      "prompts": 176,
+      "prompts": 181,
       "tokens": {
         "total": 125907401,
         "input": 1191946,
@@ -35,7 +35,7 @@
     "month": {
       "label": "MONTH",
       "conversations": 773,
-      "prompts": 1366,
+      "prompts": 1371,
       "tokens": {
         "total": 1094908154,
         "input": 8093527,
@@ -49,7 +49,7 @@
     "year": {
       "label": "YEAR",
       "conversations": 1002,
-      "prompts": 5524,
+      "prompts": 5529,
       "tokens": {
         "total": 3619920308,
         "input": 8178928,
@@ -73,7 +73,7 @@
       "id": "antigravity",
       "name": "Antigravity (Gemini)",
       "conversations": 11,
-      "prompts": 366,
+      "prompts": 371,
       "tokens": 0
     },
     {

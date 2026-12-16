@@ -377,7 +377,7 @@
 /* 5. HLS / Video Modal: Exact Aspect-Ratio Lock + 2-Column Desktop Layout + 2-Col Recent Videos Grid */
 .media-modal-dialog.is-video-mode {
   width: fit-content;
-  max-width: min(1040px, 94vw);
+  max-width: min(1280px, 94vw);
   max-height: 90vh;
 }
 
@@ -393,7 +393,7 @@
 
 .media-modal-video-player {
   position: relative;
-  width: min(640px, 56vw, calc(min(68vh, 620px) * var(--video-ar-num, 1.7778)));
+  width: min(840px, 60vw, calc(min(78vh, 680px) * var(--video-ar-num, 1.7778)));
   aspect-ratio: var(--video-ar, 16 / 9);
   max-width: 100%;
   background: #000;
@@ -415,7 +415,7 @@
 @media (min-width: 769px) {
   .media-modal-dialog.is-video-mode {
     display: grid;
-    grid-template-columns: auto minmax(300px, 350px);
+    grid-template-columns: auto minmax(350px, 400px);
     grid-template-rows: auto auto;
     grid-template-areas:
       "head head"
@@ -434,7 +434,7 @@
     margin: 0;
     align-items: stretch;
     justify-content: stretch;
-    max-height: min(68vh, 620px);
+    max-height: min(78vh, 680px);
   }
 
   .media-modal-dialog.is-video-mode .media-modal-foot {
@@ -449,7 +449,7 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
-    overflow-y: auto;
+    overflow: hidden;
   }
 
   .media-modal-dialog.is-video-mode .media-modal-caption {
@@ -458,9 +458,13 @@
     line-height: 1.55;
     text-transform: none;
     color: var(--text);
+    flex-shrink: 0;
+    max-height: 32%;
+    overflow-y: auto;
   }
 
   .media-modal-dialog.is-video-mode .media-modal-links {
+    flex-shrink: 0;
     margin-top: auto;
     padding-top: 8px;
     border-top: 1px solid var(--rule);
@@ -502,6 +506,7 @@
   gap: 8px;
   min-height: 0;
   flex: 1 1 auto;
+  overflow: hidden;
 }
 
 .media-modal-video-rail-head {
@@ -516,16 +521,20 @@
   line-height: 1.3;
   letter-spacing: 0.12em;
   text-transform: uppercase;
+  flex-shrink: 0;
 }
 
 .media-modal-video-rail {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  grid-auto-rows: max-content;
+  align-content: start;
+  gap: 10px;
   overflow-y: auto;
   overflow-x: hidden;
-  max-height: 290px;
-  padding-right: 2px;
+  min-height: 0;
+  flex: 1 1 auto;
+  padding-right: 4px;
   scrollbar-width: thin;
   scrollbar-color: var(--rule-strong) transparent;
 }
@@ -533,9 +542,11 @@
 .video-rail-item {
   width: 100%;
   min-width: 0;
+  height: auto;
+  flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 0;
   padding: 0;
   background: rgba(18, 22, 32, 0.85);
   border: 1px solid var(--rule);
@@ -563,6 +574,7 @@
   position: relative;
   width: 100%;
   aspect-ratio: 16 / 9;
+  flex-shrink: 0;
   background: linear-gradient(135deg, rgba(20, 28, 42, 0.96), rgba(10, 12, 18, 0.98));
   overflow: hidden;
   display: flex;
@@ -600,13 +612,13 @@
 }
 
 .video-rail-label {
-  padding: 0 7px 6px;
+  display: block;
+  flex-shrink: 0;
+  padding: 6px 8px;
   font-size: 11px;
-  line-height: 1.3;
+  line-height: 1.35;
   color: var(--muted);
-  display: -webkit-box;
-  -webkit-line-clamp: 1;
-  -webkit-box-orient: vertical;
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }

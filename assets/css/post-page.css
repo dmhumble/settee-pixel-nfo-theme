@@ -375,6 +375,50 @@ body.soma-hellobar-open .post-rail-left .sidebar-sortable {
   padding-bottom: 14px;
 }
 
+/* Post header breadcrumb: HOME >> 27 APR 2026 // 13:13 */
+.post-breadcrumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.post-breadcrumb-home {
+  color: var(--accent-2);
+  text-decoration: none;
+  transition: color 0.16s ease;
+}
+
+.post-breadcrumb-home:hover,
+.post-breadcrumb-home:focus-visible {
+  color: var(--text);
+  outline: none;
+}
+
+.post-breadcrumb-sep {
+  color: var(--muted);
+  opacity: 0.65;
+  user-select: none;
+}
+
+/* Conversation section: clean scroll-margin-top so jumping clears sticky .scene-rail (46px) */
+#post-conversation.mb-conversation-wrap {
+  margin-top: 48px;
+  scroll-margin-top: 72px;
+}
+
+#post-conversation .post-conversation-head {
+  margin-top: 0;
+  margin-bottom: 18px;
+  scroll-margin-top: 72px;
+}
+
+body.soma-hellobar-open #post-conversation.mb-conversation-wrap,
+body.soma-hellobar-open #post-conversation .post-conversation-head {
+  scroll-margin-top: 104px;
+}
+
 /* Bold ~2x larger retina-crisp single-post title (respects burger TITLE FONT) */
 .single-post .post-hero-title {
   margin: 0 0 36px;
@@ -1023,9 +1067,11 @@ body.soma-hellobar-open .post-rail-left .sidebar-sortable {
   }
 }
 
-/* Related / More Signals section under single-post Conversation */
+/* Related / More Signals section placed immediately after .post-two-col */
 .related-signals-wrap {
-  margin-top: 44px;
+  margin-top: 56px;
+  padding-top: 28px;
+  border-top: 1px solid var(--rule);
 }
 .related-signals-head {
   flex-wrap: wrap;
@@ -1063,11 +1109,11 @@ body.soma-hellobar-open .post-rail-left .sidebar-sortable {
 .related-card-grid .archive-card {
   height: 100%;
   margin-bottom: 0;
-  padding: 12px 13px 10px;
+  padding: 12px 13px 12px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 10px;
+  justify-content: flex-start;
+  gap: 0;
   min-width: 0;
   break-inside: auto;
   -webkit-column-break-inside: auto;
@@ -1083,7 +1129,7 @@ body.soma-hellobar-open .post-rail-left .sidebar-sortable {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
 }
 .related-card-grid .archive-card-date {
   font-size: 11px;
@@ -1091,20 +1137,46 @@ body.soma-hellobar-open .post-rail-left .sidebar-sortable {
   letter-spacing: 0.04em;
   white-space: nowrap;
 }
-.related-card-grid .related-card-type {
-  font-size: 10px;
+.related-card-grid .related-card-open {
+  font-family: var(--font-micro, "Silkscreen", monospace);
+  font-size: 9px;
   zoom: 1;
-  color: var(--muted);
-  opacity: 0.78;
+  line-height: 1.2;
   letter-spacing: 0.06em;
+  color: var(--muted);
+  text-decoration: none;
+  padding: 2px 6px;
+  border-radius: 3px;
+  border: 1px solid var(--rule-strong);
   white-space: nowrap;
+  flex-shrink: 0;
+  transition: color 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+}
+.related-card-grid .related-card-open:hover,
+.related-card-grid .related-card-open:focus-visible,
+.related-card-grid .archive-card:hover .related-card-open {
+  color: var(--accent-2);
+  border-color: var(--accent-2);
+  background: color-mix(in srgb, var(--accent-2) 8%, transparent);
+  outline: none;
 }
 .related-card-grid .archive-media-slot {
   width: 100%;
-  margin: 2px 0 8px;
+  margin: 0 0 8px;
   aspect-ratio: 16 / 9;
-  max-height: 104px;
+  max-height: 132px;
   overflow: hidden;
+}
+.related-card-grid .archive-media-slot .blip-media-badge,
+.related-card-grid .archive-media-slot .blip-media-expand {
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+.related-card-grid .archive-card:hover .archive-media-slot .blip-media-badge,
+.related-card-grid .archive-card:hover .archive-media-slot .blip-media-expand,
+.related-card-grid .archive-card:focus-within .archive-media-slot .blip-media-badge,
+.related-card-grid .archive-card:focus-within .archive-media-slot .blip-media-expand {
+  opacity: 1;
 }
 .related-card-grid .archive-card-title {
   font-family: var(--font-micro, "Silkscreen", monospace);
@@ -1126,19 +1198,6 @@ body.soma-hellobar-open .post-rail-left .sidebar-sortable {
   -webkit-line-clamp: 2;
   overflow: hidden;
   overflow-wrap: break-word;
-}
-.related-card-grid .archive-card-foot {
-  margin-top: auto;
-  padding-top: 8px;
-  border-top: 1px solid var(--rule);
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-}
-.related-card-grid .archive-card-arrow {
-  font-size: 11px;
-  zoom: 1;
-  padding: 3px 8px;
 }
 
 @media (max-width: 760px) {

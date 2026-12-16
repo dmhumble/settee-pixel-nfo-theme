@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.49-beamsearch",
+  "version": "v1.4.50-attention",
   "updated": "2026-12-16",
   "entries": [
+    {
+      "v": "v1.4.50-attention",
+      "date": "2026-12-16",
+      "short": "Larger 16:9 desktop Video modal with un-squished scrollable Recent Videos grid, HOME >> post breadcrumb, clean // CONVERSATION jump target, decluttered More Signals cards with top-right Silkscreen OPEN ↗ & hover-only badges, and full-width More Signals so the sticky left sidebar naturally unsticks"
+    },
     {
       "v": "v1.4.49-beamsearch",
       "date": "2026-12-16",

@@ -75,10 +75,16 @@
     } else {
       // Graceful fallback when post has no sections/headings
       var conv = document.getElementById("post-conversation");
+      var convHeading = document.getElementById("post-conversation-heading") || conv;
       var topLink = document.createElement("a");
       topLink.href = "#post-article-root";
       topLink.textContent = "dispatch";
       topLink.className = "post-toc-link active";
+      topLink.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        history.replaceState(null, "", "#post-article-root");
+      });
       toc.appendChild(topLink);
 
       if (conv) {
@@ -86,6 +92,11 @@
         convLink.href = "#post-conversation";
         convLink.textContent = "conversation";
         convLink.className = "post-toc-link";
+        convLink.addEventListener("click", function (ev) {
+          ev.preventDefault();
+          convHeading.scrollIntoView({ behavior: "smooth", block: "start" });
+          history.replaceState(null, "", "#post-conversation");
+        });
         toc.appendChild(convLink);
       } else {
         var note = document.createElement("div");
@@ -397,13 +408,10 @@
         var summary = conciseSummary(it.text, it.title);
         var titleHtml = it.title ? '<h3 class="archive-card-title"><a href="' + esc(itemUrl) + '">' + esc(it.title.toLowerCase()) + '</a></h3>' : '';
         var bodyHtml = summary ? '<p class="archive-card-body">' + esc(summary.toLowerCase()) + '</p>' : '';
-        var typeTag = it.mType && it.mType !== "TEXT" ? it.mType : "NOTE";
         return '<article class="archive-card related-card"><div class="related-card-top">'
           + '<div class="related-card-meta"><time class="micro archive-card-date">' + esc(it.date) + '</time>'
-          + '<span class="micro related-card-type">' + esc(typeTag) + '</span></div>'
+          + '<a href="' + esc(itemUrl) + '" class="related-card-open micro">OPEN ↗</a></div>'
           + mediaHtml + titleHtml + bodyHtml
-          + '</div><div class="archive-card-foot">'
-          + '<a href="' + esc(itemUrl) + '" class="archive-card-arrow micro">OPEN ↗</a>'
           + '</div></article>';
       }).join("");
       if (window.app && typeof window.app.initDitherThumbFallbacks === "function") {

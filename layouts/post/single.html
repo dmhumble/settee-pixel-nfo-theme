@@ -158,9 +158,13 @@ window.SETTEE_DATA = {
   <!-- RIGHT COLUMN: MAIN BLOG POST (full spacious column matching homepage Rantings width) -->
   <article class="single-post h-entry" id="post-article-root">
     <div class="section-head">
-      <a class="section-kicker micro u-url" href="{{ .Permalink }}" style="text-decoration:none;">
-        <time class="dt-published" datetime="{{ .Date.Format "2006-01-02T15:04:05Z07:00" }}">{{ .Date.Format "02 Jan 2006 // 15:04" | upper }}</time>
-      </a>
+      <nav class="post-breadcrumb micro" aria-label="Breadcrumb">
+        <a class="post-breadcrumb-home" href="{{ "/" | relURL }}">HOME</a>
+        <span class="post-breadcrumb-sep" aria-hidden="true">&gt;&gt;</span>
+        <a class="section-kicker u-url" href="{{ .Permalink }}" style="text-decoration:none;">
+          <time class="dt-published" datetime="{{ .Date.Format "2006-01-02T15:04:05Z07:00" }}">{{ .Date.Format "02 Jan 2006 // 15:04" | upper }}</time>
+        </a>
+      </nav>
       <div class="post-head-actions">
         <details class="post-ai-menu">
           <summary class="text-btn micro post-ai-trigger" aria-label="Markdown and AI actions">ASK AI ▾</summary>
@@ -192,31 +196,10 @@ window.SETTEE_DATA = {
 
     {{ if .Site.Params.include_conversation }}
     <section class="mb-conversation-wrap" id="post-conversation" aria-label="Conversation">
-      <div class="section-head" style="margin-top:48px;margin-bottom:18px;">
+      <div class="section-head post-conversation-head" id="post-conversation-heading">
         <span class="section-kicker micro"><strong>//</strong> CONVERSATION</span>
       </div>
       <script type="text/javascript" src="https://micro.blog/conversation.js?url={{ .Permalink }}"></script>
-    </section>
-    {{ end }}
-
-    {{- /* Related / More Signals discovery deck under Conversation (cached shared pool via Hugo Pipes) */ -}}
-    {{- $curPerm := .Permalink -}}
-    {{- $curMonth := .Date.Format "2006-01" -}}
-    {{- $curM := partialCached "card_media.html" . .Permalink -}}
-    {{- $curType := cond (ne $curM.type "") $curM.type "TEXT" -}}
-    {{- $relPool := partialCached "related-pool.html" . -}}
-    {{ if gt $relPool.count 0 }}
-    <section class="related-signals-wrap" id="post-related-signals" aria-label="More Signals" data-related-url="{{ $relPool.url }}" data-cur-url="{{ $curPerm }}" data-cur-month="{{ $curMonth }}" data-cur-media="{{ $curType }}">
-      <div class="section-head related-signals-head">
-        <span class="section-kicker micro"><strong>//</strong> MORE SIGNALS</span>
-        <div class="filter-row micro related-switcher" id="related-switcher" role="tablist" aria-label="Filter related posts">
-          <button type="button" class="text-btn micro related-tab" data-rel-mode="month" role="tab">SAME MONTH</button>
-          <button type="button" class="text-btn micro related-tab" data-rel-mode="media" role="tab">SAME MEDIA</button>
-          <button type="button" class="text-btn micro related-tab" data-rel-mode="random" role="tab">RANDOM</button>
-          <button type="button" class="text-btn micro related-tab" data-rel-mode="latest" role="tab">LATEST</button>
-        </div>
-      </div>
-      <div class="archive-card-grid related-card-grid" id="related-card-grid"></div>
     </section>
     {{ end }}
   </article>
@@ -229,6 +212,27 @@ window.SETTEE_DATA = {
     <button type="button" class="post-blip-toast-close micro" id="post-blip-toast-close" aria-label="Dismiss new blip notice">×</button>
   </div>
 </div>
+
+{{- /* Related / More Signals discovery deck placed directly after .post-two-col so sticky sidebar unsticks naturally */ -}}
+{{- $curPerm := .Permalink -}}
+{{- $curMonth := .Date.Format "2006-01" -}}
+{{- $curM := partialCached "card_media.html" . .Permalink -}}
+{{- $curType := cond (ne $curM.type "") $curM.type "TEXT" -}}
+{{- $relPool := partialCached "related-pool.html" . -}}
+{{ if gt $relPool.count 0 }}
+<section class="related-signals-wrap" id="post-related-signals" aria-label="More Signals" data-related-url="{{ $relPool.url }}" data-cur-url="{{ $curPerm }}" data-cur-month="{{ $curMonth }}" data-cur-media="{{ $curType }}">
+  <div class="section-head related-signals-head">
+    <span class="section-kicker micro"><strong>//</strong> MORE SIGNALS</span>
+    <div class="filter-row micro related-switcher" id="related-switcher" role="tablist" aria-label="Filter related posts">
+      <button type="button" class="text-btn micro related-tab" data-rel-mode="month" role="tab">SAME MONTH</button>
+      <button type="button" class="text-btn micro related-tab" data-rel-mode="media" role="tab">SAME MEDIA</button>
+      <button type="button" class="text-btn micro related-tab" data-rel-mode="random" role="tab">RANDOM</button>
+      <button type="button" class="text-btn micro related-tab" data-rel-mode="latest" role="tab">LATEST</button>
+    </div>
+  </div>
+  <div class="archive-card-grid related-card-grid" id="related-card-grid"></div>
+</section>
+{{ end }}
 
 {{- $postJs := resources.Get "js/post-page.js" | js.Build (dict "minify" true "target" "es2020") | fingerprint -}}
 <script src="{{ $postJs.RelPermalink }}" integrity="{{ $postJs.Data.Integrity }}" defer></script>
