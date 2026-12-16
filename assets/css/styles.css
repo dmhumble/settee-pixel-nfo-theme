@@ -3962,6 +3962,22 @@ select:hover, select:focus {
   border: 2px solid var(--rule-strong);
   color: var(--accent-2);
 }
+.cmdk-badge.cmdk-badge-section {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--rule-strong));
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+.cmdk-section-arrow {
+  color: var(--muted);
+  margin: 0 2px;
+}
+.cmdk-section-heading {
+  color: var(--accent-2);
+  font-weight: 500;
+}
+[data-tone="paper"] .cmdk-section-heading {
+  color: var(--accent);
+}
 .cmdk-item-text {
   min-width: 0;
   display: flex;

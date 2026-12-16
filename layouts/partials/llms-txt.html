@@ -1,12 +1,7 @@
 {{- /* Dynamic /llms.txt and /llms-full.txt published ONCE per build via partialCached + Hugo Pipes.
      100% Micro.blog Hugo 0.158+ compatible (zero config.json output format changes). */ -}}
 {{- $base := strings.TrimSuffix "/" (.Site.BaseURL | default "https://sett.ee") -}}
-{{- $datedPosts := slice -}}
-{{- range .Site.RegularPages -}}
-  {{- if and (not (in .RelPermalink "/replies/")) (findRE "^/[0-9]{4}/" .RelPermalink) -}}
-    {{- $datedPosts = $datedPosts | append . -}}
-  {{- end -}}
-{{- end -}}
+{{- $datedPosts := partialCached "dated-posts.html" . -}}
 {{- $essays := where $datedPosts "Title" "!=" "" -}}
 {{- $blips := where $datedPosts "Title" "" -}}
 {{- $topEssays := $essays | first 20 -}}

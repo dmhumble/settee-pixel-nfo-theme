@@ -1,0 +1,9 @@
+{{- /* Shared cached list of dated regular posts (excluding /replies/), sorted newest first.
+     Evaluated ONCE per Hugo build via partialCached instead of re-running RegularPages regex loops. */ -}}
+{{- $dated := slice -}}
+{{- range .Site.RegularPages.ByDate.Reverse -}}
+  {{- if and (not (in .RelPermalink "/replies/")) (findRE "^/[0-9]{4}/" .RelPermalink) -}}
+    {{- $dated = $dated | append . -}}
+  {{- end -}}
+{{- end -}}
+{{- return $dated -}}

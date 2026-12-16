@@ -1,11 +1,6 @@
 {{- /* Cached 25-blip dataset builder (runs ONCE per build via partialCached).
      Returns dict: json (JSON array string), count (int), first (dict or nil) */ -}}
-{{- $datedPosts := slice -}}
-{{- range .Site.RegularPages -}}
-  {{- if and (not (in .RelPermalink "/replies/")) (findRE "^/[0-9]{4}/" .RelPermalink) -}}
-    {{- $datedPosts = $datedPosts | append . -}}
-  {{- end -}}
-{{- end -}}
+{{- $datedPosts := partialCached "dated-posts.html" . -}}
 {{- $blips := where $datedPosts "Title" "" | first 25 -}}
 {{- $items := slice -}}
 {{- $first := false -}}

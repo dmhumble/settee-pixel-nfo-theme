@@ -1,0 +1,8 @@
+{{- $dest := .Destination -}}
+{{- if and (findRE `^https?://` $dest) (not (findRE `^https?://(www\.)?sett\.ee(/|$)` $dest)) -}}
+  {{- $existing := .Page.Store.Get "outboundLinks" | default slice -}}
+  {{- if not (in $existing $dest) -}}
+    {{- .Page.Store.Set "outboundLinks" ($existing | append $dest) -}}
+  {{- end -}}
+{{- end -}}
+<a href="{{ $dest | safeURL }}"{{- with .Title }} title="{{ . }}"{{- end }}>{{ .Text | safeHTML }}</a>{{- "" -}}

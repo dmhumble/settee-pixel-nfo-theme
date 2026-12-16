@@ -1,11 +1,6 @@
 {{- /* Cached 81-post related pool emitted ONCE per build as a fingerprinted JSON asset via Hugo Pipes.
      Zero config.json output format changes required (100% Micro.blog Hugo 0.158+ compatible). */ -}}
-{{- $datedPosts := slice -}}
-{{- range .Site.RegularPages -}}
-  {{- if and (not (in .RelPermalink "/replies/")) (findRE "^/[0-9]{4}/" .RelPermalink) -}}
-    {{- $datedPosts = $datedPosts | append . -}}
-  {{- end -}}
-{{- end -}}
+{{- $datedPosts := partialCached "dated-posts.html" . -}}
 {{- $pool := $datedPosts | first 81 -}}
 {{- $items := slice -}}
 {{- range $p := $pool -}}

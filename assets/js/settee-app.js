@@ -3449,32 +3449,6 @@
         if (closeBtn) closeBtn.onclick = () => this.closeMediaModal();
         if (prevBtn) prevBtn.onclick = () => this.stepModalBlip(-1);
         if (nextBtn) nextBtn.onclick = () => this.stepModalBlip(1);
-        const dialog = modal.querySelector(".media-modal-dialog");
-        if (dialog && !dialog.dataset.tiltBound) {
-          dialog.dataset.tiltBound = "1";
-          const resetTilt = () => {
-            dialog.style.removeProperty("--tilt-x");
-            dialog.style.removeProperty("--tilt-y");
-            dialog.style.removeProperty("--sheen-x");
-            dialog.style.removeProperty("--sheen-y");
-          };
-          dialog.addEventListener("pointermove", (e) => {
-            if (!this.modalOpen || e.pointerType !== "mouse") return;
-            if (!window.matchMedia("(min-width: 769px) and (hover: hover) and (prefers-reduced-motion: no-preference)").matches) return;
-            const r = dialog.getBoundingClientRect();
-            if (!r.width || !r.height) return;
-            const px = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
-            const py = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
-            const tiltY = ((px - 0.5) * 3.2).toFixed(2);
-            const tiltX = ((0.5 - py) * 2.8).toFixed(2);
-            dialog.style.setProperty("--tilt-x", `${tiltX}deg`);
-            dialog.style.setProperty("--tilt-y", `${tiltY}deg`);
-            dialog.style.setProperty("--sheen-x", `${(px * 100).toFixed(1)}%`);
-            dialog.style.setProperty("--sheen-y", `${(py * 100).toFixed(1)}%`);
-          }, { passive: true });
-          dialog.addEventListener("pointerleave", resetTilt, { passive: true });
-          this._resetModalTilt = resetTilt;
-        }
         window.addEventListener("keydown", (e) => {
           if (e.key === "Escape" && this.modalOpen) this.closeMediaModal();
         });
@@ -3917,7 +3891,6 @@
           try { this._modalHls.destroy(); } catch (_) {}
           this._modalHls = null;
         }
-        if (this._resetModalTilt) this._resetModalTilt();
         this.modalOpen = false;
         modal.classList.remove("is-open");
         modal.setAttribute("aria-hidden", "true");
@@ -4484,6 +4457,58 @@
           }
           if (postMatches.length) groups.push({ label: "ESSAYS & BLIPS", items: postMatches });
 
+          // 2b. Section Headings from /search-index.json (h: [{ id, t }])
+          if (tokens.length) {
+            const sectionMatches = [];
+            const maxSections = 8;
+            for (let i = 0; i < indexArr.length && sectionMatches.length < maxSections; i++) {
+              const it = indexArr[i];
+              if (!it || !it.u || !Array.isArray(it.h) || !it.h.length) continue;
+              for (let j = 0; j < it.h.length && sectionMatches.length < maxSections; j++) {
+                const hd = it.h[j];
+                if (!hd || !hd.id || !hd.t) continue;
+                const headingText = String(hd.t).trim();
+                const headingLower = headingText.toLowerCase();
+                if (!headingText) continue;
+                if (!tokens.some((tok) => headingLower.includes(tok))) continue;
+                if (!matchesTokens(`${it.t || ""} ${headingText}`, tokens)) continue;
+                const rawId = String(hd.id).replace(/^#/, "").trim();
+                if (!rawId) continue;
+                sectionMatches.push({
+                  group: "SECTIONS",
+                  badge: "SECTION",
+                  badgeClass: "cmdk-badge-section",
+                  itemClass: "is-section",
+                  title: it.t || it.u,
+                  sectionHeading: headingText,
+                  meta: [it.d, `#${rawId}`].filter(Boolean).join(" · "),
+                  run: () => {
+                    closeCmdk();
+                    const targetUrl = this.safeNavUrl(it.u);
+                    if (!targetUrl) return;
+                    const baseUrl = targetUrl.split("#")[0];
+                    const deepUrl = `${baseUrl}#${encodeURIComponent(rawId)}`;
+                    try {
+                      const parsed = new URL(deepUrl, window.location.origin);
+                      if (parsed.origin === window.location.origin && parsed.pathname === window.location.pathname) {
+                        const anchor = document.getElementById(rawId);
+                        if (anchor) {
+                          anchor.scrollIntoView({ behavior: "smooth", block: "start" });
+                          if (window.history && window.history.replaceState) {
+                            window.history.replaceState(null, "", parsed.pathname + parsed.search + parsed.hash);
+                          }
+                          return;
+                        }
+                      }
+                    } catch (_) {}
+                    window.location.href = deepUrl;
+                  }
+                });
+              }
+            }
+            if (sectionMatches.length) groups.push({ label: "SECTIONS", items: sectionMatches });
+          }
+
           // 3. All 365 Pixel-Art Scenes (app.scenes)
           const scenes = Array.isArray(this.scenes) ? this.scenes : SCENES;
           const sceneMatches = [];
@@ -4535,13 +4560,13 @@
 
               const btn = document.createElement("button");
               btn.type = "button";
-              btn.className = "cmdk-item";
+              btn.className = item.itemClass ? `cmdk-item ${item.itemClass}` : "cmdk-item";
               btn.setAttribute("role", "option");
               btn.setAttribute("aria-selected", "false");
               btn.dataset.cmdkIdx = String(itemIdx);
 
               const badge = document.createElement("span");
-              badge.className = "cmdk-badge micro";
+              badge.className = item.badgeClass ? `cmdk-badge micro ${item.badgeClass}` : "cmdk-badge micro";
               badge.textContent = item.badge;
 
               const textWrap = document.createElement("span");
@@ -4550,6 +4575,16 @@
               const titleEl = document.createElement("span");
               titleEl.className = "cmdk-item-title";
               titleEl.textContent = item.title;
+              if (item.sectionHeading) {
+                const arrow = document.createElement("span");
+                arrow.className = "cmdk-section-arrow";
+                arrow.textContent = " → ";
+                const headingEl = document.createElement("span");
+                headingEl.className = "cmdk-section-heading";
+                headingEl.textContent = `#${item.sectionHeading}`;
+                titleEl.appendChild(arrow);
+                titleEl.appendChild(headingEl);
+              }
               textWrap.appendChild(titleEl);
 
               if (item.meta) {

@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.50-attention",
+  "version": "v1.4.51-contextwindow",
   "updated": "2026-12-16",
   "entries": [
+    {
+      "v": "v1.4.51-contextwindow",
+      "date": "2026-12-16",
+      "short": "Hugo v0.158 AI/build upgrades (SSR Reading TOC & Cmd+K #section deep-links, 3-tier semantic RELATED More Signals & index.md frontmatter across 623 posts, /feed.json markdown_url via jsonify noHTMLEscape, shared dated-posts.html + Goldmark render hooks + JSON-LD citations, css.Build + js.Build defines + try guards), collapsed WHOOP // RECOVERY sidebar card & removed fake 3D modal tilt"
+    },
     {
       "v": "v1.4.50-attention",
       "date": "2026-12-16",

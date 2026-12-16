@@ -10,6 +10,67 @@ window.SETTEE_DATA = {
 };
 </script>
 
+{{- /* Extract h2/h3 headings from .Fragments.Headings for SSR Reading TOC & index.md frontmatter */ -}}
+{{- $ssrHeadings := slice -}}
+{{- range .Fragments.Headings -}}
+  {{- if and (ge .Level 2) (le .Level 3) .ID -}}
+    {{- $ssrHeadings = $ssrHeadings | append (dict "level" .Level "id" .ID "title" (.Title | plainify | htmlUnescape | strings.TrimSpace)) -}}
+  {{- end -}}
+  {{- range .Headings -}}
+    {{- if and (ge .Level 2) (le .Level 3) .ID -}}
+      {{- $ssrHeadings = $ssrHeadings | append (dict "level" .Level "id" .ID "title" (.Title | plainify | htmlUnescape | strings.TrimSpace)) -}}
+    {{- end -}}
+    {{- range .Headings -}}
+      {{- if and (ge .Level 2) (le .Level 3) .ID -}}
+        {{- $ssrHeadings = $ssrHeadings | append (dict "level" .Level "id" .ID "title" (.Title | plainify | htmlUnescape | strings.TrimSpace)) -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- /* Semantically related dated posts: Hugo .Related -> category intersect -> topic keyword match */ -}}
+{{- $curPerm := .Permalink -}}
+{{- $datedAll := partialCached "dated-posts.html" . -}}
+{{- $relatedDated := slice -}}
+{{- $seenRel := slice $curPerm -}}
+{{- range (.Site.RegularPages.Related .) -}}
+  {{- if and (not (in $seenRel .Permalink)) (not (in .RelPermalink "/replies/")) (findRE "^/[0-9]{4}/" .RelPermalink) -}}
+    {{- $relatedDated = $relatedDated | append . -}}
+    {{- $seenRel = $seenRel | append .Permalink -}}
+  {{- end -}}
+{{- end -}}
+{{- if and (lt (len $relatedDated) 9) .Params.categories -}}
+  {{- range (where $datedAll "Params.categories" "intersect" .Params.categories) -}}
+    {{- if and (lt (len $relatedDated) 9) (not (in $seenRel .Permalink)) -}}
+      {{- $relatedDated = $relatedDated | append . -}}
+      {{- $seenRel = $seenRel | append .Permalink -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- if lt (len $relatedDated) 9 -}}
+  {{- $seedText := .Title | default (.Plain | htmlUnescape | truncate 140) | lower -}}
+  {{- $rawWords := findRE `[a-z]{5,}` $seedText -}}
+  {{- $stops := slice "about" "after" "again" "being" "could" "every" "first" "found" "going" "great" "https" "maybe" "might" "never" "other" "quite" "really" "right" "should" "since" "still" "their" "there" "these" "thing" "things" "think" "those" "today" "using" "where" "which" "while" "would" "years" "yesterday" -}}
+  {{- $kw := slice -}}
+  {{- range $w := $rawWords -}}
+    {{- if and (lt (len $kw) 8) (not (in $stops $w)) (not (in $kw $w)) -}}
+      {{- $kw = $kw | append $w -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if gt (len $kw) 0 -}}
+    {{- $kwRe := printf `(?i)\b(%s)\b` (delimit $kw "|") -}}
+    {{- range ($datedAll | first 120) -}}
+      {{- if and (lt (len $relatedDated) 9) (not (in $seenRel .Permalink)) -}}
+        {{- $hay := printf "%s %s" .Title (.Plain | truncate 180) -}}
+        {{- if findRE $kwRe $hay 1 -}}
+          {{- $relatedDated = $relatedDated | append . -}}
+          {{- $seenRel = $seenRel | append .Permalink -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
 {{- /* Publish clean per-post Markdown twin at <post-path-without-.html>/index.md */ -}}
 {{- $mdBase := .RelPermalink | strings.TrimPrefix "/" | strings.TrimSuffix "/" | strings.TrimSuffix ".html" -}}
 {{- $mdRelPath := printf "%s/index.md" $mdBase -}}
@@ -25,6 +86,20 @@ window.SETTEE_DATA = {
 -}}
 {{- with .Params.categories -}}
   {{- $mdLines = $mdLines | append (printf "categories: %s" (. | jsonify)) -}}
+{{- end -}}
+{{- if gt (len $ssrHeadings) 0 -}}
+  {{- $mdLines = $mdLines | append "headings:" -}}
+  {{- range $ssrHeadings -}}
+    {{- $mdLines = $mdLines | append (printf "  - id: %s" (.id | jsonify)) (printf "    title: %s" (.title | jsonify)) (printf "    level: %d" .level) -}}
+  {{- end -}}
+{{- end -}}
+{{- $mdRelated := $relatedDated | first 5 -}}
+{{- if gt (len $mdRelated) 0 -}}
+  {{- $mdLines = $mdLines | append "related:" -}}
+  {{- range $mdRelated -}}
+    {{- $rt := .Title | default (.Summary | plainify | htmlUnescape | strings.TrimSpace | truncate 70) | htmlUnescape | strings.TrimSpace -}}
+    {{- $mdLines = $mdLines | append (printf "  - title: %s" ($rt | jsonify)) (printf "    url: %s" (.Permalink | jsonify)) -}}
+  {{- end -}}
 {{- end -}}
 {{- $mdLines = $mdLines | append "---" "" (.RawContent | replaceRE "(?s)<!--.*?-->" "" | strings.TrimSpace) "" -}}
 {{- $mdRes := resources.FromString $mdRelPath (delimit $mdLines "\n") -}}
@@ -51,7 +126,17 @@ window.SETTEE_DATA = {
         <div class="post-read-progress" aria-hidden="true">
           <div class="post-read-progress-fill" id="post-read-progress-fill"></div>
         </div>
-        <nav id="post-toc-nav" class="post-toc-nav" aria-label="Chapters"></nav>
+        <nav id="post-toc-nav" class="post-toc-nav" aria-label="Chapters"{{- if gt (len $ssrHeadings) 0 }} data-ssr-toc="1"{{- end }}>
+          {{- if gt (len $ssrHeadings) 0 }}
+          <div class="post-toc-label micro">CHAPTERS</div>
+          {{- range $i, $h := $ssrHeadings }}
+          <a href="#{{ $h.id }}" class="post-toc-link{{ if eq $h.level 3 }} is-sub{{ end }}{{ if eq $i 0 }} active{{ end }}">{{ $h.title | lower }}</a>
+          {{- end }}
+          {{- if .Site.Params.include_conversation }}
+          <a href="#post-conversation" class="post-toc-link" data-toc-conv="1">conversation</a>
+          {{- end }}
+          {{- end }}
+        </nav>
         {{- with .Params.categories }}
         <div class="post-rail-tags">
           <div class="micro" style="color:var(--muted);margin-bottom:6px;">FILED UNDER</div>
@@ -71,7 +156,10 @@ window.SETTEE_DATA = {
       <!-- Reorderable Block 1: AI Usage & Cost (collapsed by default) -->
       {{ partial "ai-usage-card.html" . }}
 
-      <!-- Reorderable Block 2: Minimal 8-bit SomaFM Radio Player -->
+      <!-- Reorderable Block 2: WHOOP Recovery (collapsed by default) -->
+      {{ partial "whoop-card.html" . }}
+
+      <!-- Reorderable Block 3: Minimal 8-bit SomaFM Radio Player -->
       <div class="sidebar-block soma-player-card" id="soma-card" data-block-id="somafm" draggable="true" role="region" aria-label="SomaFM Radio Player">
         <div class="soma-head">
           <span class="section-kicker micro soma-kicker">
@@ -214,16 +302,46 @@ window.SETTEE_DATA = {
 </div>
 
 {{- /* Related / More Signals discovery deck placed directly after .post-two-col so sticky sidebar unsticks naturally */ -}}
-{{- $curPerm := .Permalink -}}
 {{- $curMonth := .Date.Format "2006-01" -}}
 {{- $curM := partialCached "card_media.html" . .Permalink -}}
 {{- $curType := cond (ne $curM.type "") $curM.type "TEXT" -}}
 {{- $relPool := partialCached "related-pool.html" . -}}
-{{ if gt $relPool.count 0 }}
+{{- $relSeed := slice -}}
+{{- range $p := ($relatedDated | first 9) -}}
+  {{- $rawPlain := $p.Plain | htmlUnescape | replaceRE `https?://\S+` "" | replaceRE `\s+` " " | strings.TrimSpace -}}
+  {{- $plain := $rawPlain | truncate 96 -}}
+  {{- $pm := partialCached "card_media.html" $p $p.Permalink -}}
+  {{- $mType := cond (ne $pm.type "") $pm.type "TEXT" -}}
+  {{- $thumb := $pm.thumb -}}
+  {{- if $thumb -}}
+    {{- if or (hasPrefix $thumb "https://micro.blog/photos/") (hasPrefix $thumb "http://micro.blog/photos/") -}}
+      {{- $thumb = replaceRE `/photos/[^/]+/` "/photos/600x/" $thumb -}}
+    {{- else if and (or (hasPrefix $thumb "https://") (hasPrefix $thumb "http://")) (not (in $thumb "i.ytimg.com")) (not (hasPrefix $thumb "http://localhost")) (not (hasPrefix $thumb "http://127.0.0.1")) -}}
+      {{- $thumb = printf "https://micro.blog/photos/600x/%s" ($thumb | urlquery) -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $relSeed = $relSeed | append (dict
+    "url" $p.Permalink
+    "date" ($p.Date.Format "02 JAN 2006")
+    "month" ($p.Date.Format "2006-01")
+    "title" ($p.Title | htmlUnescape)
+    "text" $plain
+    "mType" $mType
+    "mSrc" $pm.src
+    "mThumb" $thumb
+  ) -}}
+{{- end -}}
+{{ if or (gt $relPool.count 0) (gt (len $relSeed) 0) }}
 <section class="related-signals-wrap" id="post-related-signals" aria-label="More Signals" data-related-url="{{ $relPool.url }}" data-cur-url="{{ $curPerm }}" data-cur-month="{{ $curMonth }}" data-cur-media="{{ $curType }}">
+  {{- if gt (len $relSeed) 0 }}
+  <script type="application/json" id="post-related-seed">{{ $relSeed | jsonify | safeJS }}</script>
+  {{- end }}
   <div class="section-head related-signals-head">
     <span class="section-kicker micro"><strong>//</strong> MORE SIGNALS</span>
     <div class="filter-row micro related-switcher" id="related-switcher" role="tablist" aria-label="Filter related posts">
+      {{- if gt (len $relSeed) 0 }}
+      <button type="button" class="text-btn micro related-tab" data-rel-mode="related" role="tab">RELATED</button>
+      {{- end }}
       <button type="button" class="text-btn micro related-tab" data-rel-mode="month" role="tab">SAME MONTH</button>
       <button type="button" class="text-btn micro related-tab" data-rel-mode="media" role="tab">SAME MEDIA</button>
       <button type="button" class="text-btn micro related-tab" data-rel-mode="random" role="tab">RANDOM</button>

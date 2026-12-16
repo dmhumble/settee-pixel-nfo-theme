@@ -1,12 +1,8 @@
 {{- /* Unified /search-index.json emitted ONCE per build via partialCached + Hugo Pipes.
      Powers client Cmd+K command palette (lazy-loaded on first open) and agent lookup.
-     Schema: [{t, u, m, d, c, s, k}] = title, url, mdUrl, date, categories, snippet, kind ("post"|"blip"). */ -}}
-{{- $datedPosts := slice -}}
-{{- range .Site.RegularPages -}}
-  {{- if and (not (in .RelPermalink "/replies/")) (findRE "^/[0-9]{4}/" .RelPermalink) -}}
-    {{- $datedPosts = $datedPosts | append . -}}
-  {{- end -}}
-{{- end -}}
+     Schema: [{t, u, m, d, c, s, k, h?}] = title, url, mdUrl, date, categories, snippet, kind ("post"|"blip"),
+     h (optional array on posts): [{id, t}] section headings from Hugo .Fragments.Headings. */ -}}
+{{- $datedPosts := partialCached "dated-posts.html" . -}}
 {{- $essays := where $datedPosts "Title" "!=" "" -}}
 {{- $blips := where $datedPosts "Title" "" | first 100 -}}
 {{- $items := slice -}}
@@ -15,7 +11,25 @@
   {{- $mdBase := $p.RelPermalink | strings.TrimPrefix "/" | strings.TrimSuffix "/" | strings.TrimSuffix ".html" -}}
   {{- $snippet := $p.Plain | htmlUnescape | strings.TrimSpace | replaceRE "\\s+" " " | truncate 140 -}}
   {{- $cats := $p.Params.categories | default (slice) -}}
-  {{- $items = $items | append (dict
+  {{- $headings := slice -}}
+  {{- with $p.Fragments -}}
+    {{- range .Headings -}}
+      {{- if and .ID .Title (lt (len $headings) 20) -}}
+        {{- $headings = $headings | append (dict "id" .ID "t" (.Title | plainify | htmlUnescape | strings.TrimSpace)) -}}
+      {{- end -}}
+      {{- range .Headings -}}
+        {{- if and .ID .Title (lt (len $headings) 20) -}}
+          {{- $headings = $headings | append (dict "id" .ID "t" (.Title | plainify | htmlUnescape | strings.TrimSpace)) -}}
+        {{- end -}}
+        {{- range .Headings -}}
+          {{- if and .ID .Title (lt (len $headings) 20) -}}
+            {{- $headings = $headings | append (dict "id" .ID "t" (.Title | plainify | htmlUnescape | strings.TrimSpace)) -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $entry := dict
     "t" ($p.Title | htmlUnescape | strings.TrimSpace)
     "u" $p.RelPermalink
     "m" (printf "/%s/index.md" $mdBase)
@@ -23,7 +37,11 @@
     "c" $cats
     "s" $snippet
     "k" "post"
-  ) -}}
+  -}}
+  {{- if gt (len $headings) 0 -}}
+    {{- $entry = merge $entry (dict "h" $headings) -}}
+  {{- end -}}
+  {{- $items = $items | append $entry -}}
 {{- end -}}
 
 {{- range $p := $blips -}}
@@ -41,5 +59,5 @@
   ) -}}
 {{- end -}}
 
-{{- $res := resources.FromString "search-index.json" ($items | jsonify) -}}
+{{- $res := resources.FromString "search-index.json" ($items | jsonify (dict "noHTMLEscape" true)) -}}
 {{- $res.Publish -}}

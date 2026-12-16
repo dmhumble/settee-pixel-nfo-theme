@@ -1,0 +1,6 @@
+{{- .Page.Store.Set "hasCode" true -}}
+{{- if .Type -}}
+  {{- transform.Highlight .Inner .Type .Options -}}
+{{- else -}}
+<pre><code>{{ .Inner }}</code></pre>
+{{- end -}}

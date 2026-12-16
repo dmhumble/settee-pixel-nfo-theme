@@ -1,34 +1,36 @@
+{{- $base := strings.TrimSuffix "/" (.Site.BaseURL | default "https://sett.ee") -}}
 {
 	"version": "https://jsonfeed.org/version/1.1",
-	"title": {{ .Site.Title | jsonify }},
-	"icon": "{{ .Site.Params.author.avatar }}",
-	"home_page_url": "{{ .Site.BaseURL }}",
-	"feed_url": "{{ .Site.BaseURL }}feed.json",
+	"title": {{ .Site.Title | jsonify (dict "noHTMLEscape" true) }},
+	"icon": {{ .Site.Params.author.avatar | jsonify (dict "noHTMLEscape" true) }},
+	"home_page_url": {{ .Site.BaseURL | jsonify (dict "noHTMLEscape" true) }},
+	"feed_url": {{ (printf "%s/feed.json" $base) | jsonify (dict "noHTMLEscape" true) }},
 	"items": [
 		{{- $list := first 25 (where .Site.Pages "Type" "post") -}}
 		{{- $len := (len $list) -}}
 		{{ range $index, $value := $list }}
+			{{- $mdBase := .RelPermalink | strings.TrimPrefix "/" | strings.TrimSuffix "/" | strings.TrimSuffix ".html" -}}
+			{{- $mdUrl := printf "%s/%s/index.md" $base $mdBase -}}
 			{
 				{{ if .Params.guid -}}
-				"id": "{{ .Params.guid }}",
+				"id": {{ .Params.guid | jsonify (dict "noHTMLEscape" true) }},
 				{{- else -}}
-				"id": "{{ .Permalink }}",
+				"id": {{ .Permalink | jsonify (dict "noHTMLEscape" true) }},
 				{{- end }}
 				{{ if .Title -}}
-				"title": {{ .Title | jsonify }},
+				"title": {{ .Title | jsonify (dict "noHTMLEscape" true) }},
 				{{- end -}}
-				{{- $s := .Content | jsonify -}}
-				{{- $s := replace $s "\\u003c" "<" -}}
-				{{- $s := replace $s "\\u003e" ">" -}}
-				{{- $s := replace $s "\\u0026" "&" }}
-				"content_html": {{ $s }},
-				"content_text": {{ .Plain | htmlUnescape | strings.TrimSpace | jsonify }},
-				{{ if .Params.custom_summary }}"summary": {{ .Summary | plainify | htmlUnescape | jsonify }},{{ end }}
+				"content_html": {{ .Content | jsonify (dict "noHTMLEscape" true) }},
+				"content_text": {{ .Plain | htmlUnescape | strings.TrimSpace | jsonify (dict "noHTMLEscape" true) }},
+				{{ if .Params.custom_summary }}"summary": {{ .Summary | plainify | htmlUnescape | jsonify (dict "noHTMLEscape" true) }},{{ end }}
 				"date_published": "{{ .Date.Format "2006-01-02T15:04:05-07:00" }}",
-				"url": "{{ .Permalink }}"
+				"url": {{ .Permalink | jsonify (dict "noHTMLEscape" true) }},
+				"_sett_ee": {
+					"markdown_url": {{ $mdUrl | jsonify (dict "noHTMLEscape" true) }}
+				}
 				{{- with .Params.categories -}}
 				,
-				"tags": {{ . | jsonify }}
+				"tags": {{ . | jsonify (dict "noHTMLEscape" true) }}
 				{{- end }}
 			}
 			{{- if ne (add $index 1) $len -}},{{- end -}}

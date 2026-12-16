@@ -106,6 +106,43 @@
     "author" (dict "@type" "Person" "name" $authorName "url" "https://humbleha.us")
     "publisher" (dict "@type" "Person" "name" $authorName "url" $siteUrl)
   -}}
+  {{- if eq .Type "post" -}}
+    {{- $mdBaseLd := .RelPermalink | strings.TrimPrefix "/" | strings.TrimSuffix "/" | strings.TrimSuffix ".html" -}}
+    {{- $mdAbsLd := printf "%s/%s/index.md" (strings.TrimSuffix "/" $siteUrl) $mdBaseLd -}}
+    {{- $schema = merge $schema (dict "encoding" (dict "@type" "MediaObject" "encodingFormat" "text/markdown" "contentUrl" $mdAbsLd)) -}}
+  {{- end -}}
+  {{- $audioUrl := "" -}}
+  {{- with .Params.audio -}}
+    {{- if reflect.IsSlice . -}}
+      {{- with index . 0 -}}{{- $audioUrl = printf "%v" . -}}{{- end -}}
+    {{- else -}}
+      {{- $audioUrl = printf "%v" . -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if eq $audioUrl "" -}}
+    {{- $am := findRE `<(?:audio|source)[^>]+src="([^"]+\.(?:mp3|m4a|ogg|wav)(?:\?[^"]*)?)"` .Content 1 -}}
+    {{- if $am -}}
+      {{- $audioUrl = replaceRE `.*src="([^"]+)".*` "$1" (index $am 0) -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if ne $audioUrl "" -}}
+    {{- if not (hasPrefix $audioUrl "http") -}}
+      {{- $audioUrl = printf "%s/%s" (strings.TrimSuffix "/" $siteUrl) (strings.TrimPrefix "/" $audioUrl) -}}
+    {{- end -}}
+    {{- $schema = merge $schema (dict "audio" (dict "@type" "AudioObject" "contentUrl" $audioUrl "encodingFormat" "audio/mpeg" "name" $postTitle)) -}}
+  {{- end -}}
+  {{- with .Store.Get "outboundLinks" -}}
+    {{- $cites := slice -}}
+    {{- range . -}}
+      {{- $u := printf "%v" . | strings.TrimSpace -}}
+      {{- if and (or (hasPrefix $u "https://") (hasPrefix $u "http://")) (not (in $cites $u)) (lt (len $cites) 25) -}}
+        {{- $cites = $cites | append $u -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if gt (len $cites) 0 -}}
+      {{- $schema = merge $schema (dict "citation" $cites) -}}
+    {{- end -}}
+  {{- end -}}
   {{- with .Params.categories -}}
     {{- $schema = merge $schema (dict "keywords" .) -}}
   {{- end -}}

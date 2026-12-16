@@ -18,53 +18,23 @@
   var article = document.getElementById("post-article-root");
   var progressFill = document.getElementById("post-read-progress-fill");
 
-  // 1. Build blog.humbleha.us-style chapter rail (h2/h3 -> standalone bold pseudo-headings -> graceful fallback)
+  // 1. Hydrate SSR Reading TOC (from Hugo .Fragments.Headings) or build fallback chapter rail
   if (prose && toc) {
-    toc.textContent = "";
-    var targets = Array.prototype.slice.call(prose.querySelectorAll("h2, h3"));
+    var conv = document.getElementById("post-conversation");
+    var convHeading = document.getElementById("post-conversation-heading") || conv;
 
-    if (!targets.length) {
-      // Fallback: detect standalone <p><strong>Section</strong></p> pseudo-headings
-      var paras = Array.prototype.slice.call(prose.querySelectorAll(":scope > p"));
-      paras.forEach(function (p) {
-        if (p.children.length === 1 && p.children[0].tagName === "STRONG") {
-          var txt = (p.textContent || "").trim();
-          if (txt.length >= 3 && txt.length <= 80 && !p.querySelector("a")) {
-            targets.push(p);
-          }
-        }
-      });
-    }
-
-    if (targets.length) {
-      var label = document.createElement("div");
-      label.className = "post-toc-label micro";
-      label.textContent = "CHAPTERS";
-      toc.appendChild(label);
-
-      targets.forEach(function (el, i) {
-        if (!el.id) el.id = "sec-" + i;
-        var a = document.createElement("a");
-        a.href = "#" + el.id;
-        a.textContent = (el.textContent || "").trim().toLowerCase();
-        a.className = "post-toc-link" + (el.tagName === "H3" ? " is-sub" : "");
-        a.addEventListener("click", function (ev) {
-          ev.preventDefault();
-          el.scrollIntoView({ behavior: "smooth", block: "start" });
-          history.replaceState(null, "", "#" + el.id);
-        });
-        toc.appendChild(a);
-      });
-
-      var links = Array.prototype.slice.call(toc.querySelectorAll("a.post-toc-link"));
-      if (links.length) links[0].classList.add("active");
-
-      if ("IntersectionObserver" in window) {
+    var bindTocScrollSpy = function (links, targets) {
+      if (!links.length) return;
+      if (!links.some(function (l) { return l.classList.contains("active"); })) {
+        links[0].classList.add("active");
+      }
+      if ("IntersectionObserver" in window && targets.length) {
         var obs = new IntersectionObserver(function (entries) {
           entries.forEach(function (e) {
             if (e.isIntersecting) {
+              var id = e.target.id === "post-conversation-heading" ? "post-conversation" : e.target.id;
               links.forEach(function (l) {
-                l.classList.toggle("active", l.getAttribute("href") === "#" + e.target.id);
+                l.classList.toggle("active", l.getAttribute("href") === "#" + id);
               });
             }
           });
@@ -72,37 +42,110 @@
         targets.forEach(function (t) { obs.observe(t); });
         cleanups.push(function () { obs.disconnect(); });
       }
-    } else {
-      // Graceful fallback when post has no sections/headings
-      var conv = document.getElementById("post-conversation");
-      var convHeading = document.getElementById("post-conversation-heading") || conv;
-      var topLink = document.createElement("a");
-      topLink.href = "#post-article-root";
-      topLink.textContent = "dispatch";
-      topLink.className = "post-toc-link active";
-      topLink.addEventListener("click", function (ev) {
-        ev.preventDefault();
-        window.scrollTo({ top: 0, behavior: "smooth" });
-        history.replaceState(null, "", "#post-article-root");
-      });
-      toc.appendChild(topLink);
+    };
 
-      if (conv) {
-        var convLink = document.createElement("a");
-        convLink.href = "#post-conversation";
-        convLink.textContent = "conversation";
-        convLink.className = "post-toc-link";
-        convLink.addEventListener("click", function (ev) {
-          ev.preventDefault();
-          convHeading.scrollIntoView({ behavior: "smooth", block: "start" });
-          history.replaceState(null, "", "#post-conversation");
+    if (toc.getAttribute("data-ssr-toc") === "1") {
+      var ssrLinks = Array.prototype.slice.call(toc.querySelectorAll("a.post-toc-link"));
+      var ssrTargets = [];
+      ssrLinks.forEach(function (a) {
+        var href = a.getAttribute("href") || "";
+        var id = href.charAt(0) === "#" ? href.slice(1) : "";
+        var target = (id === "post-conversation" && convHeading) ? convHeading : (id ? document.getElementById(id) : null);
+        if (target) {
+          ssrTargets.push(target);
+          var onTocClick = function (ev) {
+            ev.preventDefault();
+            target.scrollIntoView({ behavior: "smooth", block: "start" });
+            history.replaceState(null, "", "#" + id);
+          };
+          a.addEventListener("click", onTocClick);
+          cleanups.push(function () { a.removeEventListener("click", onTocClick); });
+        }
+      });
+      bindTocScrollSpy(ssrLinks, ssrTargets);
+    } else {
+      toc.textContent = "";
+      var targets = Array.prototype.slice.call(prose.querySelectorAll("h2, h3"));
+
+      if (!targets.length) {
+        // Fallback: detect standalone <p><strong>Section</strong></p> pseudo-headings
+        var paras = Array.prototype.slice.call(prose.querySelectorAll(":scope > p"));
+        paras.forEach(function (p) {
+          if (p.children.length === 1 && p.children[0].tagName === "STRONG") {
+            var txt = (p.textContent || "").trim();
+            if (txt.length >= 3 && txt.length <= 80 && !p.querySelector("a")) {
+              targets.push(p);
+            }
+          }
         });
-        toc.appendChild(convLink);
+      }
+
+      if (targets.length) {
+        var label = document.createElement("div");
+        label.className = "post-toc-label micro";
+        label.textContent = "CHAPTERS";
+        toc.appendChild(label);
+
+        targets.forEach(function (el, i) {
+          if (!el.id) el.id = "sec-" + i;
+          var a = document.createElement("a");
+          a.href = "#" + el.id;
+          a.textContent = (el.textContent || "").trim().toLowerCase();
+          a.className = "post-toc-link" + (el.tagName === "H3" ? " is-sub" : "");
+          a.addEventListener("click", function (ev) {
+            ev.preventDefault();
+            el.scrollIntoView({ behavior: "smooth", block: "start" });
+            history.replaceState(null, "", "#" + el.id);
+          });
+          toc.appendChild(a);
+        });
+
+        if (conv && convHeading) {
+          var convTocLink = document.createElement("a");
+          convTocLink.href = "#post-conversation";
+          convTocLink.textContent = "conversation";
+          convTocLink.className = "post-toc-link";
+          convTocLink.addEventListener("click", function (ev) {
+            ev.preventDefault();
+            convHeading.scrollIntoView({ behavior: "smooth", block: "start" });
+            history.replaceState(null, "", "#post-conversation");
+          });
+          toc.appendChild(convTocLink);
+          targets.push(convHeading);
+        }
+
+        var links = Array.prototype.slice.call(toc.querySelectorAll("a.post-toc-link"));
+        bindTocScrollSpy(links, targets);
       } else {
-        var note = document.createElement("div");
-        note.className = "post-toc-empty micro";
-        note.textContent = "SINGLE DISPATCH";
-        toc.appendChild(note);
+        // Graceful fallback when post has no sections/headings
+        var topLink = document.createElement("a");
+        topLink.href = "#post-article-root";
+        topLink.textContent = "dispatch";
+        topLink.className = "post-toc-link active";
+        topLink.addEventListener("click", function (ev) {
+          ev.preventDefault();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          history.replaceState(null, "", "#post-article-root");
+        });
+        toc.appendChild(topLink);
+
+        if (conv && convHeading) {
+          var convLink = document.createElement("a");
+          convLink.href = "#post-conversation";
+          convLink.textContent = "conversation";
+          convLink.className = "post-toc-link";
+          convLink.addEventListener("click", function (ev) {
+            ev.preventDefault();
+            convHeading.scrollIntoView({ behavior: "smooth", block: "start" });
+            history.replaceState(null, "", "#post-conversation");
+          });
+          toc.appendChild(convLink);
+        } else {
+          var note = document.createElement("div");
+          note.className = "post-toc-empty micro";
+          note.textContent = "SINGLE DISPATCH";
+          toc.appendChild(note);
+        }
       }
     }
   }
@@ -321,22 +364,26 @@
       .catch(function () {});
   }
 
-  // 4. Related / More Signals deck switcher (SAME MONTH | SAME MEDIA | RANDOM | LATEST)
+  // 4. Related / More Signals deck switcher (RELATED | SAME MONTH | SAME MEDIA | RANDOM | LATEST)
   var relWrap = document.getElementById("post-related-signals");
   var relGrid = document.getElementById("related-card-grid");
   var relSw = document.getElementById("related-switcher");
 
   var initRelated = function (relData) {
-    if (!relGrid || !relSw || !relData || !Array.isArray(relData.items) || !relData.items.length) return;
+    var hasPool = relData && Array.isArray(relData.items) && relData.items.length > 0;
+    var hasSeed = relData && Array.isArray(relData.relatedItems) && relData.relatedItems.length > 0;
+    if (!relGrid || !relSw || (!hasPool && !hasSeed)) return;
     window.SETTEE_RELATED = relData;
 
     var esc = function (s) {
       return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     };
     var pickList = function (mode) {
-      var all = relData.items;
+      var all = Array.isArray(relData.items) ? relData.items : [];
       var list = [];
-      if (mode === "month") {
+      if (mode === "related") {
+        list = Array.isArray(relData.relatedItems) ? relData.relatedItems.slice() : [];
+      } else if (mode === "month") {
         list = all.filter(function (x) { return x.month === relData.curMonth; });
       } else if (mode === "media") {
         list = all.filter(function (x) { return x.mType === relData.curMedia; });
@@ -423,9 +470,10 @@
       if (!btn) return;
       renderRel(btn.getAttribute("data-rel-mode"));
     });
-    // Smart default: SAME MEDIA if >= 2 matches on media posts, else SAME MONTH if >= 2, else LATEST
-    var defaultMode = (relData.curMedia !== "TEXT" && pickList("media").length >= 2) ? "media"
-      : (pickList("month").length >= 2 ? "month" : "latest");
+    // Smart default: RELATED if >= 2 semantic matches, else SAME MEDIA if >= 2 on media posts, else SAME MONTH, else LATEST
+    var defaultMode = (pickList("related").length >= 2) ? "related"
+      : ((relData.curMedia !== "TEXT" && pickList("media").length >= 2) ? "media"
+        : (pickList("month").length >= 2 ? "month" : "latest"));
     renderRel(defaultMode);
   };
 
@@ -434,6 +482,16 @@
     var curUrl = relWrap.getAttribute("data-cur-url") || "";
     var curMonth = relWrap.getAttribute("data-cur-month") || "";
     var curMedia = relWrap.getAttribute("data-cur-media") || "TEXT";
+    var relatedSeed = [];
+    var seedEl = document.getElementById("post-related-seed");
+    if (seedEl) {
+      try {
+        var parsedSeed = JSON.parse(seedEl.textContent || "[]");
+        if (Array.isArray(parsedSeed)) {
+          relatedSeed = parsedSeed.filter(function (it) { return it && it.url !== curUrl; }).slice(0, 9);
+        }
+      } catch (_) {}
+    }
 
     if (relUrl && typeof window.fetch === "function") {
       var cache = window.__setteeRelatedPoolCache || (window.__setteeRelatedPoolCache = {});
@@ -450,10 +508,17 @@
 
       loadPool.then(function (pool) {
         var filtered = pool.filter(function (it) { return it && it.url !== curUrl; }).slice(0, 80);
-        initRelated({ curMonth: curMonth, curMedia: curMedia, items: filtered });
+        initRelated({ curMonth: curMonth, curMedia: curMedia, items: filtered, relatedItems: relatedSeed });
       });
     } else if (window.SETTEE_RELATED && Array.isArray(window.SETTEE_RELATED.items)) {
-      initRelated(window.SETTEE_RELATED);
+      initRelated({
+        curMonth: curMonth,
+        curMedia: curMedia,
+        items: window.SETTEE_RELATED.items,
+        relatedItems: relatedSeed
+      });
+    } else if (relatedSeed.length) {
+      initRelated({ curMonth: curMonth, curMedia: curMedia, items: relatedSeed, relatedItems: relatedSeed });
     }
   }
 
@@ -630,8 +695,11 @@
     });
   }
 
-  // 7. Hydrate AI Usage card after PJAX navigation into a post page
+  // 7. Hydrate AI Usage & WHOOP cards after PJAX navigation into a post page
   if (typeof window.initAiUsageCard === "function") {
     try { window.initAiUsageCard(); } catch (_) {}
+  }
+  if (typeof window.initWhoopCard === "function") {
+    try { window.initWhoopCard(); } catch (_) {}
   }
 })();

@@ -1,12 +1,7 @@
 {{ define "main" }}
 {{- /* Real Hugo Markdown data -> window.SETTEE_DATA (cached blips via partialCached) */ -}}
 {{- $blipsData := partialCached "blips-data.html" . -}}
-{{- $datedPosts := slice -}}
-{{- range .Site.RegularPages -}}
-  {{- if and (not (in .RelPermalink "/replies/")) (findRE "^/[0-9]{4}/" .RelPermalink) -}}
-    {{- $datedPosts = $datedPosts | append . -}}
-  {{- end -}}
-{{- end -}}
+{{- $datedPosts := partialCached "dated-posts.html" . -}}
 {{- $rantings := where $datedPosts "Title" "!=" "" | first 40 -}}
 <script>
 window.SETTEE_DATA = {
@@ -128,7 +123,10 @@ window.SETTEE_DATA = {
           <!-- Reorderable Block 3: AI Usage & Cost (collapsed by default) -->
           {{ partial "ai-usage-card.html" . }}
 
-          <!-- Reorderable Block 4: Transmedia -->
+          <!-- Reorderable Block 4: WHOOP Recovery (collapsed by default) -->
+          {{ partial "whoop-card.html" . }}
+
+          <!-- Reorderable Block 5: Transmedia -->
           <div class="sidebar-block" data-block-id="transmedia" draggable="true">
             <div class="section-head">
               <span class="section-kicker micro">TRANSMEDIA</span>

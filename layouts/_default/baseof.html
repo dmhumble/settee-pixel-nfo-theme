@@ -54,10 +54,19 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Geist:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Instrument+Serif&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Geist:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Instrument+Serif&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap" rel="stylesheet" /></noscript>
-  {{- $css := slice (resources.Get "css/styles.css") (resources.Get "css/blip-modal.css") (resources.Get "css/ai-usage-card.css") | resources.Concat "css/styles.css" | minify -}}
-  <style>{{ $css.Content | safeCSS }}</style>
+  {{- $cssParts := slice -}}
+  {{- range (slice "css/styles.css" "css/blip-modal.css" "css/ai-usage-card.css" "css/whoop-card.css") -}}
+    {{- with try (resources.Get .) -}}
+      {{- if and (not .Err) .Value -}}{{- $cssParts = $cssParts | append .Value -}}{{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if gt (len $cssParts) 0 -}}
+    {{- $cssRaw := $cssParts | resources.Concat "css/styles.css" -}}
+    {{- $cssBuilt := $cssRaw | css.Build (dict "minify" true "externals" (slice "/fonts/*")) -}}
+    <style>{{ $cssBuilt.Content | safeCSS }}</style>
+  {{- end -}}
   {{- if .HasShortcode "github-audio" }}<link rel="stylesheet" href="{{ "css/github-audio.css" | relURL }}" />{{ end }}
-  {{- if in .Content "class=\"highlight\"" }}<link rel="stylesheet" href="{{ "css/syntax.css" | relURL }}" />{{ end }}
+  {{- if or (.Page.Store.Get "hasCode") (in .Content "class=\"highlight\"") }}<link rel="stylesheet" href="{{ "css/syntax.css" | relURL }}" />{{ end }}
   {{ partial "microblog_head.html" . }}
 </head>
 <body>
@@ -447,8 +456,30 @@
   </footer>
 
   
-  {{- $js := resources.Get "js/bundle.js" | js.Build (dict "minify" true "target" "es2020") | fingerprint -}}
-  <script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" defer onerror="var s=document.createElement('script');s.src='{{ $js.RelPermalink }}?r='+Date.now();s.defer=true;document.body.appendChild(s);"></script>
+  {{- $themeRev := "v1.4.51-contextwindow" -}}
+  {{- with try (os.ReadFile "static/changelog.json") -}}
+    {{- if and (not .Err) .Value -}}
+      {{- with try (.Value | transform.Unmarshal) -}}
+        {{- if and (not .Err) .Value .Value.version -}}
+          {{- $themeRev = .Value.version -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $buildDate := now.UTC.Format "2006-01-02" -}}
+  {{- with try (resources.Get "js/bundle.js") -}}
+    {{- if and (not .Err) .Value -}}
+      {{- $js := .Value | js.Build (dict
+        "minify" true
+        "target" "es2020"
+        "defines" (dict
+          "__SETTEE_REV__" (printf "%q" $themeRev)
+          "__SETTEE_BUILD_DATE__" (printf "%q" $buildDate)
+        )
+      ) | fingerprint -}}
+      <script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" defer onerror="var s=document.createElement('script');s.src='{{ $js.RelPermalink }}?r='+Date.now();s.defer=true;document.body.appendChild(s);"></script>
+    {{- end -}}
+  {{- end -}}
   {{- if .HasShortcode "github-audio" }}<script src="{{ "js/github-audio.js" | relURL }}" defer></script>{{ end }}
   {{- if .HasShortcode "yt" }}<script src="{{ "js/video-facade.js" | relURL }}" defer></script>{{ end }}
 </body>
