@@ -2224,7 +2224,8 @@
         const hFx = document.getElementById("header-fx");
         const base = s.slug;
         const isMobile = window.innerWidth <= 768;
-        const has720 = base === "01-bladerunner";
+        const sceneNum = /^\d+$/.test(String(s.id || "")) ? parseInt(s.id, 10) : NaN;
+        const has720 = sceneNum >= 1 && sceneNum <= 36;
         const srcsetParts = [];
         if (has720) srcsetParts.push(`${window.SETTEE_SCENE_CDN}/${base}-720w.webp 720w`);
         srcsetParts.push(
@@ -3286,8 +3287,9 @@
           const expandText = isPlayable ? "▶ PLAY" : "⤢ VIEW";
           const rawThumbUrl = m.thumb || (!isPlayable ? m.src : "");
           thumbUrl = rawThumbUrl ? this.proxyBlipThumb(rawThumbUrl) : "";
+          const isVideoThumb = isPlayable && /\.(mp4|webm|mov|m4v|m3u8)(\?|$)/i.test(m.src || m.url || "");
           const visualInner = thumbUrl
-            ? `<img src="${this.escAttr(thumbUrl)}" alt="" loading="lazy" />`
+            ? `<img src="${this.escAttr(thumbUrl)}" alt="" loading="lazy"${isVideoThumb ? ' crossorigin="anonymous"' : ""} />`
             : `<div class="blip-media-placeholder micro" style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;min-height:84px;background:linear-gradient(135deg,rgba(20,28,42,0.95),rgba(11,14,20,0.98));color:var(--accent-2);letter-spacing:0.14em;">▶ ${kind}</div>`;
           mediaHtml = `
             <button type="button" class="blip-media-slot" data-open-blip-modal="true" title="Open ${kind} preview">
@@ -3349,10 +3351,16 @@
         }
         if (mobileMediaEl) mobileMediaEl.innerHTML = mediaHtml;
 
-        // Bind modal click on rendered media slots
+        // Bind modal click + dark video poster auto-fix on rendered media slots
+        const videoSrcUrl = m && (m.src || m.url || "");
+        const isVideoCard = !!(videoSrcUrl && /\.(mp4|webm|mov|m4v|m3u8)(\?|$)/i.test(videoSrcUrl));
         [desktopMediaEl, mobileMediaEl].filter(Boolean).forEach((wrap) => {
           const btn = wrap.querySelector("[data-open-blip-modal]");
           if (btn) btn.onclick = () => this.openMediaModal(b);
+          if (isVideoCard && btn) {
+            const imgEl = btn.querySelector("img");
+            if (imgEl) this.maybeFixDarkVideoPoster(imgEl, videoSrcUrl, btn);
+          }
         });
 
         // Exact per-post crosspost URLs
@@ -3540,6 +3548,215 @@
         return styles[idx];
       },
 
+      ensureHls() {
+        if (window.Hls) return Promise.resolve(window.Hls);
+        if (!window._setteeHlsPromise) {
+          window._setteeHlsPromise = new Promise((res, rej) => {
+            const s = document.createElement("script");
+            s.src = "https://cdn.jsdelivr.net/npm/hls.js@1";
+            s.onload = () => res(window.Hls);
+            s.onerror = rej;
+            document.head.appendChild(s);
+          });
+        }
+        return window._setteeHlsPromise;
+      },
+
+      isCanvasDarkOrBlank(sourceEl) {
+        const w = 32, h = 18;
+        if (!this._lumaCanvas) {
+          this._lumaCanvas = document.createElement("canvas");
+          this._lumaCanvas.width = w;
+          this._lumaCanvas.height = h;
+        }
+        const ctx = this._lumaCanvas.getContext("2d", { willReadFrequently: true });
+        if (!ctx) return false;
+        ctx.clearRect(0, 0, w, h);
+        ctx.drawImage(sourceEl, 0, 0, w, h);
+        const data = ctx.getImageData(0, 0, w, h).data; // throws SecurityError if CORS-tainted
+        const n = w * h;
+        let sum = 0, sumSq = 0;
+        for (let i = 0; i < data.length; i += 4) {
+          const lum = 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
+          sum += lum;
+          sumSq += lum * lum;
+        }
+        const mean = sum / n;
+        const std = Math.sqrt(Math.max(0, sumSq / n - mean * mean));
+        return mean < 18 && std < 14;
+      },
+
+      mountVideoPosterFallback(videoUrl, containerEl) {
+        if (!containerEl || !document.contains(containerEl)) return;
+        if (containerEl.querySelector(".blip-video-poster-fallback")) return;
+        const v = document.createElement("video");
+        v.className = "blip-video-poster-fallback";
+        v.muted = true;
+        v.playsInline = true;
+        v.preload = "metadata";
+        v.setAttribute("aria-hidden", "true");
+        v.style.cssText = "position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;z-index:0;";
+        const isHls = /\.m3u8(\?|$)/i.test(videoUrl);
+        let hlsInst = null;
+        const seekToBright = () => {
+          const target = Number.isFinite(v.duration) && v.duration > 0 ? Math.min(2.0, Math.max(0.5, v.duration * 0.2)) : 2.0;
+          try { v.currentTime = target; } catch (_) {}
+        };
+        v.addEventListener("loadedmetadata", seekToBright, { once: true });
+        v.addEventListener("seeked", () => {
+          try { v.pause(); } catch (_) {}
+          if (hlsInst) { try { hlsInst.stopLoad(); } catch (_) {} }
+        }, { once: true });
+        containerEl.insertBefore(v, containerEl.firstChild);
+        if (isHls) {
+          if (v.canPlayType("application/vnd.apple.mpegurl")) {
+            v.src = videoUrl;
+          } else {
+            this.ensureHls().then((Hls) => {
+              if (!Hls || !Hls.isSupported() || !document.contains(v)) return;
+              hlsInst = new Hls({ maxBufferLength: 6, maxMaxBufferLength: 10, capLevelToPlayerSize: true });
+              hlsInst.loadSource(videoUrl);
+              hlsInst.attachMedia(v);
+            }).catch(() => {});
+          }
+        } else {
+          v.src = videoUrl;
+        }
+      },
+
+      maybeFixDarkVideoPoster(imgEl, videoUrl, containerEl) {
+        if (!imgEl || !videoUrl || !/\.(mp4|webm|mov|m4v|m3u8)(\?|$)/i.test(videoUrl)) return;
+        if (imgEl.dataset.vposterChecked === videoUrl) return;
+        imgEl.dataset.vposterChecked = videoUrl;
+        const cacheKey = `settee_vposter_${videoUrl}`;
+        try {
+          const cached = sessionStorage.getItem(cacheKey);
+          if (cached && cached.startsWith("data:image/")) {
+            imgEl.src = cached;
+            return;
+          }
+        } catch (_) {}
+
+        const runCheck = () => {
+          if (!document.contains(imgEl) || !imgEl.naturalWidth) return;
+          let isDark = false;
+          try {
+            isDark = this.isCanvasDarkOrBlank(imgEl);
+          } catch (_) {
+            // Poster image was CORS-tainted; retry dark check via anonymous probe once
+            const probe = new Image();
+            probe.crossOrigin = "anonymous";
+            probe.onload = () => {
+              try {
+                if (this.isCanvasDarkOrBlank(probe)) this._extractBrightVideoFrame(imgEl, videoUrl, containerEl, cacheKey);
+              } catch (_) {}
+            };
+            probe.src = imgEl.currentSrc || imgEl.src;
+            return;
+          }
+          if (!isDark) return;
+          this._extractBrightVideoFrame(imgEl, videoUrl, containerEl, cacheKey);
+        };
+
+        if (imgEl.complete && imgEl.naturalWidth > 0) runCheck();
+        else imgEl.addEventListener("load", runCheck, { once: true });
+      },
+
+      _extractBrightVideoFrame(imgEl, videoUrl, containerEl, cacheKey) {
+        if (!this._vposterInFlight) this._vposterInFlight = new Map();
+        const existing = this._vposterInFlight.get(videoUrl);
+        if (existing) {
+          existing.then((res) => {
+            if (res && res.dataUrl && document.contains(imgEl)) imgEl.src = res.dataUrl;
+            else if (res && res.fallback) this.mountVideoPosterFallback(videoUrl, containerEl);
+          });
+          return;
+        }
+
+        const job = new Promise((resolve) => {
+          const v = document.createElement("video");
+          v.muted = true;
+          v.playsInline = true;
+          v.crossOrigin = "anonymous";
+          v.preload = "auto";
+          const isHls = /\.m3u8(\?|$)/i.test(videoUrl);
+          let hlsInst = null;
+          let settled = false;
+          let seekAttempt = 0;
+
+          const cleanup = () => {
+            if (hlsInst) { try { hlsInst.destroy(); } catch (_) {} hlsInst = null; }
+            try { v.pause(); v.removeAttribute("src"); v.load(); } catch (_) {}
+          };
+          const finish = (result) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timeoutId);
+            cleanup();
+            resolve(result);
+          };
+          const timeoutId = setTimeout(() => finish(null), 9000);
+
+          const capture = () => {
+            if (settled) return;
+            const vw = v.videoWidth || 640;
+            const vh = v.videoHeight || 360;
+            try {
+              const stillDark = this.isCanvasDarkOrBlank(v);
+              if (stillDark && seekAttempt === 0) {
+                seekAttempt = 1;
+                const t2 = Number.isFinite(v.duration) && v.duration > 0 ? Math.min(5.0, Math.max(2.5, v.duration * 0.45)) : 3.5;
+                v.currentTime = t2;
+                return;
+              }
+              const outW = Math.min(640, vw);
+              const outH = Math.max(1, Math.round(outW * (vh / vw)));
+              const c = document.createElement("canvas");
+              c.width = outW;
+              c.height = outH;
+              const ctx = c.getContext("2d");
+              ctx.drawImage(v, 0, 0, outW, outH);
+              const dataUrl = c.toDataURL("image/jpeg", 0.82);
+              try { sessionStorage.setItem(cacheKey, dataUrl); } catch (_) {}
+              finish({ dataUrl });
+            } catch (_) {
+              // SecurityError / CORS blocked canvas read -> Option C paused video fallback
+              finish({ fallback: true });
+            }
+          };
+
+          v.addEventListener("loadedmetadata", () => {
+            const t1 = Number.isFinite(v.duration) && v.duration > 0 ? Math.min(2.0, Math.max(0.5, v.duration * 0.2)) : 1.5;
+            try { v.currentTime = t1; } catch (_) { finish({ fallback: true }); }
+          }, { once: true });
+          v.addEventListener("seeked", capture);
+          v.addEventListener("error", () => finish({ fallback: true }), { once: true });
+
+          if (isHls) {
+            if (v.canPlayType("application/vnd.apple.mpegurl")) {
+              v.src = videoUrl;
+            } else {
+              this.ensureHls().then((Hls) => {
+                if (settled || !Hls || !Hls.isSupported()) { finish(null); return; }
+                hlsInst = new Hls({ maxBufferLength: 6, maxMaxBufferLength: 10, capLevelToPlayerSize: true });
+                hlsInst.on(Hls.Events.ERROR, (_e, data) => { if (data && data.fatal) finish({ fallback: true }); });
+                hlsInst.loadSource(videoUrl);
+                hlsInst.attachMedia(v);
+              }).catch(() => finish(null));
+            }
+          } else {
+            v.src = videoUrl;
+          }
+        });
+
+        this._vposterInFlight.set(videoUrl, job);
+        job.then((res) => {
+          this._vposterInFlight.delete(videoUrl);
+          if (res && res.dataUrl && document.contains(imgEl)) imgEl.src = res.dataUrl;
+          else if (res && res.fallback) this.mountVideoPosterFallback(videoUrl, containerEl);
+        });
+      },
+
       applyVideoAspectRatio(wrap, w, h) {
         if (!wrap || !w || !h || w <= 0 || h <= 0) return;
         const ratio = w / h;
@@ -3587,12 +3804,17 @@
           thumbWrap.className = "video-rail-thumb";
           const m = blip.media || {};
           const thumbSrc = m.thumb ? this.proxyBlipThumb(m.thumb) : "";
+          const vidUrl = m.src || m.url || "";
           if (thumbSrc) {
             const img = document.createElement("img");
+            img.crossOrigin = "anonymous";
             img.src = thumbSrc;
             img.alt = "";
             img.loading = "lazy";
             thumbWrap.appendChild(img);
+            if (vidUrl && /\.(mp4|webm|mov|m4v|m3u8)(\?|$)/i.test(vidUrl)) {
+              this.maybeFixDarkVideoPoster(img, vidUrl, thumbWrap);
+            }
           }
           const badge = document.createElement("span");
           badge.className = "video-rail-play";

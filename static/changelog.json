@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.52-prefill",
+  "version": "v1.4.53-kvcache",
   "updated": "2026-12-16",
   "entries": [
+    {
+      "v": "v1.4.53-kvcache",
+      "date": "2026-12-16",
+      "short": "All 36 random edge scenes serve <=30 KB -720w.webp rungs on mobile, Desktop Lighthouse Accessibility 100/100 (24×24px blip pop-out button & ⌘K aria-label), and Option A+C hybrid auto-fix for blank/dark video blip starting frames"
+    },
     {
       "v": "v1.4.52-prefill",
       "date": "2026-12-16",
