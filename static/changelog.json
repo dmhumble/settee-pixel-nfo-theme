@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.47-dropout",
-  "updated": "2026-12-14",
+  "version": "v1.4.48-quantize",
+  "updated": "2026-12-16",
   "entries": [
+    {
+      "v": "v1.4.48-quantize",
+      "date": "2026-12-16",
+      "short": "Collapsed AI Usage & Cost sidebar card, Recent Blips pop-out modal (signage boards, tall-image split, single SETT.EE ↗ link & HLS video rail), single-line LIVE pill & dynamic slider, sticky post reading sidebar + live blip toast, aligned 3×3 More Signals, compact justified blips with <1h glimmer, random initial 8-bit scene & 3-column mobile footer"
+    },
     {
       "v": "v1.4.47-dropout",
       "date": "2026-12-14",

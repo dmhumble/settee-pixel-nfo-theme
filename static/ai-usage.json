@@ -1,0 +1,192 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-16T13:39:36.750Z",
+  "date": "2026-12-16",
+  "monthlySubTotalUsd": 240,
+  "windows": {
+    "today": {
+      "label": "TODAY",
+      "conversations": 1,
+      "prompts": 7,
+      "tokens": {
+        "total": 0,
+        "input": 0,
+        "output": 0,
+        "cacheRead": 0,
+        "cacheWrite": 0
+      },
+      "apiEquivUsd": 0,
+      "subProratedUsd": 8
+    },
+    "week": {
+      "label": "WEEK",
+      "conversations": 65,
+      "prompts": 168,
+      "tokens": {
+        "total": 125907401,
+        "input": 1191946,
+        "output": 1303840,
+        "cacheRead": 116450125,
+        "cacheWrite": 6961490
+      },
+      "apiEquivUsd": 107.85,
+      "subProratedUsd": 56
+    },
+    "month": {
+      "label": "MONTH",
+      "conversations": 773,
+      "prompts": 1358,
+      "tokens": {
+        "total": 1094908154,
+        "input": 8093527,
+        "output": 12740900,
+        "cacheRead": 1013038739,
+        "cacheWrite": 61034988
+      },
+      "apiEquivUsd": 957.46,
+      "subProratedUsd": 240
+    },
+    "year": {
+      "label": "YEAR",
+      "conversations": 1002,
+      "prompts": 5516,
+      "tokens": {
+        "total": 3619920308,
+        "input": 8178928,
+        "output": 25043318,
+        "cacheRead": 3450778759,
+        "cacheWrite": 135919303
+      },
+      "apiEquivUsd": 2878.78,
+      "subProratedUsd": 2920
+    }
+  },
+  "sources": [
+    {
+      "id": "claude-code",
+      "name": "Claude Code",
+      "conversations": 984,
+      "prompts": 5115,
+      "tokens": 3542377411
+    },
+    {
+      "id": "antigravity",
+      "name": "Antigravity (Gemini)",
+      "conversations": 11,
+      "prompts": 358,
+      "tokens": 0
+    },
+    {
+      "id": "claude-mem",
+      "name": "Claude-Mem Observer",
+      "conversations": 0,
+      "prompts": 0,
+      "tokens": 77542897
+    },
+    {
+      "id": "codex",
+      "name": "OpenAI Codex",
+      "conversations": 7,
+      "prompts": 43,
+      "tokens": 0
+    }
+  ],
+  "subscriptions": [
+    {
+      "id": "claude-max",
+      "name": "Claude Max",
+      "provider": "Anthropic",
+      "role": "Claude Code & agents",
+      "monthlyUsd": 200
+    },
+    {
+      "id": "google-ai-pro",
+      "name": "Google AI Pro",
+      "provider": "Google",
+      "role": "Antigravity & Gemini",
+      "monthlyUsd": 20
+    },
+    {
+      "id": "openai-plus",
+      "name": "ChatGPT / Codex",
+      "provider": "OpenAI",
+      "role": "Codex CLI & review",
+      "monthlyUsd": 20
+    }
+  ],
+  "apis": [
+    {
+      "id": "anthropic-api",
+      "name": "Anthropic API",
+      "role": "Ops & automation",
+      "tier": "PAYG"
+    },
+    {
+      "id": "gemini-api",
+      "name": "Gemini API",
+      "role": "Vision & multimodal",
+      "tier": "PAYG"
+    },
+    {
+      "id": "xai-grok",
+      "name": "xAI / Grok",
+      "role": "Research & X tools",
+      "tier": "PAYG"
+    },
+    {
+      "id": "replicate",
+      "name": "Replicate",
+      "role": "365 pixel-art scenes",
+      "tier": "PAYG"
+    },
+    {
+      "id": "fal",
+      "name": "Fal.ai",
+      "role": "Fast image / video gen",
+      "tier": "PAYG"
+    },
+    {
+      "id": "openrouter",
+      "name": "OpenRouter",
+      "role": "Multi-model routing",
+      "tier": "PAYG"
+    },
+    {
+      "id": "fish-audio",
+      "name": "Fish Audio",
+      "role": "Blog TTS narration",
+      "tier": "PAYG"
+    },
+    {
+      "id": "bland",
+      "name": "Bland AI",
+      "role": "Voice synthesis",
+      "tier": "PAYG"
+    },
+    {
+      "id": "vast",
+      "name": "Vast.ai",
+      "role": "Burst GPU inference",
+      "tier": "PAYG"
+    },
+    {
+      "id": "tripo3d",
+      "name": "Tripo3D",
+      "role": "3D mesh generation",
+      "tier": "PAYG"
+    },
+    {
+      "id": "huggingface",
+      "name": "Hugging Face",
+      "role": "Open weights & models",
+      "tier": "PAYG"
+    },
+    {
+      "id": "fireworks",
+      "name": "Fireworks AI",
+      "role": "Open-model inference",
+      "tier": "PAYG"
+    }
+  ],
+  "notes": "Aggregated locally pre-deploy from Claude Code, Antigravity, claude-mem, and Codex. API-equiv cost uses public per-token list rates; actual spend is mostly covered by flat subscriptions."
+}

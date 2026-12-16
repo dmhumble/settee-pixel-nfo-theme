@@ -751,7 +751,7 @@ html.hero-swipe-hover body {
   user-select: text;
 }
 .blip-column-card .scene-blip-body {
-  min-height: 128px;
+  min-height: 0;
 }
 
 #scene-blip-media:empty,
@@ -827,11 +827,15 @@ html.hero-swipe-hover body {
   line-height: 1.5;
   color: #e4e9f4;
   text-transform: lowercase;
+  text-align: justify;
+  text-justify: inter-word;
+  hyphens: auto;
+  -webkit-hyphens: auto;
   display: block;
   overflow: visible;
   overflow-wrap: anywhere;
   word-break: break-word;
-  flex: 1;
+  flex: 0 1 auto;
   min-width: 0;
 }
 
@@ -984,15 +988,23 @@ html.hero-swipe-hover body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
-  flex-wrap: wrap;
+  gap: 12px;
+  flex-wrap: nowrap;
 }
 
 .rail-left, .rail-center, .rail-right {
   display: flex;
   align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
+  gap: 10px;
+  flex-wrap: nowrap;
+}
+.rail-left {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.rail-right {
+  flex: 0 0 auto;
+  flex-shrink: 0;
 }
 
 @media (max-width: 1220px) and (min-width: 881px) {
@@ -1004,7 +1016,7 @@ html.hero-swipe-hover body {
     gap: 10px;
   }
   .rail-left {
-    flex: 1;
+    flex: 1 1 auto;
     min-width: 0;
     flex-wrap: nowrap;
     gap: 8px;
@@ -1022,9 +1034,9 @@ html.hero-swipe-hover body {
     align-items: center;
     justify-content: space-between;
     flex-wrap: nowrap;
-    gap: 10px;
-    padding: 8px 14px;
-    overflow: hidden;
+    gap: 8px;
+    padding: 8px 12px;
+    overflow-x: clip;
   }
   .rail-live-slot {
     position: static;
@@ -1038,64 +1050,27 @@ html.hero-swipe-hover body {
     white-space: nowrap;
   }
   .scene-rail-inner {
-    flex: 1;
+    flex: 1 1 auto;
     min-width: 0;
     max-width: none;
     margin: 0;
     padding: 0;
     flex-wrap: nowrap;
-    gap: 10px;
+    gap: 8px;
   }
   .rail-left {
-    flex: 1;
+    flex: 1 1 auto;
     min-width: 0;
     flex-wrap: nowrap;
-    gap: 8px;
+    gap: 6px;
   }
   .rail-right {
     flex-shrink: 0;
     flex-wrap: nowrap;
-    gap: 8px;
+    gap: 6px;
   }
   .rail-right .text-btn {
     white-space: nowrap;
-  }
-}
-
-@media (max-width: 960px) {
-  .scene-name-label {
-    display: none;
-  }
-  .scene-scrubber {
-    flex: 1;
-    min-width: 48px;
-    max-width: 150px;
-    width: auto;
-  }
-}
-
-@media (max-width: 520px) {
-  .scene-rail {
-    padding: 7px 10px;
-    gap: 6px;
-  }
-  .rail-live-slot .hud-chip {
-    padding: 4px 7px;
-    gap: 5px;
-  }
-  .scene-rail-inner,
-  .rail-left,
-  .rail-right {
-    gap: 6px;
-  }
-  .scene-indicator {
-    gap: 0;
-  }
-}
-
-@media (max-width: 360px) {
-  .scene-indicator {
-    display: none;
   }
 }
 
@@ -1134,8 +1109,9 @@ html.hero-swipe-hover body {
   transition: color 0.18s ease, transform 0.18s ease;
 }
 .rail-left .text-btn {
-  min-width: 28px;
+  min-width: 24px;
   min-height: 28px;
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1148,25 +1124,29 @@ html.hero-swipe-hover body {
   color: var(--text);
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
 }
-.scene-indicator .num { color: var(--accent); flex-shrink: 0; min-width: 72px; display: inline-block; }
+.scene-indicator .num { color: var(--accent); flex-shrink: 0; min-width: 64px; display: inline-block; }
 .scene-name-label {
+  flex: 0 1 auto;
+  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 240px;
 }
 
-/* Sleek interactive scene scrubber slider (anchored before scene name so it NEVER jumps while dragging) */
+/* Sleek interactive scene scrubber slider (dynamically flexes with movie title length) */
 .scene-scrubber {
   position: relative;
   display: inline-flex;
   align-items: center;
-  flex-shrink: 0;
-  width: clamp(110px, 14vw, 175px);
+  flex: 1 3 150px;
+  min-width: 56px;
+  max-width: 175px;
+  width: auto;
   height: 22px;
   margin: 0 2px;
   touch-action: none;
@@ -1240,9 +1220,63 @@ html.hero-swipe-hover body {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
 }
-@media (max-width: 640px) {
+
+@media (max-width: 960px) {
+  .scene-name-label {
+    display: none;
+  }
   .scene-scrubber {
-    width: 96px;
+    flex: 1 1 80px;
+    min-width: 44px;
+    max-width: 145px;
+    width: auto;
+  }
+}
+
+@media (max-width: 520px) {
+  .scene-rail {
+    padding: 7px 8px;
+    gap: 5px;
+  }
+  .rail-live-slot .hud-chip {
+    padding: 4px 7px;
+    gap: 5px;
+  }
+  .rail-live-slot .dot-live {
+    width: 7px;
+    height: 7px;
+  }
+  .rail-live-slot .live-irl-suffix {
+    display: none;
+  }
+  .scene-rail-inner,
+  .rail-left,
+  .rail-right {
+    gap: 4px;
+  }
+  .rail-left .text-btn {
+    min-width: 20px;
+    min-height: 24px;
+    padding: 2px;
+  }
+  .scene-scrubber {
+    flex: 1 1 52px;
+    min-width: 40px;
+    max-width: 110px;
+    width: auto;
+    margin: 0;
+  }
+  .scene-indicator {
+    gap: 0;
+  }
+  .scene-indicator .num {
+    min-width: auto;
+  }
+}
+
+@media (max-width: 440px) {
+  .scene-indicator {
+    display: none;
   }
 }
 
@@ -1367,7 +1401,7 @@ html.hero-swipe-hover body {
     gap: 28px;
   }
   .blip-column-card {
-    padding: 13px 14px 12px;
+    padding: 14px;
   }
   .blip-media-slot {
     aspect-ratio: 16 / 9;
@@ -1377,7 +1411,7 @@ html.hero-swipe-hover body {
 /* Recent Blips card at the top of the Left Transmedia column
    Restores the diegetic scene-reactive border & subtle ambient glow that smoothly morphs with every scene! */
 .blip-column-card {
-  padding: 13px 14px 12px;
+  padding: 14px;
   border-radius: 6px;
   background: color-mix(in srgb, rgba(11, 13, 20, 0.90) 94%, var(--accent) 6%);
   -webkit-backdrop-filter: blur(14px);
@@ -1441,23 +1475,19 @@ html.hero-swipe-hover body {
   color: var(--text);
   font-size: 13.5px;
   line-height: 1.55;
+  text-align: justify;
+  text-justify: inter-word;
+  hyphens: auto;
+  -webkit-hyphens: auto;
   display: block;
   overflow: visible;
   overflow-wrap: anywhere;
   word-break: break-word;
 }
-/* Desktop (>768px): keep #scene-blip-sign height stable when a newer live blip hydrates
-   between Micro.blog builds so #sidebar-sortable below does not shift (CLS 0.000) */
+/* Compact Recent Blips card: no artificial min-height so short blips sit tight with equal padding */
 @media (min-width: 769px) {
   #scene-blip-sign {
-    min-height: 236px;
     contain: layout style;
-  }
-  #scene-blip-sign .scene-blip-body {
-    flex: 1 0 auto;
-  }
-  #scene-blip-sign #scene-blip-text {
-    min-height: 6.2em; /* 4 lines @ line-height 1.55 (~84px) */
   }
 }
 /* Live new-post notification card (hidden until a titled post arrives over WebSocket) */
@@ -1801,9 +1831,50 @@ select:focus,
 }
 .blip-column-card .scene-blip-foot {
   border-top: 1px solid var(--rule);
-  padding-top: 8px;
+  padding-top: 9px;
   color: var(--muted);
   flex-wrap: wrap;
+}
+
+/* Subtle prismatic glimmer / rainbow chaser on blips posted within the last hour */
+@keyframes blipRecentGlimmer {
+  0%   { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+.is-recent-hour {
+  display: inline-block;
+  background: linear-gradient(
+    90deg,
+    var(--accent-2) 0%,
+    #c4b5fd 22%,
+    var(--accent) 44%,
+    #fcd34d 66%,
+    #6ee7b7 84%,
+    var(--accent-2) 100%
+  );
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent;
+  animation: blipRecentGlimmer 4.2s linear infinite;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent-2) 28%, transparent));
+}
+[data-tone="paper"] .is-recent-hour {
+  background: linear-gradient(
+    90deg,
+    #0e7a8a 0%,
+    #6d28d9 25%,
+    #be185d 50%,
+    #b45309 75%,
+    #0e7a8a 100%
+  );
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent;
+  filter: none;
 }
 .blip-column-card .crosspost-links a {
   color: var(--muted);
@@ -2188,7 +2259,23 @@ select:focus,
 @media (max-width: 860px) {
   .footer-top { flex-direction: column; gap: 36px; }
   .footer-brand-copy { width: auto; }
-  .footer-cols { grid-template-columns: repeat(2, 1fr); gap: 28px 32px; }
+  .footer-cols {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px 14px;
+    width: 100%;
+  }
+  .footer-col {
+    min-width: 0;
+    gap: 10px;
+  }
+  .footer-col nav {
+    gap: 8px;
+  }
+  .footer-col nav a {
+    font-size: 12.5px;
+    line-height: 1.35;
+    overflow-wrap: break-word;
+  }
   .footer-inner { padding-bottom: 84px; }
 }
 
@@ -3932,6 +4019,15 @@ select:hover, select:focus {
   color: var(--accent);
 }
 @media (max-width: 640px) {
+  .live-viewers-pill {
+    padding: 4px 9px;
+    gap: 0;
+    border-width: 1px;
+  }
+  .live-viewers-pill::before,
+  .live-viewers-prefix {
+    display: none;
+  }
   .cmdk-modal {
     padding: 12px 10px 16px;
   }
@@ -3942,8 +4038,22 @@ select:hover, select:focus {
     display: none;
   }
 }
+@media (max-width: 520px) {
+  .rail-right #cmdk-trigger {
+    display: none;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .live-viewers-pill::before {
     animation: none;
+  }
+  .is-recent-hour {
+    animation: none;
+    background: none;
+    -webkit-background-clip: border-box;
+    background-clip: border-box;
+    color: var(--accent-2) !important;
+    -webkit-text-fill-color: currentColor;
+    filter: none;
   }
 }

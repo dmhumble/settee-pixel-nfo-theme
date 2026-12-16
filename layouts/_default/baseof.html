@@ -54,7 +54,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Geist:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Instrument+Serif&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Geist:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Instrument+Serif&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap" rel="stylesheet" /></noscript>
-  {{- $css := resources.Get "css/styles.css" | minify -}}
+  {{- $css := slice (resources.Get "css/styles.css") (resources.Get "css/blip-modal.css") (resources.Get "css/ai-usage-card.css") | resources.Concat "css/styles.css" | minify -}}
   <style>{{ $css.Content | safeCSS }}</style>
   {{- if .HasShortcode "github-audio" }}<link rel="stylesheet" href="{{ "css/github-audio.css" | relURL }}" />{{ end }}
   {{- if in .Content "class=\"highlight\"" }}<link rel="stylesheet" href="{{ "css/syntax.css" | relURL }}" />{{ end }}
@@ -351,7 +351,7 @@
     <div class="rail-live-slot" id="live-streams-hud">
       <button class="hud-chip micro" id="jump-live-btn" title="Jump to Live IRL & YouTube Streams">
         <span class="dot-live"></span>
-        <span>LIVE // IRL</span>
+        <span>LIVE<span class="live-irl-suffix"> // IRL</span></span>
       </button>
     </div>
     <div class="scene-rail-inner">

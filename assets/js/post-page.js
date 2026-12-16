@@ -356,6 +356,19 @@
         var s = String(u || "").trim();
         return /^(\/(?!\/)|https?:\/\/)/i.test(s) ? s : "";
       };
+      var conciseSummary = function (rawText, rawTitle) {
+        var s = String(rawText || "").replace(/https?:\/\/\S+/gi, "").replace(/\s+/g, " ").trim();
+        var t = String(rawTitle || "").replace(/\s+/g, " ").trim();
+        if (t && s.toLowerCase().indexOf(t.toLowerCase()) === 0) {
+          s = s.slice(t.length).replace(/^[\s:\-\u2013\u2014.,!?;]+/, "").trim();
+        }
+        if (s.length > 92) {
+          var cut = s.slice(0, 92);
+          var sp = cut.lastIndexOf(" ");
+          s = (sp > 48 ? cut.slice(0, sp) : cut).replace(/[\s,.;:\-]+$/, "") + "\u2026";
+        }
+        return s;
+      };
       relGrid.innerHTML = items.map(function (it) {
         var itemUrl = safeUrl(it.url) || "#";
         var safeThumb = safeUrl(it.mThumb);
@@ -381,10 +394,13 @@
             + '<span class="blip-media-expand micro">' + (isPlayable ? '▶ PLAY' : '⤢ VIEW') + '</span>'
             + '</button>';
         }
-        var titleHtml = it.title ? '<h3 class="archive-card-title" style="margin-top:8px;"><a href="' + esc(itemUrl) + '">' + esc(it.title.toLowerCase()) + '</a></h3>' : '';
-        var bodyHtml = '<p class="archive-card-body" style="margin:' + (it.title ? '4px' : '8px') + ' 0 0;">' + esc((it.text || '').toLowerCase()) + '</p>';
-        return '<article class="archive-card"><div>'
-          + '<time class="micro archive-card-date">' + esc(it.date) + '</time>'
+        var summary = conciseSummary(it.text, it.title);
+        var titleHtml = it.title ? '<h3 class="archive-card-title"><a href="' + esc(itemUrl) + '">' + esc(it.title.toLowerCase()) + '</a></h3>' : '';
+        var bodyHtml = summary ? '<p class="archive-card-body">' + esc(summary.toLowerCase()) + '</p>' : '';
+        var typeTag = it.mType && it.mType !== "TEXT" ? it.mType : "NOTE";
+        return '<article class="archive-card related-card"><div class="related-card-top">'
+          + '<div class="related-card-meta"><time class="micro archive-card-date">' + esc(it.date) + '</time>'
+          + '<span class="micro related-card-type">' + esc(typeTag) + '</span></div>'
           + mediaHtml + titleHtml + bodyHtml
           + '</div><div class="archive-card-foot">'
           + '<a href="' + esc(itemUrl) + '" class="archive-card-arrow micro">OPEN ↗</a>'
@@ -541,4 +557,73 @@
       }
     });
   });
+
+  // 6. Live new-blip toast when Recent Blips card is scrolled out of view
+  var blipToast = document.getElementById("post-blip-toast");
+  var blipToastJump = document.getElementById("post-blip-toast-jump");
+  var blipToastClose = document.getElementById("post-blip-toast-close");
+  if (blipToast && blipToastJump) {
+    var isBlipCardOutOfView = function () {
+      var card = document.querySelector(".post-rail-left .blip-column-card, .post-rail-left #scene-blip-sign");
+      if (card && card.offsetParent !== null) {
+        return card.getBoundingClientRect().bottom < 32;
+      }
+      return window.scrollY > 240;
+    };
+
+    var hideBlipToast = function () {
+      blipToast.classList.remove("is-visible");
+      blipToast.hidden = true;
+    };
+
+    var showBlipToast = function (detail) {
+      var preview = detail && typeof detail.text === "string"
+        ? detail.text.replace(/\s+/g, " ").trim().slice(0, 80)
+        : "";
+      blipToastJump.title = preview ? "New blip: " + preview : "Jump to Recent Blips at top";
+      blipToast.hidden = false;
+      window.requestAnimationFrame(function () {
+        if (!blipToast.hidden) blipToast.classList.add("is-visible");
+      });
+    };
+
+    var onNewBlip = function (ev) {
+      if (!isBlipCardOutOfView()) return;
+      showBlipToast(ev && ev.detail ? ev.detail : null);
+    };
+
+    var onToastScroll = function () {
+      if (!blipToast.hidden && !isBlipCardOutOfView()) {
+        hideBlipToast();
+      }
+    };
+
+    var onJumpClick = function () {
+      hideBlipToast();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    var onCloseClick = function (ev) {
+      ev.stopPropagation();
+      hideBlipToast();
+    };
+
+    window.addEventListener("settee:new-blip", onNewBlip);
+    window.addEventListener("scroll", onToastScroll, { passive: true });
+    blipToastJump.addEventListener("click", onJumpClick);
+    if (blipToastClose) blipToastClose.addEventListener("click", onCloseClick);
+
+    cleanups.push(function () {
+      window.removeEventListener("settee:new-blip", onNewBlip);
+      window.removeEventListener("scroll", onToastScroll);
+      blipToastJump.removeEventListener("click", onJumpClick);
+      if (blipToastClose) blipToastClose.removeEventListener("click", onCloseClick);
+      hideBlipToast();
+    });
+  }
+
+  // 7. Hydrate AI Usage card after PJAX navigation into a post page
+  if (typeof window.initAiUsageCard === "function") {
+    try { window.initAiUsageCard(); } catch (_) {}
+  }
 })();

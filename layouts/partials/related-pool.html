@@ -9,8 +9,8 @@
 {{- $pool := $datedPosts | first 81 -}}
 {{- $items := slice -}}
 {{- range $p := $pool -}}
-  {{- $rawPlain := $p.Plain | htmlUnescape | strings.TrimSpace -}}
-  {{- $plain := cond (gt (len $rawPlain) 320) ($rawPlain | truncate 160) $rawPlain -}}
+  {{- $rawPlain := $p.Plain | htmlUnescape | replaceRE `https?://\S+` "" | replaceRE `\s+` " " | strings.TrimSpace -}}
+  {{- $plain := $rawPlain | truncate 96 -}}
   {{- $pm := partialCached "card_media.html" $p $p.Permalink -}}
   {{- $mType := cond (ne $pm.type "") $pm.type "TEXT" -}}
   {{- $thumb := $pm.thumb -}}

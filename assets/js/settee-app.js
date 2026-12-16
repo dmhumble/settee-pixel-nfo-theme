@@ -831,14 +831,7 @@
         }
         this.updateReviewCount();
         const _isSubpage = window.location.pathname !== "/" && window.location.pathname !== "/index.html";
-        let _startIdx = this.nextKeptIndex(0, 1);
-        if (_isSubpage) {
-          const _prevIdx = Number(sessionStorage.getItem("settee_last_idx") ?? -1);
-          let _r = Math.floor(Math.random() * SCENES.length);
-          if (_r === _prevIdx && SCENES.length > 1) _r = (_r + 1) % SCENES.length;
-          _startIdx = this.nextKeptIndex(_r, 1);
-          sessionStorage.setItem("settee_last_idx", String(_startIdx));
-        }
+        const _startIdx = this.pickInitialSceneIndex();
         this.goToScene(_startIdx, true);
         const _stageEl = document.getElementById("scene-stage");
         if (_stageEl && _isSubpage) {
@@ -852,6 +845,54 @@
           this.loadExtraScenes();
           this.initUpdatesCard();
         }, { timeout: 1500 });
+      },
+
+      resolveRequestedSceneIndex() {
+        const matchScene = (raw) => {
+          if (!raw) return -1;
+          const val = String(raw).trim().toLowerCase();
+          if (!val) return -1;
+          const byExact = SCENES.findIndex((s) => s.slug.toLowerCase() === val || s.id === val || String(Number(s.id)) === val);
+          if (byExact >= 0) return byExact;
+          return SCENES.findIndex((s) => s.slug.toLowerCase().includes(val));
+        };
+        try {
+          const qs = new URLSearchParams(window.location.search);
+          const qScene = qs.get("scene");
+          if (qScene) {
+            const idx = matchScene(qScene);
+            if (idx >= 0) return idx;
+          }
+        } catch (_) {}
+        try {
+          const h = (window.location.hash || "").replace(/^#/, "").trim();
+          if (h) {
+            const m = /^scene=(.+)$/i.exec(h);
+            if (m) {
+              const idx = matchScene(decodeURIComponent(m[1]));
+              if (idx >= 0) return idx;
+            } else if (/^\d{2}(?:-[a-z0-9-]+)?$/i.test(h)) {
+              const idx = matchScene(h);
+              if (idx >= 0) return idx;
+            }
+          }
+        } catch (_) {}
+        return -1;
+      },
+
+      pickInitialSceneIndex() {
+        const requested = this.resolveRequestedSceneIndex();
+        if (requested >= 0) {
+          try { sessionStorage.setItem("settee_last_idx", String(requested)); } catch (_) {}
+          return requested;
+        }
+        let prevIdx = -1;
+        try { prevIdx = Number(sessionStorage.getItem("settee_last_idx") ?? -1); } catch (_) {}
+        let pick = Math.floor(Math.random() * SCENES.length);
+        if (pick === prevIdx && SCENES.length > 1) pick = (pick + 1) % SCENES.length;
+        const chosen = this.nextKeptIndex(pick, 1);
+        try { sessionStorage.setItem("settee_last_idx", String(chosen)); } catch (_) {}
+        return chosen;
       },
 
       async initUpdatesCard() {
@@ -2156,7 +2197,7 @@
         root.setProperty("--accent-2", s.accent2);
         document.documentElement.setAttribute("data-scene", s.id);
         const blipLabelEl = document.getElementById("scene-blip-label");
-        if (blipLabelEl) blipLabelEl.textContent = ":: RECENT BLIPS";
+        if (blipLabelEl) blipLabelEl.textContent = "RECENT BLIPS";
 
         // Dual-layer high-detail pixel-art header + complementary footer transitions
         const stage = document.getElementById("scene-stage");
@@ -2938,6 +2979,21 @@
         return `${mos}MO AGO`;
       },
 
+      isBlipWithinLastHour(rawDate) {
+        if (!rawDate) return false;
+        if (String(rawDate).toUpperCase() === "JUST NOW") return true;
+        let d;
+        if (rawDate instanceof Date) {
+          d = rawDate;
+        } else {
+          const cleaned = String(rawDate).replace("//", "").trim();
+          d = new Date(cleaned);
+        }
+        if (isNaN(d.getTime())) return false;
+        const diffMs = Date.now() - d.getTime();
+        return diffMs >= 0 && diffMs < 3600000;
+      },
+
       decodeBlipText(raw) {
         let s = String(raw || "");
         if (!s.includes("&")) return s;
@@ -3028,7 +3084,7 @@
         const kids = el.childNodes;
         if (el._blipKey === key && el._blipNodes && kids.length === el._blipNodes.length &&
             el._blipNodes.every((n, i) => kids[i] === n)) return;
-        const raw = this.decodeBlipText((b && b.text) || fallback);
+        const raw = this.decodeBlipText((b && b.text) || fallback).replace(/\r\n?/g, "\n").replace(/\n{2,}/g, "\n").trim();
         el.textContent = "";
         for (const seg of this.blipTextSegments(raw, b && b.links)) {
           if (!seg.href) {
@@ -3103,11 +3159,12 @@
         this.blipIdx = (this.blipIdx + blips.length) % blips.length;
         const b = blips[this.blipIdx];
 
-        const text = this.decodeBlipText(b.text || "(visual blip)").toLowerCase();
+        const text = this.decodeBlipText(b.text || "(visual blip)").replace(/\r\n?/g, "\n").replace(/\n{2,}/g, "\n").trim().toLowerCase();
         const counterText = `${this.blipIdx + 1}/${blips.length}`;
         const cleanDate = (b.date || "2026").split("//")[0].trim().toUpperCase();
         const ago = this.formatTimeAgo(b.timestamp || b.date);
         const dateLine = ago && ago !== cleanDate ? `${cleanDate} · ${ago}` : cleanDate;
+        const isRecentHour = this.isBlipWithinLastHour(b.timestamp || b.date);
 
         // Full-width media ABOVE text (supports image, video, audio, youtube, spotify -> opens slick lightbox modal!)
         const m = b.media || (b.image ? { type: "IMG", thumb: b.image, src: b.image, url: b.url } : null);
@@ -3138,10 +3195,13 @@
         const desktopMediaEl = document.getElementById("scene-blip-media");
         if (sCounter) sCounter.textContent = counterText;
         if (sText) this.fillBlipText(sText, b, "(visual blip)");
-        if (sDate) sDate.textContent = dateLine;
+        if (sDate) {
+          sDate.textContent = dateLine;
+          sDate.classList.toggle("is-recent-hour", isRecentHour);
+        }
         const curDesktopImg = desktopMediaEl ? desktopMediaEl.querySelector("img") : null;
         const sameDesktopMedia = desktopMediaEl && (
-          (!mediaHtml && !desktopMediaEl.children.length) ||
+          (!mediaHtml && !desktopMediaEl.children.length && desktopMediaEl.textContent === "") ||
           (mediaHtml && thumbUrl && curDesktopImg && curDesktopImg.getAttribute("src") === thumbUrl && desktopMediaEl.querySelector("[data-open-blip-modal]"))
         );
         if (desktopMediaEl && !sameDesktopMedia) desktopMediaEl.innerHTML = mediaHtml;
@@ -3157,7 +3217,10 @@
         if (mPrev) mPrev.textContent = text;
         if (mCounter) mCounter.textContent = counterText;
         if (mText) this.fillBlipText(mText, b, "(visual blip)");
-        if (mDate) mDate.textContent = dateLine;
+        if (mDate) {
+          mDate.textContent = dateLine;
+          mDate.classList.toggle("is-recent-hour", isRecentHour);
+        }
         if (mobileMediaEl) mobileMediaEl.innerHTML = mediaHtml;
 
         // Bind modal click on rendered media slots
@@ -3320,19 +3383,127 @@
         return m ? `https://open.spotify.com/embed/${m[1]}/${m[2]}?utm_source=generator&theme=0` : null;
       },
 
+      isVideoBlip(b) {
+        if (!b) return false;
+        const m = b.media || null;
+        if (!m) return false;
+        const url = m.src || m.url || "";
+        const rawType = (m.type || "").toUpperCase();
+        if (this.parseYouTubeId(url)) return true;
+        return /\.(mp4|webm|mov|m4v|m3u8)(\?|$)/i.test(url) || rawType === "VID" || rawType === "VIDEO" || rawType === "YT" || rawType === "YOUTUBE";
+      },
+
+      pickSignageStyle() {
+        const styles = [
+          { cls: "sign-transit", label: "TRANSIT BOARD // BLIP" },
+          { cls: "sign-diner", label: "NEON MARQUEE // BLIP" },
+          { cls: "sign-amber-led", label: "AMBER MATRIX // BLIP" },
+          { cls: "sign-crt", label: "CRT BULLETIN // BLIP" },
+          { cls: "sign-gallery", label: "GALLERY PLACARD // BLIP" },
+          { cls: "sign-cinema", label: "CINEMA LIGHTBOX // BLIP" }
+        ];
+        let idx = Math.floor(Math.random() * styles.length);
+        if (styles.length > 1 && idx === this._lastSignageIdx) idx = (idx + 1) % styles.length;
+        this._lastSignageIdx = idx;
+        return styles[idx];
+      },
+
+      buildVideoRail(currentBlip, blips) {
+        const videoEntries = [];
+        blips.forEach((item, index) => {
+          if (this.isVideoBlip(item)) videoEntries.push({ blip: item, index });
+        });
+        if (videoEntries.length < 2) return null;
+
+        const wrap = document.createElement("div");
+        wrap.className = "media-modal-video-rail-wrap";
+        const head = document.createElement("div");
+        head.className = "media-modal-video-rail-head micro";
+        const title = document.createElement("span");
+        title.textContent = `RECENT VIDEOS (${videoEntries.length})`;
+        const hint = document.createElement("span");
+        hint.textContent = "CLICK TO LOAD";
+        head.appendChild(title);
+        head.appendChild(hint);
+
+        const rail = document.createElement("div");
+        rail.className = "media-modal-video-rail";
+        rail.setAttribute("role", "list");
+
+        const curKey = currentBlip.url || currentBlip.id || (currentBlip.media && currentBlip.media.src) || "";
+        let activeBtn = null;
+
+        videoEntries.forEach(({ blip, index }) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "video-rail-item";
+          btn.setAttribute("role", "listitem");
+          const itemKey = blip.url || blip.id || (blip.media && blip.media.src) || "";
+          const isActive = (curKey && itemKey === curKey) || index === this.blipIdx;
+          if (isActive) {
+            btn.classList.add("is-active");
+            activeBtn = btn;
+          }
+
+          const thumbWrap = document.createElement("div");
+          thumbWrap.className = "video-rail-thumb";
+          const m = blip.media || {};
+          const thumbSrc = m.thumb ? this.proxyBlipThumb(m.thumb) : "";
+          if (thumbSrc) {
+            const img = document.createElement("img");
+            img.src = thumbSrc;
+            img.alt = "";
+            img.loading = "lazy";
+            thumbWrap.appendChild(img);
+          }
+          const badge = document.createElement("span");
+          badge.className = "video-rail-play micro";
+          badge.textContent = isActive ? "NOW" : "▶";
+          thumbWrap.appendChild(badge);
+
+          const label = document.createElement("span");
+          label.className = "video-rail-label";
+          const txt = this.decodeBlipText(blip.text || "video blip").replace(/\s+/g, " ").trim();
+          label.textContent = txt || "video blip";
+
+          btn.appendChild(thumbWrap);
+          btn.appendChild(label);
+          btn.onclick = () => {
+            this.blipIdx = index;
+            try { this.renderBlip(); } catch (_) {}
+            this.openMediaModal(blip);
+          };
+          rail.appendChild(btn);
+        });
+
+        wrap.appendChild(head);
+        wrap.appendChild(rail);
+        if (activeBtn) {
+          requestAnimationFrame(() => {
+            try { activeBtn.scrollIntoView({ inline: "nearest", block: "nearest" }); } catch (_) {}
+          });
+        }
+        return wrap;
+      },
+
       openMediaModal(b) {
         const modal = document.getElementById("media-modal");
         const stage = document.getElementById("media-modal-stage");
         if (!modal || !stage || !b) return;
 
+        if (this._modalHls) {
+          try { this._modalHls.destroy(); } catch (_) {}
+          this._modalHls = null;
+        }
+
         const blips = (window.SETTEE_DATA && window.SETTEE_DATA.blips) || [];
         const m = b.media || (b.image ? { type: "IMG", thumb: b.image, src: b.image, url: b.url } : null);
         const dialog = modal.querySelector(".media-modal-dialog");
-        if (dialog) dialog.classList.remove("is-wide", "is-spotify");
+        if (dialog) dialog.classList.remove("is-wide", "is-spotify", "is-tall-split", "is-textonly", "is-video-mode");
 
         let kindLabel = "BLIP";
         let targetHref = b.url || "#";
-        let sourceLabel = "OPEN SOURCE ↗";
+        let sourceLabel = "SETT.EE ↗";
         stage.innerHTML = "";
 
         if (m && (m.src || m.thumb || m.url)) {
@@ -3340,29 +3511,46 @@
           const rawType = (m.type || "").toUpperCase();
           const ytId = this.parseYouTubeId(url);
           const spotifyEmbed = this.parseSpotifyEmbed(url);
-          const isVideoFile = /\.(mp4|webm|mov|m4v)(\?|$)/i.test(url) || rawType === "VID" || rawType === "VIDEO";
+          const isVideoFile = /\.(mp4|webm|mov|m4v|m3u8)(\?|$)/i.test(url) || rawType === "VID" || rawType === "VIDEO";
           const isAudioFile = /\.(mp3|m4a|wav|ogg|aac|opus)(\?|$)/i.test(url) || rawType === "AUD" || rawType === "AUDIO";
 
           if (ytId) {
             kindLabel = "YOUTUBE";
-            if (dialog) dialog.classList.add("is-wide");
-            stage.innerHTML = `<iframe class="media-modal-embed" src="https://www.youtube-nocookie.com/embed/${ytId}?autoplay=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen title="YouTube video"></iframe>`;
+            if (dialog) dialog.classList.add("is-wide", "is-video-mode");
+            const playerWrap = document.createElement("div");
+            playerWrap.className = "media-modal-video-player";
+            playerWrap.innerHTML = `<iframe class="media-modal-embed" src="https://www.youtube-nocookie.com/embed/${ytId}?autoplay=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen title="YouTube video"></iframe>`;
+            stage.appendChild(playerWrap);
+            const rail = this.buildVideoRail(b, blips);
+            if (rail) stage.appendChild(rail);
           } else if (spotifyEmbed) {
             kindLabel = "SPOTIFY";
             if (dialog) dialog.classList.add("is-spotify");
             stage.innerHTML = `<iframe class="media-modal-embed is-spotify" src="${spotifyEmbed}" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" title="Spotify player"></iframe>`;
           } else if (isVideoFile) {
             kindLabel = "VIDEO";
-            if (dialog) dialog.classList.add("is-wide");
-            if (this._modalHls) { try { this._modalHls.destroy(); } catch (_) {} this._modalHls = null; }
+            if (dialog) dialog.classList.add("is-wide", "is-video-mode");
             const isHls = /\.m3u8(\?|$)/i.test(url);
-            stage.innerHTML = `<video ${isHls ? "" : `src="${url}"`} poster="${m.thumb || ""}" controls autoplay playsinline style="width:100%;max-height:72vh;background:#000;"></video>`;
+            const playerWrap = document.createElement("div");
+            playerWrap.className = "media-modal-video-player";
+            const vidEl = document.createElement("video");
+            vidEl.controls = true;
+            vidEl.autoplay = true;
+            vidEl.playsInline = true;
+            vidEl.preload = "auto";
+            if (m.thumb) vidEl.poster = m.thumb;
+            if (!isHls) vidEl.src = url;
+            playerWrap.appendChild(vidEl);
+            stage.appendChild(playerWrap);
+
+            const rail = this.buildVideoRail(b, blips);
+            if (rail) stage.appendChild(rail);
+
             if (isHls) {
-              const vidEl = stage.querySelector("video");
-              if (vidEl && vidEl.canPlayType("application/vnd.apple.mpegurl")) {
+              if (vidEl.canPlayType("application/vnd.apple.mpegurl")) {
                 vidEl.src = url;
                 vidEl.play().catch(() => {});
-              } else if (vidEl) {
+              } else {
                 const loadHls = () => {
                   if (window.Hls) return Promise.resolve(window.Hls);
                   if (!window._setteeHlsPromise) {
@@ -3378,51 +3566,104 @@
                 };
                 loadHls().then((Hls) => {
                   if (!Hls || !Hls.isSupported() || !stage.contains(vidEl)) return;
-                  const hls = new Hls();
+                  const hls = new Hls({
+                    enableWorker: true,
+                    lowLatencyMode: false,
+                    startLevel: -1,
+                    capLevelToPlayerSize: true,
+                    maxBufferLength: 15,
+                    maxMaxBufferLength: 30,
+                    backBufferLength: 15
+                  });
                   this._modalHls = hls;
                   hls.loadSource(url);
                   hls.attachMedia(vidEl);
                   hls.on(Hls.Events.MANIFEST_PARSED, () => { vidEl.play().catch(() => {}); });
+                  hls.on(Hls.Events.ERROR, (_ev, data) => {
+                    if (!data || !data.fatal) return;
+                    if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
+                      hls.startLoad();
+                    } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+                      hls.recoverMediaError();
+                    }
+                  });
                 }).catch(() => {});
               }
             }
           } else if (isAudioFile) {
             kindLabel = "AUDIO";
-            stage.innerHTML = `<div style="padding:28px 20px;width:100%;max-width:520px;display:flex;flex-direction:column;align-items:center;gap:16px;">${m.thumb ? `<img src="${m.thumb}" alt="" style="max-height:220px;border-radius:8px;" />` : ""}<audio src="${url}" controls autoplay style="width:100%;"></audio></div>`;
+            stage.innerHTML = `<div style="padding:28px 20px;width:100%;max-width:520px;display:flex;flex-direction:column;align-items:center;gap:16px;">${m.thumb ? `<img src="${this.escAttr(m.thumb)}" alt="" style="max-height:220px;border-radius:8px;" />` : ""}<audio src="${this.escAttr(url)}" controls autoplay style="width:100%;"></audio></div>`;
           } else {
             kindLabel = rawType === "YT" ? "YOUTUBE" : (rawType || "IMAGE");
-            stage.innerHTML = `<img src="${m.src || m.thumb}" alt="" />`;
+            const imgEl = document.createElement("img");
+            imgEl.src = m.src || m.thumb;
+            imgEl.alt = "";
+            const checkTall = () => {
+              if (!dialog || !stage.contains(imgEl)) return;
+              if (imgEl.naturalWidth > 0 && imgEl.naturalHeight > imgEl.naturalWidth * 1.05) {
+                dialog.classList.add("is-tall-split");
+              } else {
+                dialog.classList.remove("is-tall-split");
+              }
+            };
+            imgEl.addEventListener("load", checkTall);
+            stage.appendChild(imgEl);
+            if (imgEl.complete && imgEl.naturalWidth > 0) checkTall();
           }
 
-          targetHref = m.url || b.url || m.src || m.thumb || "#";
-          sourceLabel = ytId || rawType === "YT" ? "WATCH ON YOUTUBE ↗"
-            : spotifyEmbed ? "OPEN IN SPOTIFY ↗"
-            : "OPEN SOURCE ↗";
+          targetHref = b.url || m.url || m.src || m.thumb || "#";
+          const isExternalYt = !!(ytId && /youtu/i.test(targetHref));
+          const isExternalSpotify = !!(spotifyEmbed && /spotify/i.test(targetHref));
+          sourceLabel = isExternalYt ? "YOUTUBE ↗"
+            : isExternalSpotify ? "SPOTIFY ↗"
+            : "SETT.EE ↗";
           this.fillBlipText(document.getElementById("media-modal-caption"), b, "");
         } else {
-          stage.innerHTML = "";
+          if (dialog) dialog.classList.add("is-textonly");
+          const signage = this.pickSignageStyle();
+          const board = document.createElement("div");
+          board.className = `media-modal-signage ${signage.cls}`;
+
+          const tag = document.createElement("div");
+          tag.className = "media-modal-signage-tag micro";
+          tag.textContent = signage.label;
+
           const txtBox = document.createElement("div");
           txtBox.className = "media-modal-textonly";
+          const rawLen = this.decodeBlipText((b && b.text) || "").trim().length;
+          if (rawLen > 0 && rawLen < 110) txtBox.classList.add("is-short");
+          else if (rawLen > 240) txtBox.classList.add("is-long");
           this.fillBlipText(txtBox, b, "(blip)");
-          stage.appendChild(txtBox);
+
+          board.appendChild(tag);
+          board.appendChild(txtBox);
+          stage.appendChild(board);
           document.getElementById("media-modal-caption").textContent = "";
+          targetHref = b.url || "#";
+          sourceLabel = "SETT.EE ↗";
         }
 
         document.getElementById("media-modal-type").textContent = kindLabel;
-        document.getElementById("media-modal-date").textContent = (b.date || "").split("//")[0].trim().toUpperCase();
+        const modalDateEl = document.getElementById("media-modal-date");
+        if (modalDateEl) {
+          modalDateEl.textContent = (b.date || "").split("//")[0].trim().toUpperCase();
+          modalDateEl.classList.toggle("is-recent-hour", this.isBlipWithinLastHour(b.timestamp || b.date));
+        }
         const counterEl = document.getElementById("media-modal-counter");
         if (counterEl && blips.length) counterEl.textContent = `${this.blipIdx + 1}/${blips.length}`;
 
         const srcLink = document.getElementById("media-modal-source");
-        srcLink.href = targetHref;
-        srcLink.textContent = sourceLabel;
+        if (srcLink) {
+          srcLink.href = targetHref;
+          srcLink.textContent = sourceLabel;
+          srcLink.hidden = !targetHref || targetHref === "#";
+        }
 
         const cp = b.crossposts || {};
         const links = [];
-        if (cp.x)    links.push(`<a href="${cp.x}" target="_blank" rel="noopener">X</a>`);
-        if (cp.bsky) links.push(`<a href="${cp.bsky}" target="_blank" rel="noopener">BSKY</a>`);
-        if (cp.hive) links.push(`<a href="${cp.hive}" target="_blank" rel="noopener">HIVE</a>`);
-        if (b.url)   links.push(`<a href="${b.url}" target="_blank" rel="noopener">SETT.EE</a>`);
+        if (cp.x)    links.push(`<a href="${this.escAttr(cp.x)}" target="_blank" rel="noopener">X</a>`);
+        if (cp.bsky) links.push(`<a href="${this.escAttr(cp.bsky)}" target="_blank" rel="noopener">BSKY</a>`);
+        if (cp.hive) links.push(`<a href="${this.escAttr(cp.hive)}" target="_blank" rel="noopener">HIVE</a>`);
         document.getElementById("media-modal-crossposts").innerHTML = links.join("");
 
         this.modalOpen = true;
@@ -3436,6 +3677,10 @@
         const modal = document.getElementById("media-modal");
         const stage = document.getElementById("media-modal-stage");
         if (!modal) return;
+        if (this._modalHls) {
+          try { this._modalHls.destroy(); } catch (_) {}
+          this._modalHls = null;
+        }
         this.modalOpen = false;
         modal.classList.remove("is-open");
         modal.setAttribute("aria-hidden", "true");
@@ -3529,6 +3774,7 @@
           }, 420);
         }
         try { this.blipJuice(sign); } catch (_) {}
+        try { window.dispatchEvent(new CustomEvent("settee:new-blip", { detail: newBlip })); } catch (_) {}
         tactileAudio.blipVoice(key ? "blip:" + key : "");
       },
 
@@ -3776,7 +4022,12 @@
         this.liveViewers = safe;
         if (!el) return;
         if (safe >= 1) {
-          el.textContent = `LIVE // ${safe} READING`;
+          el.textContent = "";
+          const prefix = document.createElement("span");
+          prefix.className = "live-viewers-prefix";
+          prefix.textContent = "LIVE // ";
+          el.appendChild(prefix);
+          el.appendChild(document.createTextNode(`${safe} READING`));
           el.hidden = false;
         } else {
           el.hidden = true;
@@ -4545,8 +4796,16 @@
         }
         const sPrev = document.getElementById("scene-blip-prev");
         const sNext = document.getElementById("scene-blip-next");
+        const sPopout = document.getElementById("scene-blip-popout");
         if (sPrev) sPrev.onclick = () => stepBlip(-1);
         if (sNext) sNext.onclick = () => stepBlip(1);
+        if (sPopout) {
+          sPopout.onclick = () => {
+            const blips = (window.SETTEE_DATA && window.SETTEE_DATA.blips) || [];
+            const cur = blips[this.blipIdx] || blips[0];
+            if (cur) this.openMediaModal(cur);
+          };
+        }
         this.bindBlipHomeLabel(document.getElementById("scene-blip-label"));
 
         const dp = document.getElementById("drawer-blip-prev");

@@ -3,9 +3,17 @@
 {{- $blipsData := partialCached "blips-data.html" . -}}
 {{- $first := $blipsData.first -}}
 {{- $count := $blipsData.count | default 25 -}}
+{{- $isRecentHour := false -}}
+{{- if and $first $first.unix -}}
+  {{- $age := sub now.Unix $first.unix -}}
+  {{- if and (ge $age 0) (lt $age 3600) -}}{{- $isRecentHour = true -}}{{- end -}}
+{{- end -}}
 <div class="blip-column-card" id="scene-blip-sign" role="region" aria-label="Recent Blips" data-ssr="1">
   <div class="blip-card-head">
-    <span class="section-kicker micro" role="button" tabindex="0" title="Back to the newest blip" aria-label="Recent Blips: back to the newest blip" id="scene-blip-label">:: RECENT BLIPS</span>
+    <div class="blip-card-title-group">
+      <button type="button" class="blip-popout-btn micro" id="scene-blip-popout" title="Open blip in modal" aria-label="Open blip in modal">↗</button>
+      <span class="section-kicker micro" role="button" tabindex="0" title="Back to the newest blip" aria-label="Recent Blips: back to the newest blip" id="scene-blip-label">RECENT BLIPS</span>
+    </div>
     <div class="filter-row micro">
       <button type="button" class="text-btn micro" id="scene-blip-prev" aria-label="Previous blip">&lt;</button>
       <span id="scene-blip-counter" style="color:var(--muted);">1/{{ $count }}</span>
@@ -19,10 +27,10 @@
     {{- else -}}
     <div id="scene-blip-media"></div>
     {{- end -}}
-    <p class="scene-blip-text" id="scene-blip-text">{{ if $first }}{{ $first.text | default "(visual blip)" }}{{ else }}loading latest blip…{{ end }}</p>
+    <p class="scene-blip-text" id="scene-blip-text">{{- if $first -}}{{- $first.text | strings.TrimSpace | default "(visual blip)" -}}{{- else -}}loading latest blip…{{- end -}}</p>
   </div>
   <div class="scene-blip-foot micro">
-    <span id="scene-blip-date">{{ if $first }}{{ $first.date | upper }}{{ else }}—{{ end }}</span>
+    <span id="scene-blip-date"{{ if $isRecentHour }} class="is-recent-hour"{{ end }}>{{ if $first }}{{ $first.date | upper }}{{ else }}—{{ end }}</span>
     <span class="crosspost-links" id="scene-blip-crossposts">{{ if and $first $first.url }}<a href="{{ $first.url }}" target="_blank" rel="noopener" title="Permalink on sett.ee">SETT.EE</a>{{ end }}</span>
   </div>
 </div>

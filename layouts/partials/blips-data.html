@@ -30,7 +30,7 @@
       "playable" $m.playable
     -}}
   {{- end -}}
-  {{- $text := $p.Plain | htmlUnescape | strings.TrimSpace -}}
+  {{- $text := $p.Plain | htmlUnescape | replaceRE `\r\n?` "\n" | replaceRE `\n{2,}` "\n" | strings.TrimSpace -}}
   {{- $dateFmt := $p.Date.Format "02 Jan 2006 // 15:04" -}}
   {{- $tsFmt := $p.Date.Format "2006-01-02T15:04:05Z07:00" -}}
   {{- $entry := dict
@@ -47,6 +47,7 @@
     {{- $first = dict
       "date" $dateFmt
       "timestamp" $tsFmt
+      "unix" $p.Date.Unix
       "text" $text
       "url" $p.Permalink
       "media" $mediaObj

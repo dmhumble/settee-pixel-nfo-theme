@@ -1,0 +1,69 @@
+{{- /* Collapsible AI Usage & Cost card for the left sidebar (collapsed by default).
+     Data refreshed pre-deploy via `node scripts/collect-ai-usage.mjs` -> /ai-usage.json */ -}}
+<div class="sidebar-block ai-usage-card is-collapsed" id="ai-usage-card" data-block-id="ai-usage" draggable="true" role="region" aria-label="AI Usage and Cost">
+  <div class="ai-usage-head">
+    <button type="button" class="ai-usage-head-trigger" id="ai-usage-toggle" aria-expanded="false" aria-controls="ai-usage-body">
+      <span class="section-kicker micro ai-usage-kicker">
+        <span class="ai-usage-dot" aria-hidden="true"></span>
+        <span>AI USAGE // COST</span>
+      </span>
+    </button>
+    <div class="soma-head-right">
+      <span class="micro ai-usage-pill" id="ai-usage-pill">$240/MO</span>
+      <span class="sidebar-drag-handle micro" title="Drag to reorder sidebar block" aria-hidden="true">⋮⋮</span>
+    </div>
+  </div>
+
+  <div class="ai-usage-body" id="ai-usage-body">
+    <div class="ai-usage-tabs" role="tablist" aria-label="AI usage time range">
+      <button type="button" class="ai-usage-tab micro" role="tab" aria-selected="false" data-ai-window="today">TODAY</button>
+      <button type="button" class="ai-usage-tab micro" role="tab" aria-selected="false" data-ai-window="week">WEEK</button>
+      <button type="button" class="ai-usage-tab micro is-active" role="tab" aria-selected="true" data-ai-window="month">MONTH</button>
+      <button type="button" class="ai-usage-tab micro" role="tab" aria-selected="false" data-ai-window="year">YEAR</button>
+    </div>
+
+    <div class="ai-usage-grid" id="ai-usage-grid">
+      <div class="ai-usage-stat">
+        <span class="ai-usage-label micro">CONVOS</span>
+        <span class="ai-usage-val" id="ai-stat-convos">—</span>
+      </div>
+      <div class="ai-usage-stat">
+        <span class="ai-usage-label micro">PROMPTS</span>
+        <span class="ai-usage-val" id="ai-stat-prompts">—</span>
+      </div>
+      <div class="ai-usage-stat">
+        <span class="ai-usage-label micro">TOKENS</span>
+        <span class="ai-usage-val" id="ai-stat-tokens">—</span>
+      </div>
+      <div class="ai-usage-stat">
+        <span class="ai-usage-label micro">API EQUIV</span>
+        <span class="ai-usage-val ai-usage-cost" id="ai-stat-cost">—</span>
+      </div>
+    </div>
+
+    <div class="ai-usage-subline micro" id="ai-usage-subline">
+      <span id="ai-stat-tok-split">IN — · OUT — · CACHE —</span>
+    </div>
+
+    <div class="ai-usage-section">
+      <div class="ai-usage-sec-head micro">
+        <span>SUBSCRIPTIONS</span>
+        <span id="ai-sub-total" class="ai-usage-accent">$240/MO</span>
+      </div>
+      <ul class="ai-usage-sub-list" id="ai-usage-sub-list"></ul>
+    </div>
+
+    <div class="ai-usage-section">
+      <div class="ai-usage-sec-head micro">
+        <span>PAYG APIS</span>
+        <span id="ai-api-count" style="color:var(--muted);">—</span>
+      </div>
+      <div class="ai-usage-api-pills" id="ai-usage-api-pills"></div>
+    </div>
+
+    <div class="ai-usage-foot micro">
+      <span id="ai-usage-updated" style="color:var(--muted);">SYNCED —</span>
+      <span id="ai-usage-sub-prorated" style="color:var(--muted);">SUB —</span>
+    </div>
+  </div>
+</div>

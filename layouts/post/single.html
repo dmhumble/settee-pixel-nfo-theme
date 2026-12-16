@@ -68,7 +68,10 @@ window.SETTEE_DATA = {
         </div>
       </div>
 
-      <!-- Reorderable Block 1: Minimal 8-bit SomaFM Radio Player -->
+      <!-- Reorderable Block 1: AI Usage & Cost (collapsed by default) -->
+      {{ partial "ai-usage-card.html" . }}
+
+      <!-- Reorderable Block 2: Minimal 8-bit SomaFM Radio Player -->
       <div class="sidebar-block soma-player-card" id="soma-card" data-block-id="somafm" draggable="true" role="region" aria-label="SomaFM Radio Player">
         <div class="soma-head">
           <span class="section-kicker micro soma-kicker">
@@ -217,6 +220,14 @@ window.SETTEE_DATA = {
     </section>
     {{ end }}
   </article>
+
+  <div class="post-blip-toast" id="post-blip-toast" hidden role="status" aria-live="polite">
+    <button type="button" class="post-blip-toast-btn micro" id="post-blip-toast-jump" aria-label="New blip arrived, jump to Recent Blips at top">
+      <span class="dot-live-sm" aria-hidden="true"></span>
+      <span>NEW BLIP · JUMP TO TOP ↑</span>
+    </button>
+    <button type="button" class="post-blip-toast-close micro" id="post-blip-toast-close" aria-label="Dismiss new blip notice">×</button>
+  </div>
 </div>
 
 {{- $postJs := resources.Get "js/post-page.js" | js.Build (dict "minify" true "target" "es2020") | fingerprint -}}
