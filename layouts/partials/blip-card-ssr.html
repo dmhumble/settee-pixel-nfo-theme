@@ -8,7 +8,7 @@
   {{- $age := sub now.Unix $first.unix -}}
   {{- if and (ge $age 0) (lt $age 3600) -}}{{- $isRecentHour = true -}}{{- end -}}
 {{- end -}}
-<div class="blip-column-card" id="scene-blip-sign" role="region" aria-label="Recent Blips" data-ssr="1">
+<div class="blip-column-card" id="scene-blip-sign" role="region" aria-label="Recent Blips" data-ssr="1"{{ if and $first $first.url }} data-blip-url="{{ $first.url }}"{{ end }}>
   <div class="blip-card-head">
     <div class="blip-card-title-group">
       <button type="button" class="blip-popout-btn micro" id="scene-blip-popout" title="Open blip in modal" aria-label="Open blip in modal">↗</button>

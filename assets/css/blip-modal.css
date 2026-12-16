@@ -100,23 +100,31 @@
   gap: 16px;
   box-sizing: border-box;
   overflow: hidden;
+  border: none !important;
+  outline: none !important;
 }
 
 .media-modal-signage-tag {
-  font-size: 10px;
-  letter-spacing: 0.16em;
+  zoom: 1 !important;
+  font-family: "Geist Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  opacity: 0.72;
+  opacity: 0.92;
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  position: relative;
+  z-index: 2;
 }
 
 .media-modal-signage-tag::before {
   content: "";
   width: 7px;
   height: 7px;
-  border-radius: 1px;
+  border-radius: 1.5px;
   background: currentColor;
   flex-shrink: 0;
 }
@@ -157,15 +165,9 @@
 /* Style A: Retro Transit Departure Board */
 .media-modal-signage.sign-transit {
   background:
-    repeating-linear-gradient(
-      to bottom,
-      rgba(255, 255, 255, 0.03) 0px,
-      rgba(255, 255, 255, 0.03) 1px,
-      transparent 1px,
-      transparent 34px
-    ),
-    linear-gradient(160deg, #12151e 0%, #090b10 100%);
-  border-left: 5px solid #ffb347;
+    radial-gradient(ellipse at 18% 12%, rgba(255, 179, 71, 0.11), transparent 55%),
+    linear-gradient(160deg, #151926 0%, #090b10 100%);
+  box-shadow: none;
   color: #f6eedc;
 }
 .media-modal-signage.sign-transit .media-modal-signage-tag {
@@ -181,7 +183,7 @@
     radial-gradient(circle at 14% 18%, rgba(255, 79, 163, 0.22), transparent 52%),
     radial-gradient(circle at 88% 82%, rgba(92, 225, 230, 0.18), transparent 54%),
     linear-gradient(150deg, #140b24 0%, #0a0914 100%);
-  box-shadow: inset 0 0 0 2px rgba(255, 79, 163, 0.35), inset 0 0 28px rgba(92, 225, 230, 0.12);
+  box-shadow: inset 0 0 36px rgba(92, 225, 230, 0.09);
   color: #fff6ee;
 }
 .media-modal-signage.sign-diner .media-modal-signage-tag {
@@ -200,7 +202,7 @@
     radial-gradient(rgba(255, 184, 77, 0.14) 1px, transparent 1px),
     linear-gradient(180deg, #120d06 0%, #090704 100%);
   background-size: 10px 10px, 100% 100%;
-  box-shadow: inset 0 0 0 1px rgba(255, 184, 77, 0.28), inset 0 0 36px rgba(255, 145, 36, 0.10);
+  box-shadow: inset 0 0 36px rgba(255, 145, 36, 0.10);
   color: #ffc864;
 }
 .media-modal-signage.sign-amber-led .media-modal-signage-tag {
@@ -224,7 +226,7 @@
       transparent 4px
     ),
     radial-gradient(ellipse at center, #0a1f14 0%, #040c08 100%);
-  box-shadow: inset 0 0 42px rgba(0, 0, 0, 0.7), inset 0 0 0 1px rgba(57, 230, 129, 0.26);
+  box-shadow: inset 0 0 42px rgba(0, 0, 0, 0.65);
   color: #b8fbd0;
 }
 .media-modal-signage.sign-crt .media-modal-signage-tag {
@@ -239,9 +241,9 @@
 
 /* Style E: Brutalist Gallery Placard */
 .media-modal-signage.sign-gallery {
-  background: #f3efe6;
+  background: linear-gradient(180deg, #f5f1e8 0%, #ede7da 100%);
   color: #16181f;
-  box-shadow: inset 0 0 0 10px #f3efe6, inset 0 0 0 12px #16181f;
+  box-shadow: none;
 }
 .media-modal-signage.sign-gallery .media-modal-signage-tag {
   color: #4d5360;
@@ -258,16 +260,9 @@
 /* Style F: Midnight Cinema Lightbox */
 .media-modal-signage.sign-cinema {
   background:
-    repeating-linear-gradient(
-      to bottom,
-      transparent 0px,
-      transparent 42px,
-      rgba(26, 22, 18, 0.08) 42px,
-      rgba(26, 22, 18, 0.08) 44px
-    ),
-    linear-gradient(180deg, #faf4e6 0%, #efe6d2 100%);
+    radial-gradient(ellipse at 50% 35%, rgba(255, 250, 236, 0.95) 0%, rgba(244, 234, 212, 0.92) 60%, #e7d9bc 100%);
   color: #1b191d;
-  box-shadow: inset 0 0 0 4px #2a241f, inset 0 0 28px rgba(130, 96, 48, 0.16);
+  box-shadow: inset 0 0 36px rgba(130, 96, 48, 0.16);
 }
 .media-modal-signage.sign-cinema .media-modal-signage-tag {
   color: #7a4b20;
@@ -280,16 +275,25 @@
   color: #0e6b74;
 }
 
-/* 4. Tall Image Blips: Desktop Split Layout (Text LEFT, Tall Image RIGHT) */
+/* Emoji vertical-rhythm normalizer (prevents Apple Color Emoji inflating line-height) */
+.blip-emoji {
+  display: inline-block;
+  line-height: 0;
+  font-size: 0.88em;
+  vertical-align: -0.06em;
+}
+
+/* 4. Tall Image Blips: Desktop Split Layout (Bigger Text LEFT, 100% Flush Tall Image RIGHT) */
 @media (min-width: 820px) {
   .media-modal-dialog.is-tall-split {
     display: grid;
-    grid-template-columns: minmax(300px, 0.95fr) minmax(320px, 1.15fr);
-    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-columns: minmax(320px, 400px) auto;
+    grid-template-rows: auto auto;
     grid-template-areas:
       "head head"
       "foot stage";
-    width: min(980px, 92vw);
+    width: fit-content;
+    max-width: min(980px, 92vw);
     max-height: 88vh;
   }
 
@@ -303,38 +307,54 @@
     grid-area: foot;
     width: auto;
     min-width: 0;
+    height: 0;
+    min-height: 100%;
     border-top: none;
     border-right: 1px solid var(--rule);
-    padding: 24px 26px 20px;
+    padding: 26px 28px 20px;
     justify-content: space-between;
     overflow-y: auto;
-    max-height: calc(88vh - 54px);
     gap: 20px;
   }
 
   .media-modal-dialog.is-tall-split .media-modal-caption {
-    font-size: clamp(16px, 1.45vw, 19px);
-    line-height: 1.65;
+    font-size: clamp(1.25rem, 1.9vw, 1.65rem);
+    line-height: 1.48;
+    font-weight: 450;
+    letter-spacing: -0.01em;
     color: var(--text);
     text-transform: none;
     margin: 0;
   }
 
+  .media-modal-dialog.is-tall-split .media-modal-caption.is-long {
+    font-size: clamp(1rem, 1.3vw, 1.18rem);
+    line-height: 1.58;
+    font-weight: 400;
+  }
+
   .media-modal-dialog.is-tall-split .media-modal-stage {
     grid-area: stage;
-    max-height: calc(88vh - 54px);
-    padding: 14px;
+    width: min(540px, 52vw, calc(min(78vh, 660px) * var(--img-ar-num, 0.75)));
+    aspect-ratio: var(--img-ar, 3 / 4);
+    max-height: min(78vh, 660px);
+    padding: 0;
+    margin: 0;
     background: #06070c;
     overflow: hidden;
+    display: flex;
+    align-items: stretch;
+    justify-content: stretch;
   }
 
   .media-modal-dialog.is-tall-split .media-modal-stage img {
-    max-width: 100%;
-    max-height: calc(88vh - 82px);
-    width: auto;
-    height: auto;
-    border-radius: 4px;
-    object-fit: contain;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    display: block;
+    border-radius: 0;
+    object-fit: cover;
   }
 }
 
@@ -354,76 +374,165 @@
   }
 }
 
-/* 5. HLS / Video Modal + Recent Videos Thumbnail Strip/Rail */
+/* 5. HLS / Video Modal: Exact Aspect-Ratio Lock + 2-Column Desktop Layout + 2-Col Recent Videos Grid */
 .media-modal-dialog.is-video-mode {
-  width: min(980px, 94vw);
+  width: fit-content;
+  max-width: min(1040px, 94vw);
+  max-height: 90vh;
 }
 
 .media-modal-dialog.is-video-mode .media-modal-stage {
   display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: flex-start;
-  max-height: 78vh;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: #06080e;
   overflow: hidden;
-  background: #050609;
+  max-height: none;
 }
 
 .media-modal-video-player {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  position: relative;
+  width: min(640px, 56vw, calc(min(68vh, 620px) * var(--video-ar-num, 1.7778)));
+  aspect-ratio: var(--video-ar, 16 / 9);
+  max-width: 100%;
   background: #000;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.media-modal-video-player video,
+.media-modal-video-player .media-modal-embed {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  display: block;
+  object-fit: cover;
+  background: #000;
+  border: 0;
+}
+
+@media (min-width: 769px) {
+  .media-modal-dialog.is-video-mode {
+    display: grid;
+    grid-template-columns: auto minmax(300px, 350px);
+    grid-template-rows: auto auto;
+    grid-template-areas:
+      "head head"
+      "stage foot";
+  }
+
+  .media-modal-dialog.is-video-mode .media-modal-head {
+    grid-area: head;
+    width: auto;
+    min-width: 0;
+  }
+
+  .media-modal-dialog.is-video-mode .media-modal-stage {
+    grid-area: stage;
+    padding: 0;
+    margin: 0;
+    align-items: stretch;
+    justify-content: stretch;
+    max-height: min(68vh, 620px);
+  }
+
+  .media-modal-dialog.is-video-mode .media-modal-foot {
+    grid-area: foot;
+    width: auto;
+    min-width: 0;
+    height: 0;
+    min-height: 100%;
+    border-top: none;
+    border-left: 1px solid var(--rule);
+    padding: 16px 18px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    overflow-y: auto;
+  }
+
+  .media-modal-dialog.is-video-mode .media-modal-caption {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.55;
+    text-transform: none;
+    color: var(--text);
+  }
+
+  .media-modal-dialog.is-video-mode .media-modal-links {
+    margin-top: auto;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+  }
+}
+
+@media (max-width: 768px) {
+  .media-modal-dialog.is-video-mode {
+    width: min(94vw, 560px);
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+
+  .media-modal-dialog.is-video-mode .media-modal-stage {
+    width: 100%;
+  }
+
+  .media-modal-video-player {
+    width: min(100%, calc(min(54vh, 460px) * var(--video-ar-num, 1.7778)));
+    margin: 0 auto;
+  }
+
+  .media-modal-dialog.is-video-mode .media-modal-foot {
+    padding: 14px 16px;
+    gap: 12px;
+  }
+
+  .media-modal-dialog.is-video-mode .media-modal-caption {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.52;
+    text-transform: none;
+  }
+}
+
+.media-modal-video-rail-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   min-height: 0;
   flex: 1 1 auto;
 }
 
-.media-modal-video-player video {
-  width: 100%;
-  max-height: 58vh;
-  background: #000;
-  display: block;
-}
-
-.media-modal-video-player .media-modal-embed {
-  width: 100%;
-  max-height: 58vh;
-  aspect-ratio: 16 / 9;
-}
-
-.media-modal-video-rail-wrap {
-  border-top: 1px solid var(--rule);
-  background: rgba(10, 12, 18, 0.96);
-  padding: 10px 14px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
 .media-modal-video-rail-head {
+  zoom: 1 !important;
+  font-family: "Geist Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   display: flex;
   align-items: center;
   justify-content: space-between;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
   letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 
 .media-modal-video-rail {
-  display: flex;
-  align-items: stretch;
-  gap: 10px;
-  overflow-x: auto;
-  overflow-y: hidden;
-  padding-bottom: 4px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  max-height: 290px;
+  padding-right: 2px;
   scrollbar-width: thin;
   scrollbar-color: var(--rule-strong) transparent;
 }
 
 .video-rail-item {
-  flex: 0 0 132px;
+  width: 100%;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 5px;
@@ -471,14 +580,17 @@
 }
 
 .video-rail-play {
+  zoom: 1 !important;
+  font-family: "Geist Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   position: absolute;
   right: 5px;
   bottom: 5px;
   padding: 2px 5px;
   border-radius: 3px;
-  background: rgba(5, 7, 12, 0.82);
+  background: rgba(5, 7, 12, 0.84);
   color: var(--accent-2, #5ce1e6);
-  font-size: 9px;
+  font-size: 9.5px;
+  font-weight: 600;
   line-height: 1.2;
 }
 
@@ -508,8 +620,95 @@
     min-height: 190px;
     padding: 24px 20px;
   }
-  .video-rail-item {
-    flex: 0 0 112px;
+}
+
+/* Desktop-only tactile bevel, layered elevation shadow & subtle interactive movement */
+@media (min-width: 769px) {
+  .media-modal-dialog {
+    border-color: rgba(255, 255, 255, 0.14);
+    box-shadow:
+      0 32px 84px rgba(0, 0, 0, 0.72),
+      0 12px 28px rgba(0, 0, 0, 0.48),
+      0 0 0 1px rgba(255, 255, 255, 0.07),
+      inset 0 1px 0 rgba(255, 255, 255, 0.16),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.55);
+  }
+
+  .media-modal-dialog.is-textonly {
+    box-shadow:
+      0 36px 90px rgba(0, 0, 0, 0.78),
+      0 14px 32px rgba(0, 0, 0, 0.52),
+      0 0 0 1px rgba(255, 255, 255, 0.09),
+      inset 0 1px 0 rgba(255, 255, 255, 0.22),
+      inset 0 -2px 0 rgba(0, 0, 0, 0.62);
+  }
+
+  .media-modal-signage::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+    background: radial-gradient(
+      420px circle at var(--sheen-x, 22%) var(--sheen-y, 18%),
+      rgba(255, 255, 255, 0.085),
+      transparent 65%
+    );
+    opacity: 0.75;
+    transition: opacity 0.35s ease;
+  }
+
+  .media-modal-signage.sign-gallery::after,
+  .media-modal-signage.sign-cinema::after {
+    background: radial-gradient(
+      420px circle at var(--sheen-x, 22%) var(--sheen-y, 18%),
+      rgba(255, 255, 255, 0.32),
+      transparent 62%
+    );
+  }
+}
+
+@media (min-width: 769px) and (prefers-reduced-motion: no-preference) {
+  .media-modal {
+    perspective: 1200px;
+  }
+
+  .media-modal.is-open .media-modal-dialog {
+    transform: translateY(var(--modal-lift, 0px)) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)) scale(1);
+    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 260ms ease;
+    will-change: transform;
+  }
+
+  .media-modal.is-open .media-modal-dialog.is-textonly:hover {
+    --modal-lift: -2px;
+    box-shadow:
+      0 42px 98px rgba(0, 0, 0, 0.82),
+      0 18px 36px rgba(0, 0, 0, 0.56),
+      0 0 0 1px rgba(255, 255, 255, 0.13),
+      inset 0 1px 0 rgba(255, 255, 255, 0.26),
+      inset 0 -2px 0 rgba(0, 0, 0, 0.65);
+  }
+
+  .media-modal.is-open .media-modal-signage::before {
+    content: "";
+    position: absolute;
+    inset: -40%;
+    pointer-events: none;
+    z-index: 1;
+    background: linear-gradient(
+      115deg,
+      transparent 38%,
+      rgba(255, 255, 255, 0.045) 49%,
+      rgba(255, 255, 255, 0.015) 54%,
+      transparent 64%
+    );
+    transform: translateX(-28%);
+    animation: signageAmbientSheen 9.5s ease-in-out infinite alternate;
+  }
+
+  @keyframes signageAmbientSheen {
+    0%   { transform: translateX(-28%) translateY(-4%); }
+    100% { transform: translateX(28%) translateY(4%); }
   }
 }
 

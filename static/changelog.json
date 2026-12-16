@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.48-quantize",
+  "version": "v1.4.49-beamsearch",
   "updated": "2026-12-16",
   "entries": [
+    {
+      "v": "v1.4.49-beamsearch",
+      "date": "2026-12-16",
+      "short": "Flush 2-column aspect-locked Video modal with 2-col Recent Videos grid, flush Tall-Image Split modal with bigger text & normalized emoji line-height, borderless/lineless Signage modals with crisp 12.5px headers & desktop bevel/tilt, background dimension probing for zero modal layout snap & in-place SSR Recent Blips diffing for zero card flicker"
+    },
     {
       "v": "v1.4.48-quantize",
       "date": "2026-12-16",

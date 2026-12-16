@@ -844,6 +844,7 @@
         deferBg(() => {
           this.loadExtraScenes();
           this.initUpdatesCard();
+          try { this.probeBlipMediaDimensions((window.SETTEE_DATA && window.SETTEE_DATA.blips) || []); } catch (_) {}
         }, { timeout: 1500 });
       },
 
@@ -3085,10 +3086,26 @@
         if (el._blipKey === key && el._blipNodes && kids.length === el._blipNodes.length &&
             el._blipNodes.every((n, i) => kids[i] === n)) return;
         const raw = this.decodeBlipText((b && b.text) || fallback).replace(/\r\n?/g, "\n").replace(/\n{2,}/g, "\n").trim();
+        const emojiRe = /(\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*)/gu;
+        const appendNormalizedText = (parent, text) => {
+          const parts = text.split(emojiRe);
+          for (let i = 0; i < parts.length; i++) {
+            const chunk = parts[i];
+            if (!chunk) continue;
+            if (i % 2 === 1) {
+              const span = document.createElement("span");
+              span.className = "blip-emoji";
+              span.textContent = chunk;
+              parent.appendChild(span);
+            } else {
+              parent.appendChild(document.createTextNode(chunk));
+            }
+          }
+        };
         el.textContent = "";
         for (const seg of this.blipTextSegments(raw, b && b.links)) {
           if (!seg.href) {
-            el.appendChild(document.createTextNode(seg.text.toLowerCase()));
+            appendNormalizedText(el, seg.text.toLowerCase());
             continue;
           }
           const a = document.createElement("a");
@@ -3098,7 +3115,7 @@
           a.rel = "noopener noreferrer";
           const fullAddr = this.blipLinkLabel(seg.text, seg.href);
           if (fullAddr) a.classList.add("is-address");
-          a.textContent = fullAddr || seg.text.toLowerCase();
+          appendNormalizedText(a, fullAddr || seg.text.toLowerCase());
           a.addEventListener("click", (e) => e.stopPropagation());
           el.appendChild(a);
         }
@@ -3153,6 +3170,76 @@
         return `https://micro.blog/photos/600x/${encodeURIComponent(parsed.href)}`;
       },
 
+      normBlipUrl(u) {
+        return String(u || "").replace(/^https?:\/\/[^/]+/i, "").replace(/\/+$/, "").trim().toLowerCase();
+      },
+
+      probeBlipMediaDimensions(blips) {
+        if (!Array.isArray(blips) || !blips.length) return;
+        if (!this._dimCache) this._dimCache = new Map();
+        const probeOne = (b) => {
+          if (!b || (b._natW > 0 && b._natH > 0)) return;
+          const m = b.media || (b.image ? { type: "IMG", thumb: b.image, src: b.image } : null);
+          if (!m) return;
+          const rawUrl = m.thumb || (/\.(mp4|webm|mov|m4v|m3u8|mp3|m4a|wav|ogg|aac|opus)(\?|$)/i.test(m.src || "") ? "" : m.src) || "";
+          if (!rawUrl || this.parseYouTubeId(rawUrl) || this.parseSpotifyEmbed(rawUrl)) return;
+          const url = this.proxyBlipThumb(rawUrl) || rawUrl;
+          const cached = this._dimCache.get(url);
+          if (cached) {
+            b._natW = cached.w;
+            b._natH = cached.h;
+            b._isTall = cached.isTall;
+            return;
+          }
+          if (this._dimCache.has(url)) return; // already in-flight (null sentinel)
+          this._dimCache.set(url, null);
+          const img = new Image();
+          img.decoding = "async";
+          img.onload = () => {
+            if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+              const entry = { w: img.naturalWidth, h: img.naturalHeight, isTall: img.naturalHeight > img.naturalWidth * 1.05 };
+              this._dimCache.set(url, entry);
+              b._natW = entry.w;
+              b._natH = entry.h;
+              b._isTall = entry.isTall;
+            }
+          };
+          img.src = url;
+        };
+        // Probe first 8 blips immediately (most likely to be opened), then the rest when idle
+        blips.slice(0, 8).forEach(probeOne);
+        if (blips.length > 8) {
+          const defer = window.requestIdleCallback || ((fn) => setTimeout(fn, 250));
+          defer(() => blips.slice(8).forEach(probeOne), { timeout: 2000 });
+        }
+      },
+
+      getCachedMediaDims(b, fallbackUrl) {
+        if (b && b._natW > 0 && b._natH > 0) {
+          return { w: b._natW, h: b._natH, isTall: b._natH > b._natW * 1.05 };
+        }
+        if (!this._dimCache) return null;
+        const candidates = [];
+        if (fallbackUrl) {
+          candidates.push(fallbackUrl);
+          const proxied = this.proxyBlipThumb(fallbackUrl);
+          if (proxied && proxied !== fallbackUrl) candidates.push(proxied);
+        }
+        if (b && b.media && b.media.thumb) {
+          candidates.push(b.media.thumb);
+          const proxied = this.proxyBlipThumb(b.media.thumb);
+          if (proxied && proxied !== b.media.thumb) candidates.push(proxied);
+        }
+        for (const u of candidates) {
+          const hit = this._dimCache.get(u);
+          if (hit && hit.w > 0 && hit.h > 0) {
+            if (b) { b._natW = hit.w; b._natH = hit.h; b._isTall = hit.isTall; }
+            return hit;
+          }
+        }
+        return null;
+      },
+
       renderBlip() {
         const blips = (window.SETTEE_DATA && window.SETTEE_DATA.blips) || [];
         if (!blips.length) return;
@@ -3188,19 +3275,35 @@
           `;
         }
 
-        // Desktop Recent Blips (left column top, only present on home page)
+        // Desktop Recent Blips (left column top, only present on home page & post sidebar)
+        const signEl = document.getElementById("scene-blip-sign");
         const sCounter = document.getElementById("scene-blip-counter");
         const sText = document.getElementById("scene-blip-text");
         const sDate = document.getElementById("scene-blip-date");
         const desktopMediaEl = document.getElementById("scene-blip-media");
-        if (sCounter) sCounter.textContent = counterText;
-        if (sText) this.fillBlipText(sText, b, "(visual blip)");
+        const sameRenderedBlip = !!(
+          signEl &&
+          b.url &&
+          signEl.dataset.blipUrl &&
+          this.normBlipUrl(signEl.dataset.blipUrl) === this.normBlipUrl(b.url) &&
+          sText &&
+          sText.textContent.replace(/\s+/g, " ").trim().toLowerCase() === text.replace(/\s+/g, " ").trim()
+        );
+        if (signEl) signEl.dataset.blipUrl = b.url || "";
+        if (sCounter && sCounter.textContent !== counterText) sCounter.textContent = counterText;
+        if (sText) {
+          const hasInteractiveText = (Array.isArray(b.links) && b.links.length > 0) || /https?:\/\//i.test(text) || /\p{Extended_Pictographic}/u.test(text);
+          if (!sameRenderedBlip || hasInteractiveText) {
+            this.fillBlipText(sText, b, "(visual blip)");
+          }
+        }
         if (sDate) {
-          sDate.textContent = dateLine;
+          if (sDate.textContent !== dateLine) sDate.textContent = dateLine;
           sDate.classList.toggle("is-recent-hour", isRecentHour);
         }
         const curDesktopImg = desktopMediaEl ? desktopMediaEl.querySelector("img") : null;
         const sameDesktopMedia = desktopMediaEl && (
+          sameRenderedBlip && ((Boolean(mediaHtml) === Boolean(desktopMediaEl.children.length))) ||
           (!mediaHtml && !desktopMediaEl.children.length && desktopMediaEl.textContent === "") ||
           (mediaHtml && thumbUrl && curDesktopImg && curDesktopImg.getAttribute("src") === thumbUrl && desktopMediaEl.querySelector("[data-open-blip-modal]"))
         );
@@ -3240,8 +3343,14 @@
 
         const sCp = document.getElementById("scene-blip-crossposts");
         const mCp = document.getElementById("mobile-blip-crossposts");
-        if (sCp) sCp.innerHTML = linksHtml;
-        if (mCp) mCp.innerHTML = linksHtml;
+        if (sCp && sCp._lastLinksHtml !== linksHtml) {
+          sCp.innerHTML = linksHtml;
+          sCp._lastLinksHtml = linksHtml;
+        }
+        if (mCp && mCp._lastLinksHtml !== linksHtml) {
+          mCp.innerHTML = linksHtml;
+          mCp._lastLinksHtml = linksHtml;
+        }
 
         const preview = document.getElementById("chill-blip-preview");
         if (preview) preview.textContent = text;
@@ -3340,6 +3449,32 @@
         if (closeBtn) closeBtn.onclick = () => this.closeMediaModal();
         if (prevBtn) prevBtn.onclick = () => this.stepModalBlip(-1);
         if (nextBtn) nextBtn.onclick = () => this.stepModalBlip(1);
+        const dialog = modal.querySelector(".media-modal-dialog");
+        if (dialog && !dialog.dataset.tiltBound) {
+          dialog.dataset.tiltBound = "1";
+          const resetTilt = () => {
+            dialog.style.removeProperty("--tilt-x");
+            dialog.style.removeProperty("--tilt-y");
+            dialog.style.removeProperty("--sheen-x");
+            dialog.style.removeProperty("--sheen-y");
+          };
+          dialog.addEventListener("pointermove", (e) => {
+            if (!this.modalOpen || e.pointerType !== "mouse") return;
+            if (!window.matchMedia("(min-width: 769px) and (hover: hover) and (prefers-reduced-motion: no-preference)").matches) return;
+            const r = dialog.getBoundingClientRect();
+            if (!r.width || !r.height) return;
+            const px = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+            const py = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
+            const tiltY = ((px - 0.5) * 3.2).toFixed(2);
+            const tiltX = ((0.5 - py) * 2.8).toFixed(2);
+            dialog.style.setProperty("--tilt-x", `${tiltX}deg`);
+            dialog.style.setProperty("--tilt-y", `${tiltY}deg`);
+            dialog.style.setProperty("--sheen-x", `${(px * 100).toFixed(1)}%`);
+            dialog.style.setProperty("--sheen-y", `${(py * 100).toFixed(1)}%`);
+          }, { passive: true });
+          dialog.addEventListener("pointerleave", resetTilt, { passive: true });
+          this._resetModalTilt = resetTilt;
+        }
         window.addEventListener("keydown", (e) => {
           if (e.key === "Escape" && this.modalOpen) this.closeMediaModal();
         });
@@ -3408,6 +3543,14 @@
         return styles[idx];
       },
 
+      applyVideoAspectRatio(wrap, w, h) {
+        if (!wrap || !w || !h || w <= 0 || h <= 0) return;
+        const ratio = w / h;
+        if (!Number.isFinite(ratio) || ratio < 0.25 || ratio > 4) return;
+        wrap.style.setProperty("--video-ar", `${Math.round(w)} / ${Math.round(h)}`);
+        wrap.style.setProperty("--video-ar-num", ratio.toFixed(4));
+      },
+
       buildVideoRail(currentBlip, blips) {
         const videoEntries = [];
         blips.forEach((item, index) => {
@@ -3416,15 +3559,13 @@
         if (videoEntries.length < 2) return null;
 
         const wrap = document.createElement("div");
+        wrap.id = "media-modal-video-rail";
         wrap.className = "media-modal-video-rail-wrap";
         const head = document.createElement("div");
-        head.className = "media-modal-video-rail-head micro";
+        head.className = "media-modal-video-rail-head";
         const title = document.createElement("span");
         title.textContent = `RECENT VIDEOS (${videoEntries.length})`;
-        const hint = document.createElement("span");
-        hint.textContent = "CLICK TO LOAD";
         head.appendChild(title);
-        head.appendChild(hint);
 
         const rail = document.createElement("div");
         rail.className = "media-modal-video-rail";
@@ -3457,7 +3598,7 @@
             thumbWrap.appendChild(img);
           }
           const badge = document.createElement("span");
-          badge.className = "video-rail-play micro";
+          badge.className = "video-rail-play";
           badge.textContent = isActive ? "NOW" : "▶";
           thumbWrap.appendChild(badge);
 
@@ -3499,12 +3640,28 @@
         const blips = (window.SETTEE_DATA && window.SETTEE_DATA.blips) || [];
         const m = b.media || (b.image ? { type: "IMG", thumb: b.image, src: b.image, url: b.url } : null);
         const dialog = modal.querySelector(".media-modal-dialog");
+        const foot = modal.querySelector(".media-modal-foot");
+        const oldRail = modal.querySelector("#media-modal-video-rail");
+        if (oldRail) oldRail.remove();
         if (dialog) dialog.classList.remove("is-wide", "is-spotify", "is-tall-split", "is-textonly", "is-video-mode");
+
+        const mountVideoRail = (railEl) => {
+          if (!railEl) return;
+          const linksEl = foot ? foot.querySelector(".media-modal-links") : null;
+          if (foot && linksEl) foot.insertBefore(railEl, linksEl);
+          else if (foot) foot.appendChild(railEl);
+          else stage.appendChild(railEl);
+        };
+
+        const openSeq = (this._modalOpenSeq = (this._modalOpenSeq || 0) + 1);
+        let waitForImageBeforeReveal = null;
 
         let kindLabel = "BLIP";
         let targetHref = b.url || "#";
         let sourceLabel = "SETT.EE ↗";
         stage.innerHTML = "";
+        stage.style.removeProperty("--img-ar");
+        stage.style.removeProperty("--img-ar-num");
 
         if (m && (m.src || m.thumb || m.url)) {
           const url = m.src || m.url || b.url || "";
@@ -3516,35 +3673,69 @@
 
           if (ytId) {
             kindLabel = "YOUTUBE";
-            if (dialog) dialog.classList.add("is-wide", "is-video-mode");
+            if (dialog) dialog.classList.add("is-video-mode");
             const playerWrap = document.createElement("div");
             playerWrap.className = "media-modal-video-player";
+            const isShort = /\/shorts\//i.test(url);
+            this.applyVideoAspectRatio(playerWrap, isShort ? 9 : 16, isShort ? 16 : 9);
             playerWrap.innerHTML = `<iframe class="media-modal-embed" src="https://www.youtube-nocookie.com/embed/${ytId}?autoplay=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen title="YouTube video"></iframe>`;
             stage.appendChild(playerWrap);
-            const rail = this.buildVideoRail(b, blips);
-            if (rail) stage.appendChild(rail);
+            mountVideoRail(this.buildVideoRail(b, blips));
           } else if (spotifyEmbed) {
             kindLabel = "SPOTIFY";
             if (dialog) dialog.classList.add("is-spotify");
             stage.innerHTML = `<iframe class="media-modal-embed is-spotify" src="${spotifyEmbed}" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" title="Spotify player"></iframe>`;
           } else if (isVideoFile) {
             kindLabel = "VIDEO";
-            if (dialog) dialog.classList.add("is-wide", "is-video-mode");
+            if (dialog) dialog.classList.add("is-video-mode");
             const isHls = /\.m3u8(\?|$)/i.test(url);
             const playerWrap = document.createElement("div");
             playerWrap.className = "media-modal-video-player";
+            const cachedVidDims = this.getCachedMediaDims(b, m.thumb || "");
+            if (cachedVidDims) {
+              this.applyVideoAspectRatio(playerWrap, cachedVidDims.w, cachedVidDims.h);
+            } else {
+              this.applyVideoAspectRatio(playerWrap, 16, 9);
+            }
+
             const vidEl = document.createElement("video");
             vidEl.controls = true;
             vidEl.autoplay = true;
             vidEl.playsInline = true;
             vidEl.preload = "auto";
-            if (m.thumb) vidEl.poster = m.thumb;
+            if (m.thumb) {
+              vidEl.poster = m.thumb;
+              if (!cachedVidDims) {
+                const probe = new Image();
+                probe.onload = () => {
+                  if (probe.naturalWidth > 0 && probe.naturalHeight > 0) {
+                    if (!this._dimCache) this._dimCache = new Map();
+                    const entry = { w: probe.naturalWidth, h: probe.naturalHeight, isTall: probe.naturalHeight > probe.naturalWidth * 1.05 };
+                    this._dimCache.set(m.thumb, entry);
+                    b._natW = entry.w; b._natH = entry.h; b._isTall = entry.isTall;
+                    if (!vidEl.videoWidth && stage.contains(playerWrap)) {
+                      this.applyVideoAspectRatio(playerWrap, entry.w, entry.h);
+                    }
+                  }
+                };
+                probe.src = m.thumb;
+              }
+            }
+            vidEl.addEventListener("loadedmetadata", () => {
+              if (vidEl.videoWidth > 0 && vidEl.videoHeight > 0) {
+                b._natW = vidEl.videoWidth;
+                b._natH = vidEl.videoHeight;
+                b._isTall = vidEl.videoHeight > vidEl.videoWidth * 1.05;
+                if (stage.contains(playerWrap)) {
+                  this.applyVideoAspectRatio(playerWrap, vidEl.videoWidth, vidEl.videoHeight);
+                }
+              }
+            });
             if (!isHls) vidEl.src = url;
             playerWrap.appendChild(vidEl);
             stage.appendChild(playerWrap);
 
-            const rail = this.buildVideoRail(b, blips);
-            if (rail) stage.appendChild(rail);
+            mountVideoRail(this.buildVideoRail(b, blips));
 
             if (isHls) {
               if (vidEl.canPlayType("application/vnd.apple.mpegurl")) {
@@ -3595,20 +3786,51 @@
             stage.innerHTML = `<div style="padding:28px 20px;width:100%;max-width:520px;display:flex;flex-direction:column;align-items:center;gap:16px;">${m.thumb ? `<img src="${this.escAttr(m.thumb)}" alt="" style="max-height:220px;border-radius:8px;" />` : ""}<audio src="${this.escAttr(url)}" controls autoplay style="width:100%;"></audio></div>`;
           } else {
             kindLabel = rawType === "YT" ? "YOUTUBE" : (rawType || "IMAGE");
+            const imgSrc = m.src || m.thumb;
             const imgEl = document.createElement("img");
-            imgEl.src = m.src || m.thumb;
+            imgEl.src = imgSrc;
             imgEl.alt = "";
-            const checkTall = () => {
-              if (!dialog || !stage.contains(imgEl)) return;
-              if (imgEl.naturalWidth > 0 && imgEl.naturalHeight > imgEl.naturalWidth * 1.05) {
+            const applyImgLayout = (w, h) => {
+              if (!dialog || !stage.contains(imgEl) || !w || !h) return;
+              if (!this._dimCache) this._dimCache = new Map();
+              const isTall = h > w * 1.05;
+              this._dimCache.set(imgSrc, { w, h, isTall });
+              b._natW = w;
+              b._natH = h;
+              b._isTall = isTall;
+              if (isTall) {
+                stage.style.setProperty("--img-ar", `${w} / ${h}`);
+                stage.style.setProperty("--img-ar-num", (w / h).toFixed(4));
                 dialog.classList.add("is-tall-split");
               } else {
+                stage.style.removeProperty("--img-ar");
+                stage.style.removeProperty("--img-ar-num");
                 dialog.classList.remove("is-tall-split");
               }
             };
-            imgEl.addEventListener("load", checkTall);
             stage.appendChild(imgEl);
-            if (imgEl.complete && imgEl.naturalWidth > 0) checkTall();
+            const cachedDims = this.getCachedMediaDims(b, imgSrc);
+            if (cachedDims) {
+              applyImgLayout(cachedDims.w, cachedDims.h);
+            } else if (imgEl.complete && imgEl.naturalWidth > 0) {
+              applyImgLayout(imgEl.naturalWidth, imgEl.naturalHeight);
+            } else {
+              waitForImageBeforeReveal = new Promise((resolve) => {
+                let done = false;
+                const finish = () => {
+                  if (done) return;
+                  done = true;
+                  if (imgEl.naturalWidth > 0 && imgEl.naturalHeight > 0) {
+                    applyImgLayout(imgEl.naturalWidth, imgEl.naturalHeight);
+                  }
+                  resolve();
+                };
+                imgEl.addEventListener("load", finish, { once: true });
+                imgEl.addEventListener("error", finish, { once: true });
+                if (typeof imgEl.decode === "function") imgEl.decode().then(finish, finish);
+                setTimeout(finish, 220);
+              });
+            }
           }
 
           targetHref = b.url || m.url || m.src || m.thumb || "#";
@@ -3617,7 +3839,12 @@
           sourceLabel = isExternalYt ? "YOUTUBE ↗"
             : isExternalSpotify ? "SPOTIFY ↗"
             : "SETT.EE ↗";
-          this.fillBlipText(document.getElementById("media-modal-caption"), b, "");
+          const capEl = document.getElementById("media-modal-caption");
+          this.fillBlipText(capEl, b, "");
+          if (capEl) {
+            const capLen = this.decodeBlipText((b && b.text) || "").trim().length;
+            capEl.classList.toggle("is-long", capLen > 220);
+          }
         } else {
           if (dialog) dialog.classList.add("is-textonly");
           const signage = this.pickSignageStyle();
@@ -3625,7 +3852,7 @@
           board.className = `media-modal-signage ${signage.cls}`;
 
           const tag = document.createElement("div");
-          tag.className = "media-modal-signage-tag micro";
+          tag.className = "media-modal-signage-tag";
           tag.textContent = signage.label;
 
           const txtBox = document.createElement("div");
@@ -3666,11 +3893,20 @@
         if (cp.hive) links.push(`<a href="${this.escAttr(cp.hive)}" target="_blank" rel="noopener">HIVE</a>`);
         document.getElementById("media-modal-crossposts").innerHTML = links.join("");
 
-        this.modalOpen = true;
-        modal.classList.add("is-open");
-        modal.setAttribute("aria-hidden", "false");
-        modal.inert = false;
-        tactileAudio.tick(620, 0.025, 0.032);
+        const revealModal = () => {
+          if (this._modalOpenSeq !== openSeq) return;
+          this.modalOpen = true;
+          modal.classList.add("is-open");
+          modal.setAttribute("aria-hidden", "false");
+          modal.inert = false;
+          tactileAudio.tick(620, 0.025, 0.032);
+        };
+
+        if (waitForImageBeforeReveal && !this.modalOpen) {
+          waitForImageBeforeReveal.then(revealModal);
+        } else {
+          revealModal();
+        }
       },
 
       closeMediaModal() {
@@ -3681,12 +3917,17 @@
           try { this._modalHls.destroy(); } catch (_) {}
           this._modalHls = null;
         }
+        if (this._resetModalTilt) this._resetModalTilt();
         this.modalOpen = false;
         modal.classList.remove("is-open");
         modal.setAttribute("aria-hidden", "true");
         modal.inert = true;
         setTimeout(() => {
           if (!this.modalOpen && stage) stage.innerHTML = "";
+          if (!this.modalOpen) {
+            const oldRail = modal.querySelector("#media-modal-video-rail");
+            if (oldRail) oldRail.remove();
+          }
         }, 260);
         tactileAudio.tick(420, 0.02, 0.028);
       },
@@ -3756,6 +3997,7 @@
         if (key && window.SETTEE_DATA.blips.some((b) => (b.id && b.id === key) || (b.url && b.url === key))) return;
         window.SETTEE_DATA.blips.unshift(newBlip);
         window.SETTEE_DATA.blips = window.SETTEE_DATA.blips.slice(0, 25);
+        try { this.probeBlipMediaDimensions([newBlip]); } catch (_) {}
         this.blipIdx = 0;
         try { try { this.renderBlip(); } catch (_) {} } catch (_) {}
         try { try { this.renderVisuals(); } catch (_) {} } catch (_) {}
@@ -3942,6 +4184,7 @@
             return true;
           }).sort((a, b) => new Date(b.timestamp || 0) - new Date(a.timestamp || 0)).slice(0, 25);
           window.SETTEE_DATA.blips = merged;
+          try { this.probeBlipMediaDimensions(merged); } catch (_) {}
           this.blipIdx = 0;
           try { try { this.renderBlip(); } catch (_) {} } catch (_) {}
           try { try { this.renderVisuals(); } catch (_) {} } catch (_) {}
