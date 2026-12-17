@@ -3789,29 +3789,41 @@
         });
         if (videoEntries.length < 2) return null;
 
+        const curKey = currentBlip.url || currentBlip.id || (currentBlip.media && currentBlip.media.src) || "";
+        const isActiveEntry = ({ blip, index }) => {
+          const itemKey = blip.url || blip.id || (blip.media && blip.media.src) || "";
+          return (curKey && itemKey === curKey) || index === this.blipIdx;
+        };
+
+        // Mobile: four tiles only, so the player stays on screen. The one playing is always among them.
+        let shownEntries = videoEntries;
+        if (videoEntries.length > 4 && window.matchMedia && window.matchMedia("(max-width: 768px)").matches) {
+          const activePos = videoEntries.findIndex(isActiveEntry);
+          const start = activePos > 3 ? activePos - 3 : 0;
+          shownEntries = videoEntries.slice(start, start + 4);
+        }
+
         const wrap = document.createElement("div");
         wrap.id = "media-modal-video-rail";
         wrap.className = "media-modal-video-rail-wrap";
         const head = document.createElement("div");
         head.className = "media-modal-video-rail-head";
         const title = document.createElement("span");
-        title.textContent = `RECENT VIDEOS (${videoEntries.length})`;
+        title.textContent = `RECENT VIDEOS (${shownEntries.length})`;
         head.appendChild(title);
 
         const rail = document.createElement("div");
         rail.className = "media-modal-video-rail";
         rail.setAttribute("role", "list");
 
-        const curKey = currentBlip.url || currentBlip.id || (currentBlip.media && currentBlip.media.src) || "";
         let activeBtn = null;
 
-        videoEntries.forEach(({ blip, index }) => {
+        shownEntries.forEach(({ blip, index }) => {
           const btn = document.createElement("button");
           btn.type = "button";
           btn.className = "video-rail-item";
           btn.setAttribute("role", "listitem");
-          const itemKey = blip.url || blip.id || (blip.media && blip.media.src) || "";
-          const isActive = (curKey && itemKey === curKey) || index === this.blipIdx;
+          const isActive = isActiveEntry({ blip, index });
           if (isActive) {
             btn.classList.add("is-active");
             activeBtn = btn;

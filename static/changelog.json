@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.56-hotswap",
+  "version": "v1.4.57-finetune",
   "updated": "2026-12-16",
   "entries": [
+    {
+      "v": "v1.4.57-finetune",
+      "date": "2026-12-16",
+      "short": "Recent Videos in the video blip pop-up shows four tiles on phones instead of eight, so the video player stays on screen (desktop unchanged)"
+    },
     {
       "v": "v1.4.56-hotswap",
       "date": "2026-12-16",
