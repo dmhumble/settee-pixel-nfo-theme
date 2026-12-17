@@ -1,0 +1,40 @@
+{{- /* The /iwantusethis/ list: the ONLY place that holds the items and the Amazon Associates tag.
+     Called through partialCached (once per build). Returns a dict:
+       tag   = Associates tag (US store)
+       items = the list below
+       show  = true when the site has a page at /iwantusethis/ AND the list has at least one item
+               (gates the footer link and the llms.txt line, so neither can lead to a 404 or an empty page)
+
+     One item per line, double-quoted strings, whole numbers for w and h (scripts/tests/wish-page.test.mjs reads this):
+       {{- $items = $items | append (dict "name" "Desk lamp" "why" "One line in the owner's words." "status" "use" "cat" "Lighting" "asin" "B0XXXXXXXX" "art" "lamp.png" "w" 100 "h" 108 "size" "small") -}}
+     name   = item name (shown as the card title)
+     why    = the one-line reason
+     status = use | want   ("I use this" / "I want this")
+     cat    = one category, plain words (e.g. "Storage"); Claude picks it, the owner can overrule.
+              Filter buttons on the page (#cat-<slug>) appear once 2 or more categories are in use; also searched in Cmd+K
+     asin   = the 10-character Amazon ASIN (A-Z, 0-9); the link becomes https://www.amazon.com/dp/<asin>?tag=<tag>
+     art    = file name of the drawing in static/wish/ (made by scripts/draw-wish.py, never from Amazon's photo)
+     w, h   = the drawing's width and height in art pixels (draw-wish.py prints them)
+     size   = big (2x2) | wide (2x1) | small (1x1)
+*/ -}}
+{{- $tag := "philcampbell-20" -}}
+{{- $items := slice -}}
+{{- /* items: one line each, newest wherever you like; order on the page = order here */ -}}
+{{- $items = $items | append (dict "name" "UGREEN NAS DXP4800 GT" "why" "because we all need a little bit more network storage" "status" "want" "cat" "Storage" "asin" "B0GTZC19FX" "art" "ugreen-nas.png" "w" 226 "h" 196 "size" "big") -}}
+{{- $items = $items | append (dict "name" "Pelican 1535 Air" "why" "travel your gps hardware in safety" "status" "want" "cat" "Travel" "asin" "B0CMCB579H" "art" "pelican-1535.png" "w" 190 "h" 108 "size" "wide") -}}
+{{- $items = $items | append (dict "name" "SmallRig 5000mAh 2-Pack" "why" "because in the streets, we need power" "status" "use" "cat" "Travel" "asin" "B0HFNHP6X6" "art" "smallrig-charger.png" "w" 124 "h" 108 "size" "small") -}}
+{{- $items = $items | append (dict "name" "NIMO AI Mini PC" "why" "you need a reason for this one?" "status" "want" "cat" "Computers" "asin" "B0HR3ST8RG" "art" "nimo-mini.png" "w" 100 "h" 108 "size" "small") -}}
+{{- $items = $items | append (dict "name" "Peplink BR1 Mini" "why" "because backups are cool to have" "status" "want" "cat" "Network" "asin" "B0DV53NN4Q" "art" "peplink-br1.png" "w" 244 "h" 196 "size" "big") -}}
+{{- $items = $items | append (dict "name" "Sony ZV-E1" "why" "because we are all streamers" "status" "want" "cat" "Studio" "asin" "B0BZWNWCZ9" "art" "sony-zv-e1.png" "w" 250 "h" 160 "size" "big") -}}
+{{- $items = $items | append (dict "name" "MINISFORUM MS-A2" "why" "need a goat on the network of course" "status" "want" "cat" "Computers" "asin" "B0H79RYS8V" "art" "minisforum-ms-a2.png" "w" 190 "h" 100 "size" "wide") -}}
+{{- $items = $items | append (dict "name" "MINISFORUM AI X1 Pro" "why" "perfect replacement for my pi400" "status" "want" "cat" "Computers" "asin" "B0F47GM1QG" "art" "minisforum-x1-pro.png" "w" 110 "h" 108 "size" "small") -}}
+{{- $items = $items | append (dict "name" "AeroPress Steel Stand" "why" "because stainless is the goat" "status" "use" "cat" "Coffee" "asin" "B0DGWWQT85" "art" "aeropress-stand.png" "w" 128 "h" 108 "size" "small") -}}
+{{- $items = $items | append (dict "name" "NIMO AI NAS" "why" "ai nas, sign me up" "status" "want" "cat" "Storage" "asin" "B0H4ZJ73FX" "art" "nimo-ai-nas.png" "w" 170 "h" 200 "size" "big") -}}
+{{- $items = $items | append (dict "name" "beyerdynamic DT 770 Pro X" "why" "because they are very goated" "status" "use" "cat" "Studio" "asin" "B0HH9KZCC4" "art" "dt-770-pro-x.png" "w" 210 "h" 200 "size" "big") -}}
+{{- $items = $items | append (dict "name" "Sony WH-1000XM6" "why" "because they sound awesome" "status" "want" "cat" "Studio" "asin" "B0F3PT1VBL" "art" "sony-wh-1000xm6.png" "w" 150 "h" 110 "size" "wide") -}}
+{{- $items = $items | append (dict "name" "Apple MacBook Pro 2026" "why" "more compute please" "status" "want" "cat" "Computers" "asin" "B0HPMBX9Y2" "art" "macbook-pro.png" "w" 190 "h" 110 "size" "wide") -}}
+{{- $show := false -}}
+{{- if gt (len $items) 0 -}}
+  {{- $show = gt (len (where site.Pages "RelPermalink" "/iwantusethis/")) 0 -}}
+{{- end -}}
+{{- return (dict "tag" $tag "items" $items "show" $show) -}}

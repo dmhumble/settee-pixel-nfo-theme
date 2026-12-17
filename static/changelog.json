@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.65-epoch",
+  "version": "v1.4.66-inference",
   "updated": "2026-12-17",
   "entries": [
+    {
+      "v": "v1.4.66-inference",
+      "date": "2026-12-17",
+      "short": "New page: I Want / Use This. Thirteen things with their own pixel-art drawings, in cards of mixed sizes, with category buttons and links to Amazon. The things are also in the search, and the footer links to the page"
+    },
     {
       "v": "v1.4.65-epoch",
       "date": "2026-12-17",

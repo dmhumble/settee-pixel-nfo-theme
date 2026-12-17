@@ -1,0 +1,120 @@
+{{- /* /iwantusethis/ page (called from _default/single.html). Items and tag live in wish-items.html.
+     Own inline styles and one small inline script (category filter #cat-<slug>, search target #item-<asin>),
+     so no other page gets heavier. Without JavaScript every item shows. */ -}}
+{{- $wish := partialCached "wish-items.html" . -}}
+{{- $items := $wish.items -}}
+{{- $cats := slice -}}
+{{- range $items }}{{ if not (in $cats .cat) }}{{ $cats = $cats | append .cat }}{{ end }}{{ end -}}
+<style>
+.page-wrap:has(.wish){max-width:1240px!important;padding:24px clamp(16px,2.5vw,36px) 64px!important}
+.wish-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:12px;margin-bottom:14px;border-bottom:1px solid var(--rule)}
+.wish-head h1{margin:0;font-size:var(--micro-size);font-weight:400;line-height:1.5;color:var(--accent-2)}
+.wish-head .micro{color:var(--muted)}
+.wish-head h1.micro{color:var(--accent-2)}
+.wish-note{font-size:14px;line-height:1.55;color:var(--text);margin:0 0 20px}
+.wish-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:316px;grid-auto-flow:dense;gap:14px;list-style:none;padding:0;margin:0}
+.w2{grid-column:span 2}.h2{grid-row:span 2}
+.wish-card{position:relative;display:flex;flex-direction:column;height:100%;border:1px solid var(--rule-strong);border-radius:6px;overflow:hidden;text-decoration:none;background:radial-gradient(ellipse 62% 52% at 50% 46%,color-mix(in srgb,var(--accent-2) 17%,transparent),transparent 100%),var(--bg-soft);transition:border-color .18s ease}
+.wish-card:hover,.wish-card:focus-visible{border-color:var(--accent-2)}
+.wish-card:focus-visible{outline:2px solid var(--accent-2);outline-offset:3px}
+.wish-art{flex:1;min-height:0;display:grid;place-items:center;padding-top:14px}
+.wish-art img{--s:2;width:calc(var(--w)*var(--s)*1px);height:calc(var(--h)*var(--s)*1px);image-rendering:pixelated;display:block;transition:transform .18s steps(3)}
+.wish-card:hover .wish-art img,.wish-card:focus-visible .wish-art img{transform:translateY(-6px)}
+.wish-tag{position:absolute;top:24px;left:28px;color:var(--accent-2)}
+.wish-tag.want{color:var(--accent)}
+.wish-text{display:grid;grid-template-columns:1fr auto;gap:1px 12px;align-items:end;padding:10px 14px 12px}
+.wish-name{margin:0;font-family:var(--font-display);font-size:16px;font-weight:400;line-height:1.3;color:var(--post-title)}
+.wish-why{grid-column:1;margin:0;font-size:13px;line-height:1.4;color:var(--title-muted)}
+.wish-go{grid-column:2;grid-row:1/3;color:var(--muted);white-space:nowrap;padding-bottom:3px}
+.wish-card:hover .wish-go,.wish-card:focus-visible .wish-go{color:var(--accent-2)}
+.h2 .wish-name{font-size:21px}.h2 .wish-why{font-size:14.5px}
+.wish-cats{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.wish-cats[hidden]{display:none}
+.wish-cats button{appearance:none;margin:0;min-height:28px;padding:0 10px;font:inherit;border:1px solid var(--rule-strong);border-radius:4px;background:transparent;color:var(--muted);cursor:pointer}
+.wish-cats .micro span{opacity:.65}
+.wish-cats button:hover,.wish-cats button[aria-pressed="true"]{color:var(--accent-2);border-color:var(--accent-2)}
+[data-tone="paper"] .wish-cats button[aria-pressed="true"]{background:var(--text);border-color:var(--text);color:var(--bg)}
+.wish-cats button:focus-visible{outline:2px solid var(--accent-2);outline-offset:2px}
+.wish-grid li{scroll-margin:96px}
+.wish-grid .wish-fill{grid-column:span 2}
+.wish-found .wish-card{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 45%,transparent)}
+@media(max-width:900px){.wish-cats button{min-height:40px}.wish-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;grid-auto-rows:auto}.h2{grid-row:span 1}
+.wish-art{padding:30px 0 6px}.wish-art img{--s:1.3333}.w2:not(.h2) .wish-art img{--s:1.6667}
+.wish-text{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 12px 12px}.wish-go{order:3;padding:10px 0 0}.wish-name,.h2 .wish-name{font-size:16px}.wish-why,.h2 .wish-why{font-size:13px;line-height:1.35}}
+@media(prefers-reduced-motion:reduce){.wish-card,.wish-art img{transition:none}.wish-card:hover .wish-art img,.wish-card:focus-visible .wish-art img{transform:none}}
+</style>
+<section class="wish">
+<div class="wish-head"><h1 class="micro">I WANT / USE THIS</h1>{{ with $items }}<span class="micro wish-count">{{ len . }} {{ cond (eq (len .) 1) "THING" "THINGS" }}</span>{{ end }}</div>
+{{- if $items }}
+<p class="wish-note">As an Amazon Associate I earn from qualifying purchases.</p>
+{{- if ge (len $cats) 2 }}
+<div class="wish-cats" role="group" aria-label="Categories" hidden>
+<button type="button" data-cat="" aria-pressed="true"><span class="micro">All <span>{{ len $items }}</span></span></button>
+{{- range $cats }}
+<button type="button" data-cat="{{ urlize . }}" aria-pressed="false"><span class="micro">{{ . }} <span>{{ len (where $items "cat" .) }}</span></span></button>
+{{- end }}
+</div>
+{{- end }}
+<ul class="wish-grid">
+{{- $used := 0 -}}
+{{- range $items -}}
+{{- $cls := index (dict "big" "w2 h2" "wide" "w2" "small" "") .size -}}
+{{- $span := cond (eq .size "small") 1 2 -}}
+{{- $eager := lt $used 4 -}}
+{{- $used = add $used $span }}
+<li id="item-{{ .asin }}" data-cat="{{ urlize .cat }}"{{ with $cls }} class="{{ . }}"{{ end }}><a class="wish-card" href="https://www.amazon.com/dp/{{ .asin }}?tag={{ $wish.tag }}" target="_blank" rel="sponsored nofollow noopener"><span class="micro wish-tag {{ .status }}">I {{ .status }} this</span><span class="wish-art"><img src="{{ printf "wish/%s" .art | relURL }}" width="{{ mul .w 2 }}" height="{{ mul .h 2 }}" style="--w:{{ .w }};--h:{{ .h }}" alt="Pixel-art drawing of {{ .name }}"{{ if not $eager }} loading="lazy"{{ end }} decoding="async"></span><div class="wish-text"><h2 class="wish-name">{{ .name }}</h2><span class="wish-why">{{ .why }}</span><span class="micro wish-go">On Amazon<span aria-hidden="true"> &gt;</span></span></div></a></li>
+{{- end }}
+</ul>
+<script>
+(function () {
+  var apply = function () {
+    var w = document.querySelector(".wish");
+    if (!w) return;
+    var h = decodeURIComponent(location.hash.slice(1)), cat = h.indexOf("cat-") === 0 ? h.slice(4) : "";
+    var btns = [].slice.call(w.querySelectorAll(".wish-cats button"));
+    if (!btns.some(function (b) { return b.dataset.cat === cat; })) cat = "";
+    var n = 0, smalls = [];
+    [].forEach.call(w.querySelectorAll(".wish-grid > li"), function (li) {
+      li.hidden = !!cat && li.dataset.cat !== cat;
+      li.classList.remove("wish-fill");
+      if (li.hidden) return;
+      n++;
+      if (!li.classList.contains("w2")) smalls.push(li);
+    });
+    // an odd number of small cards leaves a hole; the last one goes wide
+    if (smalls.length % 2) smalls[smalls.length - 1].classList.add("wish-fill");
+    btns.forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.cat === cat)); });
+    var count = w.querySelector(".wish-count");
+    if (count) count.textContent = n + (n === 1 ? " THING" : " THINGS");
+    var li = h.indexOf("item-") === 0 && document.getElementById(h);
+    if (!li || !w.contains(li)) return;
+    setTimeout(function () {
+      var calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      li.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" });
+      li.querySelector("a").focus({ preventScroll: true });
+      li.classList.add("wish-found");
+      setTimeout(function () { li.classList.remove("wish-found"); }, 1800);
+    }, 60);
+  };
+  var bar = document.querySelector(".wish-cats");
+  if (bar) {
+    bar.hidden = false;
+    bar.addEventListener("click", function (e) {
+      var b = e.target.closest("button");
+      if (!b || b.getAttribute("aria-pressed") === "true") return;
+      history.pushState(null, "", b.dataset.cat ? "#cat-" + b.dataset.cat : location.pathname + location.search);
+      apply();
+    });
+  }
+  if (!window.__wishBound) {
+    window.__wishBound = true;
+    addEventListener("popstate", apply);
+    addEventListener("hashchange", apply);
+  }
+  apply();
+})();
+</script>
+{{- else }}
+<p class="wish-note">Nothing here yet.</p>
+{{- end }}
+</section>

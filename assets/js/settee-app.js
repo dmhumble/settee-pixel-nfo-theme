@@ -4751,7 +4751,7 @@
           const maxPosts = q ? 12 : 6;
           for (let i = 0; i < indexArr.length && postMatches.length < maxPosts; i++) {
             const it = indexArr[i];
-            if (!it || !it.u) continue;
+            if (!it || !it.u || it.k === "thing") continue;
             const cats = Array.isArray(it.c) ? it.c.join(" ") : (it.c || "");
             const hay = `${it.t || ""} ${it.s || ""} ${cats} ${it.d || ""} ${it.k || ""}`;
             if (!matchesTokens(hay, tokens)) continue;
@@ -4774,6 +4774,38 @@
             });
           }
           if (postMatches.length) groups.push({ label: "ESSAYS & BLIPS", items: postMatches });
+
+          // 2a. Things from /iwantusethis/ (k: "thing"): open the card on that page, never Amazon
+          if (tokens.length) {
+            const thingMatches = [];
+            for (let i = 0; i < indexArr.length && thingMatches.length < 8; i++) {
+              const it = indexArr[i];
+              if (!it || it.k !== "thing" || !it.u) continue;
+              const cats = Array.isArray(it.c) ? it.c.join(" ") : (it.c || "");
+              if (!matchesTokens(`${it.t || ""} ${it.s || ""} ${cats}`, tokens)) continue;
+              thingMatches.push({
+                group: "THINGS",
+                badge: "THING",
+                title: it.t || it.u,
+                meta: [cats, (it.s || "").slice(0, 72)].filter(Boolean).join(" · "),
+                run: () => {
+                  closeCmdk();
+                  const targetUrl = this.safeNavUrl(it.u);
+                  if (!targetUrl.startsWith("/")) return;
+                  const parsed = new URL(targetUrl, window.location.origin);
+                  if (parsed.pathname === window.location.pathname) {
+                    history.pushState(null, "", parsed.pathname + parsed.hash);
+                    window.dispatchEvent(new HashChangeEvent("hashchange"));
+                  } else if (typeof this.pjaxNavigate === "function") {
+                    this.pjaxNavigate(parsed.href, true);
+                  } else {
+                    window.location.href = targetUrl;
+                  }
+                }
+              });
+            }
+            if (thingMatches.length) groups.push({ label: "I WANT / USE THIS", items: thingMatches });
+          }
 
           // 2b. Section Headings from /search-index.json (h: [{ id, t }])
           if (tokens.length) {

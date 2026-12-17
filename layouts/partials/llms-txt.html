@@ -42,10 +42,11 @@
   (printf "- [Tools / IUseThis](%s/tools/): Hardware, software, AI agents, and transmedia stack." $base)
   (printf "- [About](%s/about/): Background on Phil and sett.ee." $base)
   (printf "- [Replies](%s/replies/): Public conversations and replies across Micro.blog, Bluesky, and Mastodon." $base)
-  ""
-  "## Latest Essays (Markdown Twins Available)"
-  ""
 -}}
+{{- if (partialCached "wish-items.html" .).show -}}
+  {{- $lines = $lines | append (printf "- [I Want / Use This](%s/iwantusethis/): Things Phil uses or wants, with Amazon affiliate links." $base) -}}
+{{- end -}}
+{{- $lines = $lines | append "" "## Latest Essays (Markdown Twins Available)" "" -}}
 {{- range $p := $topEssays -}}
   {{- $mdBase := $p.RelPermalink | strings.TrimPrefix "/" | strings.TrimSuffix "/" | strings.TrimSuffix ".html" -}}
   {{- $mdUrl := printf "%s/%s/index.md" $base $mdBase -}}

@@ -1,7 +1,9 @@
 {{- /* Unified /search-index.json emitted ONCE per build via partialCached + Hugo Pipes.
      Powers client Cmd+K command palette (lazy-loaded on first open) and agent lookup.
-     Schema: [{t, u, m, d, c, s, k, h?}] = title, url, mdUrl, date, categories, snippet, kind ("post"|"blip"),
-     h (optional array on posts): [{id, t}] section headings from Hugo .Fragments.Headings. */ -}}
+     Schema: [{t, u, m, d, c, s, k, h?}] = title, url, mdUrl, date, categories, snippet, kind ("post"|"blip"|"thing"),
+     h (optional array on posts): [{id, t}] section headings from Hugo .Fragments.Headings.
+     "thing" = an item on /iwantusethis/ (wish-items.html), only when that page is shown: {t, u, c, s, k},
+     u = /iwantusethis/#item-<asin> (the card, never Amazon), no m or d. Added after posts and blips. */ -}}
 {{- $datedPosts := partialCached "dated-posts.html" . -}}
 {{- $essays := where $datedPosts "Title" "!=" "" -}}
 {{- $blips := where $datedPosts "Title" "" | first 100 -}}
@@ -57,6 +59,13 @@
     "s" $snippet
     "k" "blip"
   ) -}}
+{{- end -}}
+
+{{- $wish := partialCached "wish-items.html" . -}}
+{{- if $wish.show -}}
+  {{- range $wish.items -}}
+    {{- $items = $items | append (dict "t" .name "u" (printf "/iwantusethis/#item-%s" .asin) "c" (slice .cat) "s" .why "k" "thing") -}}
+  {{- end -}}
 {{- end -}}
 
 {{- $res := resources.FromString "search-index.json" ($items | jsonify (dict "noHTMLEscape" true)) -}}
