@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.68-gradient",
+  "version": "v1.4.69-relu",
   "updated": "2026-12-17",
   "entries": [
+    {
+      "v": "v1.4.69-relu",
+      "date": "2026-12-17",
+      "short": "Replies under posts now match the site's own look, and posts without replies stay clean. Rest the mouse on a Recent Blips video and it plays right there, without sound. The side cards keep working when you change pages with the radio on"
+    },
     {
       "v": "v1.4.68-gradient",
       "date": "2026-12-17",

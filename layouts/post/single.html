@@ -133,7 +133,7 @@ window.SETTEE_DATA = {
           <a href="#{{ $h.id }}" class="post-toc-link{{ if eq $h.level 3 }} is-sub{{ end }}{{ if eq $i 0 }} active{{ end }}">{{ $h.title | lower }}</a>
           {{- end }}
           {{- if .Site.Params.include_conversation }}
-          <a href="#post-conversation" class="post-toc-link" data-toc-conv="1">conversation</a>
+          <a href="#post-conversation" class="post-toc-link" data-toc-conv="1" hidden>conversation</a>
           {{- end }}
           {{- end }}
         </nav>
@@ -283,11 +283,12 @@ window.SETTEE_DATA = {
     </div>
 
     {{ if .Site.Params.include_conversation }}
-    <section class="mb-conversation-wrap" id="post-conversation" aria-label="Conversation">
+    {{- /* Replies are fetched as JSON and drawn by post-page.js; hidden until there is at least one. */}}
+    <section class="mb-conversation-wrap" id="post-conversation" aria-label="Conversation" data-permalink="{{ .Permalink }}" hidden>
       <div class="section-head post-conversation-head" id="post-conversation-heading">
         <span class="section-kicker micro"><strong>//</strong> CONVERSATION</span>
       </div>
-      <script type="text/javascript" src="https://micro.blog/conversation.js?url={{ .Permalink }}"></script>
+      <div class="post-replies-slot"></div>
     </section>
     {{ end }}
   </article>

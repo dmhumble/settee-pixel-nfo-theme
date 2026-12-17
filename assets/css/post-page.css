@@ -422,6 +422,89 @@ body.soma-hellobar-open #post-conversation .post-conversation-head {
   scroll-margin-top: 104px;
 }
 
+/* Replies (post-replies.js): hidden until at least one reply arrives, TOC link too */
+#post-conversation[hidden],
+.post-toc-link[hidden] {
+  display: none !important;
+}
+.post-replies-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.post-reply {
+  padding: 12px 14px;
+  background: var(--bg-soft, #10121a);
+  border: 1px solid var(--rule-strong, rgba(255, 255, 255, 0.12));
+  border-radius: 6px;
+  min-width: 0;
+}
+.post-reply-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-bottom: 8px;
+}
+.post-reply-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: none;
+  background: var(--rule, rgba(255, 255, 255, 0.08));
+}
+.post-reply-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.post-reply-date {
+  margin-left: auto;
+  color: var(--muted);
+  text-decoration: none;
+  white-space: nowrap;
+}
+a.post-reply-name:hover,
+a.post-reply-date:hover,
+.post-replies-more:hover {
+  color: var(--accent-2);
+}
+.post-reply-text {
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.post-reply-text p { margin: 0 0 8px; }
+.post-reply-text p:last-child { margin-bottom: 0; }
+.post-reply-text a { color: var(--accent-2); }
+.post-reply-text blockquote {
+  margin: 6px 0;
+  padding-left: 10px;
+  border-left: 2px solid var(--rule-strong, rgba(255, 255, 255, 0.12));
+  color: var(--text-soft, var(--muted));
+}
+.post-reply-text code {
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}
+.post-replies-more {
+  display: inline-block;
+  margin-top: 12px;
+  color: var(--muted);
+  text-decoration: none;
+}
+@media (max-width: 600px) {
+  .post-reply { padding: 10px 12px; }
+  .post-reply-text { font-size: 14px; }
+}
+
 /* Bold ~2x larger retina-crisp single-post title (respects burger TITLE FONT) */
 .single-post .post-hero-title {
   margin: 0 0 36px;

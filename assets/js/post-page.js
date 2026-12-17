@@ -105,6 +105,8 @@
           convTocLink.href = "#post-conversation";
           convTocLink.textContent = "conversation";
           convTocLink.className = "post-toc-link";
+          convTocLink.setAttribute("data-toc-conv", "1");
+          convTocLink.hidden = conv.hidden;
           convTocLink.addEventListener("click", function (ev) {
             ev.preventDefault();
             convHeading.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -134,6 +136,8 @@
           convLink.href = "#post-conversation";
           convLink.textContent = "conversation";
           convLink.className = "post-toc-link";
+          convLink.setAttribute("data-toc-conv", "1");
+          convLink.hidden = conv.hidden;
           convLink.addEventListener("click", function (ev) {
             ev.preventDefault();
             convHeading.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -701,5 +705,59 @@
   }
   if (typeof window.initWhoopCard === "function") {
     try { window.initWhoopCard(); } catch (_) {}
+  }
+
+  // 8. Replies from Micro.blog, drawn by us (post-replies.js). The section stays hidden
+  // until at least one reply arrives; a 404, a network error, bad JSON or zero replies
+  // leave it hidden and quiet. Fetched only when the section comes near the screen.
+  var repliesSection = document.getElementById("post-conversation");
+  var repliesSlot = repliesSection && repliesSection.querySelector(".post-replies-slot");
+  var repliesPermalink = repliesSection && repliesSection.getAttribute("data-permalink");
+  if (repliesSlot && repliesPermalink && typeof fetch === "function") {
+    var Replies = require("./post-replies.js");
+    var repliesCtl = typeof AbortController === "function" ? new AbortController() : null;
+    var repliesTimer = 0;
+    var repliesStarted = false;
+    var loadReplies = function () {
+      if (repliesStarted) return;
+      repliesStarted = true;
+      if (repliesCtl) repliesTimer = setTimeout(function () { repliesCtl.abort(); }, 8000);
+      fetch(Replies.feedUrl(repliesPermalink), { credentials: "omit", signal: repliesCtl ? repliesCtl.signal : undefined })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (feed) {
+          if (!repliesSection.isConnected) return;
+          var block = Replies.renderReplies(feed, document);
+          if (!block) return;
+          repliesSlot.textContent = "";
+          repliesSlot.appendChild(block);
+          repliesSection.hidden = false;
+          document.querySelectorAll("[data-toc-conv]").forEach(function (l) { l.hidden = false; });
+        })
+        .catch(function () {})
+        .then(function () { clearTimeout(repliesTimer); });
+    };
+    if ("IntersectionObserver" in window) {
+      // The hidden section has no box, so watch a 1px marker placed just before it.
+      var repliesMark = document.createElement("div");
+      repliesMark.setAttribute("aria-hidden", "true");
+      repliesMark.style.height = "1px"; // a box with no height is never reported as on screen
+      repliesSection.parentNode.insertBefore(repliesMark, repliesSection);
+      var repliesObs = new IntersectionObserver(function (entries) {
+        if (entries.some(function (e) { return e.isIntersecting; })) {
+          repliesObs.disconnect();
+          repliesMark.remove();
+          loadReplies();
+        }
+        // Huge top margin: a jump past the marker (End key, a link) counts too, not only scrolling onto it.
+      }, { rootMargin: "100000px 0px 800px 0px" });
+      repliesObs.observe(repliesMark);
+      cleanups.push(function () { repliesObs.disconnect(); repliesMark.remove(); });
+    } else {
+      loadReplies();
+    }
+    cleanups.push(function () {
+      clearTimeout(repliesTimer);
+      if (repliesCtl) repliesCtl.abort();
+    });
   }
 })();

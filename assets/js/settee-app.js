@@ -2016,6 +2016,9 @@
           try { this.initDitherThumbFallbacks(); } catch (_) {}
           try { this.bindMainEvents(); } catch (_) {}
           try { this.initSomaPlayer(); } catch (_) {}
+          try { this.initUpdatesCard(); } catch (_) {}
+          try { window.initAiUsageCard(); } catch (_) {} // both skip a card that is already started
+          try { window.initWhoopCard(); } catch (_) {}
 
           window.scrollTo({ top: 0, behavior: "smooth" });
         } catch (_) {
@@ -3400,6 +3403,7 @@
             else this.mountVideoPosterFallback(videoSrcUrl, btn);
           }
         });
+        this.bindBlipHoverPlay(desktopMediaEl, isVideoCard ? videoSrcUrl : "");
 
         // Exact per-post crosspost URLs
         const cp = b.crossposts || {};
@@ -3584,6 +3588,52 @@
         if (styles.length > 1 && idx === this._lastSignageIdx) idx = (idx + 1) % styles.length;
         this._lastSignageIdx = idx;
         return { cls: styles[idx] };
+      },
+
+      // Desktop: resting the mouse on the Recent Blips picture plays its video there, silent and looped; moving off
+      // stops it and drops the download. A click still opens the modal. Not for touch or reduced motion.
+      bindBlipHoverPlay(wrap, src) {
+        if (!wrap || (wrap.dataset.hoverSrc === src && wrap.onpointerenter)) return;
+        this.stopBlipHoverPlay();
+        wrap.dataset.hoverSrc = src;
+        wrap.onpointerenter = (e) => { if (e.pointerType === "mouse") this.startBlipHoverPlay(wrap); };
+        wrap.onpointerleave = () => this.stopBlipHoverPlay();
+        if (src && window.matchMedia("(hover: hover) and (pointer: fine)").matches && wrap.matches(":hover")) this.startBlipHoverPlay(wrap); // arrow keys changed the blip under the mouse
+      },
+      startBlipHoverPlay(wrap) {
+        this.stopBlipHoverPlay();
+        const src = wrap.dataset.hoverSrc;
+        const slot = wrap.querySelector(".blip-media-slot");
+        if (!src || !slot || this.modalOpen || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        const run = { vid: null, hls: null };
+        this._blipHover = run;
+        run.timer = setTimeout(() => {
+          const v = run.vid = document.createElement("video");
+          v.className = "blip-hover-video";
+          v.muted = v.loop = v.playsInline = true;
+          v.tabIndex = -1;
+          v.setAttribute("aria-hidden", "true");
+          v.addEventListener("playing", () => v.classList.add("is-on"), { once: true });
+          const thumb = slot.querySelector("img");
+          if (thumb) thumb.after(v); else slot.prepend(v);
+          const play = () => { const p = v.play(); if (p) p.catch(() => {}); };
+          if (!/\.m3u8(\?|$)/i.test(src) || v.canPlayType("application/vnd.apple.mpegurl")) { v.src = src; play(); return; }
+          this.ensureHls().then((Hls) => {
+            if (this._blipHover !== run || !Hls || !Hls.isSupported()) return;
+            run.hls = new Hls({ capLevelToPlayerSize: true, maxBufferLength: 8, maxMaxBufferLength: 12 });
+            run.hls.loadSource(src);
+            run.hls.attachMedia(v);
+            run.hls.on(Hls.Events.MANIFEST_PARSED, play);
+          }).catch(() => {});
+        }, 180);
+      },
+      stopBlipHoverPlay() {
+        const run = this._blipHover;
+        this._blipHover = null;
+        if (!run) return;
+        clearTimeout(run.timer);
+        if (run.hls) run.hls.destroy();
+        if (run.vid) { run.vid.pause(); run.vid.removeAttribute("src"); run.vid.load(); run.vid.remove(); }
       },
 
       ensureHls() {
@@ -3913,6 +3963,7 @@
       },
 
       openMediaModal(b) {
+        this.stopBlipHoverPlay();
         const modal = document.getElementById("media-modal");
         const stage = document.getElementById("media-modal-stage");
         if (!modal || !stage || !b) return;
