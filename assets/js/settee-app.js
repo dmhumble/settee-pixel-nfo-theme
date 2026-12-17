@@ -2070,22 +2070,26 @@
           });
         }
 
-        // Ease a card between its open and closed height. .is-collapsed flips at once (state, ARIA, storage);
+        // Ease a card between its open and closed height, content fading along. .is-collapsed flips at once (state, ARIA, storage);
         // .is-closing only keeps the content painted until the card has shut.
         const easing = new WeakMap();
         const easeCard = (block) => {
           const from = block.offsetHeight;
-          easing.get(block)?.cancel();
+          easing.get(block)?.forEach((a) => a.cancel());
           block.classList.remove("is-easing", "is-closing");
           block.classList.toggle("is-collapsed");
           const to = block.offsetHeight;
           if (from === to || !block.animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
           block.classList.add("is-easing");
-          if (to < from) block.classList.add("is-closing");
-          const anim = block.animate([{ height: from + "px" }, { height: to + "px" }], { duration: 220, easing: "ease-in-out" });
-          easing.set(block, anim);
+          const closing = to < from;
+          if (closing) block.classList.add("is-closing");
+          const timing = { duration: 340, easing: "cubic-bezier(0.45, 0, 0.2, 1)" };
+          const anim = block.animate([{ height: from + "px" }, { height: to + "px" }], timing);
+          const fades = [...block.children].slice(1).map((el) => el.animate([{ opacity: closing ? 1 : 0 }, { opacity: closing ? 0 : 1 }], timing));
+          const all = [anim, ...fades];
+          easing.set(block, all);
           anim.onfinish = () => {
-            if (easing.get(block) !== anim) return;
+            if (easing.get(block) !== all) return;
             easing.delete(block);
             block.classList.remove("is-easing", "is-closing");
           };
@@ -3354,6 +3358,14 @@
           (mediaHtml && thumbUrl && curDesktopImg && curDesktopImg.getAttribute("src") === thumbUrl && desktopMediaEl.querySelector("[data-open-blip-modal]"))
         );
         if (desktopMediaEl && !sameDesktopMedia) desktopMediaEl.innerHTML = mediaHtml;
+
+        // "Back to the newest" box: only there once you have moved on; hand its focus over before it goes
+        ["scene", "mobile"].forEach((p) => {
+          const first = document.getElementById(p + "-blip-first");
+          if (!first) return;
+          if (this.blipIdx === 0 && document.activeElement === first) document.getElementById(p + "-blip-prev")?.focus();
+          first.hidden = this.blipIdx === 0;
+        });
 
         // Mobile / Tablet HelloBar Push-Down Recent Blips (always outside <main>)
         const mAgo = document.getElementById("mobile-hb-ago");
@@ -5319,6 +5331,7 @@
         if (mPrev) mPrev.onclick = () => stepBlip(-1);
         if (mNext) mNext.onclick = () => stepBlip(1);
         this.bindBlipHomeLabel(document.getElementById("mobile-blip-label"));
+        this.bindBlipHomeLabel(document.getElementById("mobile-blip-first"));
 
         // Keep Blipbox relative time fresh every 60s
         setInterval(() => this.renderBlip(), 60000);
@@ -5391,6 +5404,7 @@
           };
         }
         this.bindBlipHomeLabel(document.getElementById("scene-blip-label"));
+        this.bindBlipHomeLabel(document.getElementById("scene-blip-first"));
 
         const dp = document.getElementById("drawer-blip-prev");
         const dn = document.getElementById("drawer-blip-next");

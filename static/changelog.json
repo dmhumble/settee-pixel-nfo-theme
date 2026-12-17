@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.60-perceptron",
+  "version": "v1.4.61-backprop",
   "updated": "2026-12-17",
   "entries": [
+    {
+      "v": "v1.4.61-backprop",
+      "date": "2026-12-17",
+      "short": "Sidebar cards open and shut more gently, with their content fading; Site Updates starts closed and its version label is sharp again; AI Usage shows week, month and year only; Recent Blips has matching boxes for back and forward, plus one that jumps to the newest"
+    },
     {
       "v": "v1.4.60-perceptron",
       "date": "2026-12-17",

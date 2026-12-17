@@ -31,6 +31,20 @@
   transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
 }
 
+.blip-popout-btn[hidden] {
+  display: none;
+}
+
+/* < > and "back to newest" share the arrow's box. Both rows are .micro (zoom 0.5): undo it. */
+.blip-card-head .filter-row,
+.scene-blip-nav {
+  gap: 24px;
+}
+.blip-card-head .blip-nav-btn,
+.scene-blip-nav .blip-nav-btn {
+  zoom: 2;
+}
+
 .blip-popout-btn svg {
   display: block;
 }
@@ -49,6 +63,11 @@
   color: #ffffff;
   transform: translate(1px, -1px);
   outline: none;
+}
+
+.blip-nav-btn:hover,
+.blip-nav-btn:focus-visible {
+  transform: none;
 }
 
 [data-tone="paper"] .blip-popout-btn:hover,

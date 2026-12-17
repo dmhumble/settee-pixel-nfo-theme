@@ -1644,10 +1644,8 @@ html.hero-swipe-hover body {
 }
 .updates-ver {
   color: var(--accent-2);
-  letter-spacing: 0.03em;
   white-space: nowrap;
   flex-shrink: 0;
-  font-size: 9px;
 }
 .updates-summary {
   margin: 0;
