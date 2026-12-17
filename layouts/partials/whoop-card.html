@@ -1,5 +1,5 @@
 {{- /* Collapsible WHOOP Recovery telemetry card for the left sidebar (collapsed by default).
-     Data refreshed pre-deploy via `node scripts/collect-whoop.mjs` -> /whoop-status.json */ -}}
+     Recovery % + zone only, live from live.sett.ee/api/whoop (never stored in this repo) */ -}}
 <div class="sidebar-block whoop-card is-collapsed" id="whoop-card" data-block-id="whoop" draggable="true" role="region" aria-label="WHOOP Recovery Telemetry">
   <div class="whoop-head">
     <button type="button" class="whoop-head-trigger" id="whoop-toggle" aria-expanded="false" aria-controls="whoop-body">
@@ -15,33 +15,9 @@
   </div>
 
   <div class="whoop-body" id="whoop-body">
-    <div class="whoop-grid">
-      <div class="whoop-stat">
-        <span class="whoop-label micro">RECOVERY</span>
-        <span class="whoop-val whoop-zone-text" id="whoop-stat-recovery">—</span>
-      </div>
-      <div class="whoop-stat">
-        <span class="whoop-label micro">HRV</span>
-        <span class="whoop-val" id="whoop-stat-hrv">—</span>
-      </div>
-      <div class="whoop-stat">
-        <span class="whoop-label micro">SLEEP</span>
-        <span class="whoop-val" id="whoop-stat-sleep">—</span>
-      </div>
-      <div class="whoop-stat">
-        <span class="whoop-label micro">STRAIN</span>
-        <span class="whoop-val" id="whoop-stat-strain">—</span>
-      </div>
-    </div>
-
-    <div class="whoop-subline micro" id="whoop-subline">RHR — · SLEEP —</div>
-
-    <div class="whoop-spark-section" id="whoop-spark-section" hidden>
-      <div class="whoop-sec-head micro">
-        <span>7D RECOVERY</span>
-        <span id="whoop-7d-avg" style="color:var(--muted);">AVG —</span>
-      </div>
-      <div class="whoop-spark-bars" id="whoop-spark-bars" role="img" aria-label="7-day recovery sparkline"></div>
+    <div class="whoop-stat">
+      <span class="whoop-label micro">LATEST RECOVERY</span>
+      <span class="whoop-val whoop-zone-text" id="whoop-stat-recovery">—</span>
     </div>
 
     <div class="whoop-foot micro">

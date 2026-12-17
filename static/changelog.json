@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.58-distill",
+  "version": "v1.4.59-overfit",
   "updated": "2026-12-16",
   "entries": [
+    {
+      "v": "v1.4.59-overfit",
+      "date": "2026-12-16",
+      "short": "WHOOP card shows only the latest recovery % and zone, live from live.sett.ee instead of a file in the public theme repo; removed a made-up WHOOP number from the ticker"
+    },
     {
       "v": "v1.4.58-distill",
       "date": "2026-12-16",

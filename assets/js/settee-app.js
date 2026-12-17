@@ -5029,7 +5029,7 @@
 
       startLivePulses() {
         const lines = [
-          "WHOOP 89% // BRIEFING OK",
+          "WHOOP // RECOVERY SYNC",
           "YT POLL // CHANNEL IDLE",
           "IN-CAR // TELEMETRY ARMED",
           "FEED // 25 POSTS SYNCED"

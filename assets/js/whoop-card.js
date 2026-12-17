@@ -1,6 +1,5 @@
-/* WHOOP Recovery Sidebar Card (/whoop-status.json)
- * Starts collapsed; idly hydrates header pill (e.g. "84% GREEN") + LED dot,
- * and renders full metrics + 7d sparkline when expanded.
+/* WHOOP Recovery Sidebar Card (live.sett.ee/api/whoop: recovery % + zone only)
+ * Starts collapsed; idly hydrates header pill (e.g. "84% GREEN") + LED dot.
  */
 (function () {
   "use strict";
@@ -11,7 +10,7 @@
   function loadWhoopData() {
     if (cachedWhoop) return Promise.resolve(cachedWhoop);
     if (!fetchPromise) {
-      fetchPromise = fetch("/whoop-status.json", { credentials: "omit" })
+      fetchPromise = fetch((window.SETTEE_LIVE_WORKER || "https://live.sett.ee").replace(/\/+$/, "") + "/api/whoop", { credentials: "omit" })
         .then((res) => {
           if (!res.ok) throw new Error("HTTP " + res.status);
           return res.json();
@@ -44,15 +43,8 @@
 
     const pillEl = card.querySelector("#whoop-pill");
     const recEl = card.querySelector("#whoop-stat-recovery");
-    const hrvEl = card.querySelector("#whoop-stat-hrv");
-    const sleepEl = card.querySelector("#whoop-stat-sleep");
-    const strainEl = card.querySelector("#whoop-stat-strain");
-    const sublineEl = card.querySelector("#whoop-subline");
     const updatedEl = card.querySelector("#whoop-updated");
     const zoneBadgeEl = card.querySelector("#whoop-zone-badge");
-    const sparkSec = card.querySelector("#whoop-spark-section");
-    const sparkBars = card.querySelector("#whoop-spark-bars");
-    const avgEl = card.querySelector("#whoop-7d-avg");
 
     const hasRec = typeof data.recovery_pct === "number" && Number.isFinite(data.recovery_pct);
     const recPct = hasRec ? Math.round(data.recovery_pct) : null;
@@ -64,77 +56,12 @@
           : "STANDBY";
     }
     if (recEl) recEl.textContent = recPct !== null ? recPct + "%" : "—";
-    if (hrvEl) {
-      hrvEl.textContent =
-        typeof data.hrv_ms === "number" && Number.isFinite(data.hrv_ms)
-          ? Math.round(data.hrv_ms) + " ms"
-          : "—";
-    }
-    if (sleepEl) {
-      sleepEl.textContent =
-        typeof data.sleep_pct === "number" && Number.isFinite(data.sleep_pct)
-          ? Math.round(data.sleep_pct) + "%"
-          : "—";
-    }
-    if (strainEl) {
-      strainEl.textContent =
-        typeof data.strain === "number" && Number.isFinite(data.strain)
-          ? data.strain.toFixed(1)
-          : "—";
-    }
-
-    if (sublineEl) {
-      const parts = [];
-      if (typeof data.rhr_bpm === "number" && Number.isFinite(data.rhr_bpm)) {
-        parts.push("RHR " + Math.round(data.rhr_bpm) + " BPM");
-      }
-      if (typeof data.sleep_hours === "number" && Number.isFinite(data.sleep_hours)) {
-        parts.push("SLEEP " + data.sleep_hours.toFixed(1) + "H");
-      }
-      sublineEl.textContent = parts.length ? parts.join(" · ") : "WHOOP TELEMETRY";
-    }
-
     if (updatedEl) {
       const d = typeof data.date === "string" && data.date ? data.date : "";
-      updatedEl.textContent = d ? "SYNCED " + d : "SYNCED —";
+      updatedEl.textContent = d ? "FROM " + d : "NO DATA YET";
     }
     if (zoneBadgeEl) {
       zoneBadgeEl.textContent = zone ? zone.toUpperCase() + " ZONE" : "WHOOP";
-    }
-
-    if (sparkSec && sparkBars && Array.isArray(data.history_7d) && data.history_7d.length > 0) {
-      const hist = data.history_7d.slice(-7);
-      sparkBars.textContent = "";
-      let sum = 0;
-      let cnt = 0;
-
-      hist.forEach((pt) => {
-        const pct = typeof pt?.recovery_pct === "number" && Number.isFinite(pt.recovery_pct)
-          ? Math.max(0, Math.min(100, Math.round(pt.recovery_pct)))
-          : 0;
-        const z = validZone(pt?.zone);
-        if (pct > 0) {
-          sum += pct;
-          cnt++;
-        }
-
-        const col = document.createElement("div");
-        col.className = "whoop-bar-col";
-        const bar = document.createElement("div");
-        bar.className = "whoop-bar-fill";
-        bar.style.height = Math.max(12, pct) + "%";
-        if (z) bar.setAttribute("data-zone", z);
-        const dateLabel = typeof pt?.date === "string" ? pt.date : "";
-        bar.title = (dateLabel ? dateLabel + ": " : "") + pct + "%";
-
-        col.appendChild(bar);
-        sparkBars.appendChild(col);
-      });
-
-      if (avgEl) {
-        avgEl.textContent = cnt > 0 ? "AVG " + Math.round(sum / cnt) + "%" : "7D";
-      }
-      sparkSec.hidden = false;
     }
   }
 
