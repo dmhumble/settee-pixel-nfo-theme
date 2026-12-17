@@ -1,3 +1,7 @@
+/* Mouse or touch: no focus ring around what was clicked. The Tab key brings it back for keyboard users (styles.css). */
+    addEventListener("pointerdown", () => document.documentElement.setAttribute("data-pointer", ""), true);
+    addEventListener("keydown", (e) => { if (e.key === "Tab") document.documentElement.removeAttribute("data-pointer"); }, true);
+
 /* Soft, warm, damped Web Audio tactile micro-clicks (on by default, toggle via SFX) */
     const tactileAudio = {
       enabled: true,

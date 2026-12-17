@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.66-inference",
+  "version": "v1.4.67-checkpoint",
   "updated": "2026-12-17",
   "entries": [
+    {
+      "v": "v1.4.67-checkpoint",
+      "date": "2026-12-17",
+      "short": "No more blue border around things you have clicked; it still shows when you move with the Tab key. A typo on the I Want / Use This page is fixed"
+    },
     {
       "v": "v1.4.66-inference",
       "date": "2026-12-17",

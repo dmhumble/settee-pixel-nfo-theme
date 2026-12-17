@@ -4082,3 +4082,8 @@ select:hover, select:focus {
     filter: none;
   }
 }
+
+/* After a click or tap the browser may draw its focus ring on the clicked thing (e.g. after Esc). Tab removes data-pointer. */
+html[data-pointer] :focus {
+  outline: none !important;
+}
