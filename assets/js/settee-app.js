@@ -3795,9 +3795,9 @@
           return (curKey && itemKey === curKey) || index === this.blipIdx;
         };
 
-        // Mobile: four tiles only, so the player stays on screen. The one playing is always among them.
+        // Four tiles only, so the player stays on screen on phones. The one playing is always among them.
         let shownEntries = videoEntries;
-        if (videoEntries.length > 4 && window.matchMedia && window.matchMedia("(max-width: 768px)").matches) {
+        if (videoEntries.length > 4) {
           const activePos = videoEntries.findIndex(isActiveEntry);
           const start = activePos > 3 ? activePos - 3 : 0;
           shownEntries = videoEntries.slice(start, start + 4);

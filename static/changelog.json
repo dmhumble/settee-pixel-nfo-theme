@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.57-finetune",
+  "version": "v1.4.58-distill",
   "updated": "2026-12-16",
   "entries": [
+    {
+      "v": "v1.4.58-distill",
+      "date": "2026-12-16",
+      "short": "Recent Videos in the video blip pop-up shows four tiles on desktop as well, matching phones"
+    },
     {
       "v": "v1.4.57-finetune",
       "date": "2026-12-16",
