@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.70-swiglu",
+  "version": "v1.4.71-gelu",
   "updated": "2026-12-17",
   "entries": [
+    {
+      "v": "v1.4.71-gelu",
+      "date": "2026-12-17",
+      "short": "A small Recent Blips card under the logo on pages without the blip box. Drag sideways on a blip video to scrub through it. Hover video now shows on every video blip"
+    },
     {
       "v": "v1.4.70-swiglu",
       "date": "2026-12-17",

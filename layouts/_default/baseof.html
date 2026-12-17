@@ -345,6 +345,24 @@
       </svg>
     </a>
 
+    <!-- Small Recent Blips card under the logo: computer widths, only on pages without the Recent Blips box.
+         Outside <main> so it survives page moves; settee-app.js renderBlip fills it and un-hides it. -->
+    <div class="hero-blip-card" id="hero-blip-card" role="region" aria-label="Recent Blips" hidden>
+      <div class="hero-blip-media" id="hero-blip-media"></div>
+      <div class="hero-blip-main">
+        <div class="hero-blip-head micro">
+          <span class="hero-blip-label">RECENT BLIPS</span>
+          <div class="scene-blip-nav">
+            <button type="button" class="blip-popout-btn blip-nav-btn" id="hero-blip-prev" title="Previous blip" aria-label="Previous blip"><svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true" focusable="false"><path d="M6.75 1.5 3.25 5l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
+            <span id="hero-blip-counter">1/25</span>
+            <button type="button" class="blip-popout-btn blip-nav-btn" id="hero-blip-next" title="Next blip" aria-label="Next blip"><svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true" focusable="false"><path d="M3.25 1.5 6.75 5l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
+          </div>
+        </div>
+        <p class="hero-blip-text" id="hero-blip-text"></p>
+        <span class="hero-blip-date micro" id="hero-blip-date"></span>
+      </div>
+    </div>
+
     <img class="scene-backdrop-prev" id="header-backdrop-prev" alt="" width="1440" height="810" sizes="100vw" decoding="async" />
     <img class="scene-backdrop" id="header-backdrop" alt="" src="https://live.sett.ee/scenes/01-bladerunner-720w.webp" srcset="https://live.sett.ee/scenes/01-bladerunner-720w.webp 720w, https://live.sett.ee/scenes/01-bladerunner-1440w.webp 1440w, https://live.sett.ee/scenes/01-bladerunner-2880w.webp 2880w, https://live.sett.ee/scenes/01-bladerunner-3840w.webp 3840w" width="1440" height="810" sizes="(max-width: 768px) 360px, 100vw" crossorigin="anonymous" decoding="sync" fetchpriority="high" />
     <div class="scene-vignette"></div>
@@ -461,7 +479,7 @@
 
   
   {{- /* Same version as static/changelog.json; perf-gate.mjs checks it. Do not read files here: see WORKLOG 2026-12-17. */ -}}
-  {{- $themeRev := "v1.4.70-swiglu" -}}
+  {{- $themeRev := "v1.4.71-gelu" -}}
   {{- $buildDate := now.UTC.Format "2006-01-02" -}}
   {{- with try (resources.Get "js/bundle.js") -}}
     {{- if and (not .Err) .Value -}}

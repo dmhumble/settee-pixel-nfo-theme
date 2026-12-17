@@ -3366,6 +3366,26 @@
         );
         if (desktopMediaEl && !sameDesktopMedia) desktopMediaEl.innerHTML = mediaHtml;
 
+        // Small hero card under the logo (outside <main>): only where the page has no Recent Blips box.
+        const heroCard = document.getElementById("hero-blip-card");
+        const heroMediaEl = heroCard && !signEl ? document.getElementById("hero-blip-media") : null;
+        if (heroCard) heroCard.hidden = !!signEl;
+        if (heroMediaEl) {
+          const hCounter = document.getElementById("hero-blip-counter");
+          const hDate = document.getElementById("hero-blip-date");
+          if (hCounter) hCounter.textContent = counterText;
+          this.fillBlipText(document.getElementById("hero-blip-text"), b, "(visual blip)");
+          if (hDate) {
+            hDate.textContent = dateLine;
+            hDate.classList.toggle("is-recent-hour", isRecentHour);
+          }
+          if (heroMediaEl.dataset.blipKey !== (b.id || b.url || text)) {
+            heroMediaEl.dataset.blipKey = b.id || b.url || text;
+            heroMediaEl.innerHTML = mediaHtml;
+          }
+          heroCard._blip = b;
+        }
+
         // "Back to the newest" box: only there once you have moved on; hand its focus over before it goes
         ["scene", "mobile"].forEach((p) => {
           const first = document.getElementById(p + "-blip-first");
@@ -3394,15 +3414,16 @@
         // Bind modal click + dark video poster auto-fix on rendered media slots
         const videoSrcUrl = m && (m.src || m.url || "");
         const isVideoCard = !!(videoSrcUrl && /\.(mp4|webm|mov|m4v|m3u8)(\?|$)/i.test(videoSrcUrl));
-        [desktopMediaEl, mobileMediaEl].filter(Boolean).forEach((wrap) => {
+        [desktopMediaEl, mobileMediaEl, heroMediaEl].filter(Boolean).forEach((wrap) => {
           const btn = wrap.querySelector("[data-open-blip-modal]");
-          if (btn) btn.onclick = () => this.openMediaModal(b);
+          if (btn && wrap !== heroMediaEl) btn.onclick = () => this.openMediaModal(b); // the hero card's own click opens it
           if (isVideoCard && btn) {
             const imgEl = btn.querySelector("img");
             if (imgEl) this.maybeFixDarkVideoPoster(imgEl, videoSrcUrl, btn, { fallbackOnTaint: true });
             else this.mountVideoPosterFallback(videoSrcUrl, btn);
           }
         });
+        this.bindBlipHoverPlay(heroMediaEl, isVideoCard ? videoSrcUrl : ""); // before the box: a rebind stops the running hover video
         this.bindBlipHoverPlay(desktopMediaEl, isVideoCard ? videoSrcUrl : "");
 
         // Exact per-post crosspost URLs
@@ -3598,6 +3619,41 @@
         wrap.dataset.hoverSrc = src;
         wrap.onpointerenter = (e) => { if (e.pointerType === "mouse") this.startBlipHoverPlay(wrap); };
         wrap.onpointerleave = () => this.stopBlipHoverPlay();
+        // Press and drag sideways on the playing video to scrub; let go and it plays on from there.
+        // A plain click (no drag) still opens the modal.
+        wrap.onpointerdown = (e) => {
+          const run = this._blipHover;
+          if (e.pointerType !== "mouse" || e.button !== 0 || !run || !run.vid) return;
+          run.drag = { x: e.clientX, on: false, id: e.pointerId };
+        };
+        wrap.onpointermove = (e) => {
+          const run = this._blipHover;
+          const d = run && run.drag;
+          if (!d || d.id !== e.pointerId) return;
+          if (!d.on) {
+            if (Math.abs(e.clientX - d.x) < 6) return;
+            d.on = true;
+            try { wrap.setPointerCapture(e.pointerId); } catch (_) {}
+            wrap.classList.add("is-scrubbing");
+            run.vid.pause();
+          }
+          this.scrubBlipHover(run, wrap, e.clientX);
+        };
+        wrap.onpointerup = wrap.onpointercancel = (e) => {
+          const run = this._blipHover;
+          const d = run && run.drag;
+          if (!d || d.id !== e.pointerId) return;
+          run.drag = null;
+          if (!d.on) return;
+          wrap.classList.remove("is-scrubbing");
+          // the click that follows this release is the end of the drag, not a request to open the modal
+          const eat = (c) => { c.preventDefault(); c.stopPropagation(); };
+          wrap.addEventListener("click", eat, { capture: true, once: true });
+          setTimeout(() => wrap.removeEventListener("click", eat, true), 0); // no click came (released elsewhere): drop the blocker
+          const p = run.vid.play(); if (p) p.catch(() => {});
+          if (e.type === "pointerup" && !wrap.matches(":hover")) this.stopBlipHoverPlay();
+        };
+        wrap.ondragstart = (e) => { if (this._blipHover) e.preventDefault(); };
         if (src && window.matchMedia("(hover: hover) and (pointer: fine)").matches && wrap.matches(":hover")) this.startBlipHoverPlay(wrap); // arrow keys changed the blip under the mouse
       },
       startBlipHoverPlay(wrap) {
@@ -3616,6 +3672,15 @@
           v.addEventListener("playing", () => v.classList.add("is-on"), { once: true });
           const thumb = slot.querySelector("img");
           if (thumb) thumb.after(v); else slot.prepend(v);
+          const bar = document.createElement("span");
+          bar.className = "blip-hover-bar";
+          bar.setAttribute("aria-hidden", "true");
+          run.bar = bar.appendChild(document.createElement("span"));
+          v.after(bar);
+          v.addEventListener("timeupdate", () => {
+            if (run.drag && run.drag.on) return;
+            if (isFinite(v.duration) && v.duration > 0) run.bar.style.transform = `scaleX(${v.currentTime / v.duration})`;
+          });
           const play = () => { const p = v.play(); if (p) p.catch(() => {}); };
           if (!/\.m3u8(\?|$)/i.test(src) || v.canPlayType("application/vnd.apple.mpegurl")) { v.src = src; play(); return; }
           this.ensureHls().then((Hls) => {
@@ -3627,6 +3692,14 @@
           }).catch(() => {});
         }, 180);
       },
+      scrubBlipHover(run, wrap, x) {
+        const v = run.vid;
+        if (!v || !isFinite(v.duration) || v.duration <= 0) return;
+        const r = wrap.getBoundingClientRect();
+        const f = Math.min(1, Math.max(0, (x - r.left) / r.width));
+        v.currentTime = f * v.duration;
+        if (run.bar) run.bar.style.transform = `scaleX(${f})`;
+      },
       stopBlipHoverPlay() {
         const run = this._blipHover;
         this._blipHover = null;
@@ -3634,6 +3707,8 @@
         clearTimeout(run.timer);
         if (run.hls) run.hls.destroy();
         if (run.vid) { run.vid.pause(); run.vid.removeAttribute("src"); run.vid.load(); run.vid.remove(); }
+        if (run.bar) run.bar.parentNode.remove();
+        document.querySelectorAll(".is-scrubbing").forEach((el) => el.classList.remove("is-scrubbing"));
       },
 
       ensureHls() {
@@ -4348,7 +4423,8 @@
         try { try { this.renderBlip(); } catch (_) {} } catch (_) {}
         try { try { this.renderVisuals(); } catch (_) {} } catch (_) {}
         this.animateVestaboardReveal(newBlip.text || "(visual blip)", newBlip);
-        const sign = document.getElementById("scene-blip-sign");
+        const heroCard = document.getElementById("hero-blip-card");
+        const sign = document.getElementById("scene-blip-sign") || (heroCard && !heroCard.hidden && heroCard.getClientRects().length ? heroCard : null);
         if (sign) {
           // Glow: snaps on, holds, fades softly (the two classes carry the two curves; see styles.css).
           clearTimeout(this._blipFlashT);
@@ -5417,6 +5493,22 @@
         const mNext = document.getElementById("mobile-blip-next");
         if (mPrev) mPrev.onclick = () => stepBlip(-1);
         if (mNext) mNext.onclick = () => stepBlip(1);
+        // Hero card under the logo (outside <main>, bound once): arrows step, any other click opens the blip like the box's
+        // pop-out button; never the stage's "back home" click behind it.
+        const heroCard = document.getElementById("hero-blip-card");
+        if (heroCard) {
+          const hPrev = document.getElementById("hero-blip-prev");
+          const hNext = document.getElementById("hero-blip-next");
+          if (hPrev) hPrev.onclick = () => stepBlip(-1);
+          if (hNext) hNext.onclick = () => stepBlip(1);
+          heroCard.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (e.target.closest(".scene-blip-nav, a")) return;
+            if (heroCard._blip) this.openMediaModal(heroCard._blip);
+          });
+          heroCard.addEventListener("mouseenter", () => { this.blipHovered = true; });
+          heroCard.addEventListener("mouseleave", () => { this.blipHovered = false; });
+        }
         this.bindBlipHomeLabel(document.getElementById("mobile-blip-label"));
         this.bindBlipHomeLabel(document.getElementById("mobile-blip-first"));
 
