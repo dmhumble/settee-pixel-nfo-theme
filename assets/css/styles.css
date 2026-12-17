@@ -3633,8 +3633,12 @@ select:hover, select:focus {
 }
 
 /* Subtle Bayer pixel-dither fallback for missing/dead thumbnails (YouTube 120x90, audio, Spotify, video w/o poster) */
+/* Only when there is no picture: under one, the dots showed through the see-through frame as a dashed right edge */
 .blip-media-slot {
-  background-color: #0b0e16;
+  background: #0b0e16;
+}
+.blip-media-slot.is-dither-fallback,
+.blip-media-slot:not(:has(img)) {
   background-image:
     radial-gradient(rgba(92, 225, 230, 0.22) 1px, transparent 1px),
     radial-gradient(rgba(255, 138, 30, 0.14) 1px, transparent 1px),

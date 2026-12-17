@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.63-rerank",
+  "version": "v1.4.64-sampler",
   "updated": "2026-12-17",
   "entries": [
+    {
+      "v": "v1.4.64-sampler",
+      "date": "2026-12-17",
+      "short": "Pictures in Recent Blips, More Signals and the archive have clean edges; the dot pattern behind them, which showed as a dashed line, now only appears when there is no picture"
+    },
     {
       "v": "v1.4.63-rerank",
       "date": "2026-12-17",
