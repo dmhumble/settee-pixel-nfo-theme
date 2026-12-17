@@ -2070,6 +2070,27 @@
           });
         }
 
+        // Ease a card between its open and closed height. .is-collapsed flips at once (state, ARIA, storage);
+        // .is-closing only keeps the content painted until the card has shut.
+        const easing = new WeakMap();
+        const easeCard = (block) => {
+          const from = block.offsetHeight;
+          easing.get(block)?.cancel();
+          block.classList.remove("is-easing", "is-closing");
+          block.classList.toggle("is-collapsed");
+          const to = block.offsetHeight;
+          if (from === to || !block.animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+          block.classList.add("is-easing");
+          if (to < from) block.classList.add("is-closing");
+          const anim = block.animate([{ height: from + "px" }, { height: to + "px" }], { duration: 220, easing: "ease-in-out" });
+          easing.set(block, anim);
+          anim.onfinish = () => {
+            if (easing.get(block) !== anim) return;
+            easing.delete(block);
+            block.classList.remove("is-easing", "is-closing");
+          };
+        };
+
         let dragEl = null;
         let allowDrag = false;
         const saveOrder = saveSidebarCfg;
@@ -2095,7 +2116,7 @@
             syncBtn();
             btn.addEventListener("click", (ev) => {
               ev.stopPropagation();
-              block.classList.toggle("is-collapsed");
+              easeCard(block);
               syncBtn();
               saveSidebarCfg();
               tactileAudio.tick(block.classList.contains("is-collapsed") ? 420 : 580, 0.02, 0.028);
@@ -3795,12 +3816,13 @@
           return (curKey && itemKey === curKey) || index === this.blipIdx;
         };
 
-        // Four tiles only, so the player stays on screen on phones. The one playing is always among them.
+        // Two tiles on phones (four broke the modal in Firefox on mobile), four on desktop. The one playing is always among them.
+        const maxTiles = window.matchMedia("(max-width: 768px)").matches ? 2 : 4;
         let shownEntries = videoEntries;
-        if (videoEntries.length > 4) {
+        if (videoEntries.length > maxTiles) {
           const activePos = videoEntries.findIndex(isActiveEntry);
-          const start = activePos > 3 ? activePos - 3 : 0;
-          shownEntries = videoEntries.slice(start, start + 4);
+          const start = Math.max(0, activePos - maxTiles + 1);
+          shownEntries = videoEntries.slice(start, start + maxTiles);
         }
 
         const wrap = document.createElement("div");

@@ -1,10 +1,14 @@
 /* =========================================================
-   SETT.EE // WHOOP RECOVERY SIDEBAR CARD
+   SETT.EE // WHOOP RECOVERY SIDEBAR CARD — design C "Pixel heart"
    Matches .ai-usage-card & .soma-player-card pixel HUD
    Collapsed by default via .sidebar-block.is-collapsed
    ========================================================= */
 
 .whoop-card {
+  /* Zone colours live here once; the paper tone overrides them below */
+  --whoop-green: #3ee07a;
+  --whoop-yellow: #f2c94c;
+  --whoop-red: #ff5c72;
   --whoop-zone-color: var(--accent-2);
   padding: 13px 14px 11px;
   border-radius: 6px;
@@ -16,28 +20,29 @@
   transition: border-color 0.25s ease, box-shadow 0.25s ease;
 }
 
-.whoop-card[data-zone="green"] {
-  --whoop-zone-color: #3ee07a;
+[data-tone="paper"] .whoop-card {
+  --whoop-green: #15803d;
+  --whoop-yellow: #b45309;
+  --whoop-red: #be123c;
 }
 
-.whoop-card[data-zone="yellow"] {
-  --whoop-zone-color: #f2c94c;
+.whoop-card[data-zone="green"],
+.whoop-bar[data-zone="green"] {
+  --whoop-zone-color: var(--whoop-green);
 }
 
-.whoop-card[data-zone="red"] {
-  --whoop-zone-color: #ff5c72;
+.whoop-card[data-zone="yellow"],
+.whoop-bar[data-zone="yellow"] {
+  --whoop-zone-color: var(--whoop-yellow);
 }
 
-[data-tone="paper"] .whoop-card[data-zone="green"] {
-  --whoop-zone-color: #15803d;
+.whoop-card[data-zone="red"],
+.whoop-bar[data-zone="red"] {
+  --whoop-zone-color: var(--whoop-red);
 }
 
-[data-tone="paper"] .whoop-card[data-zone="yellow"] {
-  --whoop-zone-color: #b45309;
-}
-
-[data-tone="paper"] .whoop-card[data-zone="red"] {
-  --whoop-zone-color: #be123c;
+.whoop-card [hidden] {
+  display: none !important;
 }
 
 .whoop-card:hover {
@@ -98,6 +103,135 @@
   display: flex;
   flex-direction: column;
   gap: 9px;
+}
+
+.whoop-muted {
+  color: var(--muted);
+}
+
+/* Heart + big recovery % */
+.whoop-hero {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.whoop-heart {
+  width: 70px;
+  height: 70px;
+  flex-shrink: 0;
+  overflow: visible;
+  transform-origin: 50% 55%;
+}
+
+.whoop-heart rect {
+  fill: color-mix(in srgb, var(--whoop-zone-color) 18%, transparent);
+}
+
+.whoop-heart rect.is-lit {
+  fill: var(--whoop-zone-color);
+}
+
+/* Beat: transform only, one beat per resting heartbeat (--whoop-beat set by whoop-card.js from the bpm).
+   Only with a bpm, only while the card is open, never under reduced motion. */
+.whoop-card[data-beat]:not(.is-collapsed) .whoop-heart {
+  animation: whoop-beat var(--whoop-beat, 1s) ease-out infinite;
+}
+
+@keyframes whoop-beat {
+  0%, 30%, 100% { transform: scale(1); }
+  12% { transform: scale(1.07); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .whoop-card .whoop-heart {
+    animation: none !important;
+  }
+}
+
+.whoop-hero-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.whoop-big {
+  font-family: var(--font-display);
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.whoop-big small,
+.whoop-val small {
+  font-size: 0.6em;
+  font-weight: 500;
+  color: var(--muted);
+  letter-spacing: 0;
+}
+
+/* 7-day bars */
+.whoop-week {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.whoop-sec {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+}
+
+.whoop-bars,
+.whoop-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+}
+
+.whoop-bars {
+  height: 40px;
+}
+
+.whoop-bar {
+  display: flex;
+  align-items: flex-end;
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+
+.whoop-bar i {
+  display: block;
+  width: 100%;
+  background: var(--whoop-zone-color);
+  opacity: 0.6;
+}
+
+.whoop-bar.is-today i {
+  opacity: 1;
+}
+
+.whoop-days {
+  text-align: center;
+  color: var(--muted);
+}
+
+.whoop-days .is-today {
+  color: var(--text);
+}
+
+/* SLEEP / ASLEEP / HRV tiles: a missing value hides its tile, the rest share the row */
+.whoop-tiles {
+  display: flex;
+  gap: 5px;
+}
+
+.whoop-tiles > .whoop-stat {
+  flex: 1 1 0;
 }
 
 .whoop-stat {

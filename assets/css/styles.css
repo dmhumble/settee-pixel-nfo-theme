@@ -1607,13 +1607,20 @@ html.hero-swipe-hover body {
   opacity: 1;
   background: var(--hover-pill);
 }
-.sidebar-block.is-collapsed > :not(:first-child) {
+/* .is-easing / .is-closing: only while settee-app.js easeCard() animates the height */
+.sidebar-block.is-easing {
+  overflow: hidden;
+}
+.sidebar-block.is-easing > * {
+  flex-shrink: 0;
+}
+.sidebar-block.is-collapsed:not(.is-closing) > :not(:first-child) {
   display: none !important;
 }
-.sidebar-block.is-collapsed {
+.sidebar-block.is-collapsed:not(.is-closing) {
   padding-bottom: 11px !important;
 }
-.sidebar-block.is-collapsed > :first-child {
+.sidebar-block.is-collapsed:not(.is-closing) > :first-child {
   margin-bottom: 0 !important;
   padding-bottom: 0 !important;
   border-bottom: 0 !important;

@@ -1,5 +1,6 @@
-{{- /* Collapsible WHOOP Recovery telemetry card for the left sidebar (collapsed by default).
-     Recovery % + zone only, live from live.sett.ee/api/whoop (never stored in this repo) */ -}}
+{{- /* Collapsible WHOOP Recovery card for the left sidebar (collapsed by default), design C "Pixel heart".
+     Values come live from live.sett.ee/api/whoop (never stored in this repo); whoop-card.js fills them in
+     and hides any section whose value is missing. */ -}}
 <div class="sidebar-block whoop-card is-collapsed" id="whoop-card" data-block-id="whoop" draggable="true" role="region" aria-label="WHOOP Recovery Telemetry">
   <div class="whoop-head">
     <button type="button" class="whoop-head-trigger" id="whoop-toggle" aria-expanded="false" aria-controls="whoop-body">
@@ -15,13 +16,28 @@
   </div>
 
   <div class="whoop-body" id="whoop-body">
-    <div class="whoop-stat">
-      <span class="whoop-label micro">LATEST RECOVERY</span>
-      <span class="whoop-val whoop-zone-text" id="whoop-stat-recovery">—</span>
+    <div class="whoop-hero">
+      <svg class="whoop-heart" id="whoop-heart" viewBox="0 0 7 7" shape-rendering="crispEdges" role="img" aria-label="Heart, no recovery data yet"><rect x="1" y="0" width="1.02" height="1.02" data-row="0"/><rect x="2" y="0" width="1.02" height="1.02" data-row="0"/><rect x="4" y="0" width="1.02" height="1.02" data-row="0"/><rect x="5" y="0" width="1.02" height="1.02" data-row="0"/><rect x="0" y="1" width="1.02" height="1.02" data-row="1"/><rect x="1" y="1" width="1.02" height="1.02" data-row="1"/><rect x="2" y="1" width="1.02" height="1.02" data-row="1"/><rect x="3" y="1" width="1.02" height="1.02" data-row="1"/><rect x="4" y="1" width="1.02" height="1.02" data-row="1"/><rect x="5" y="1" width="1.02" height="1.02" data-row="1"/><rect x="6" y="1" width="1.02" height="1.02" data-row="1"/><rect x="0" y="2" width="1.02" height="1.02" data-row="2"/><rect x="1" y="2" width="1.02" height="1.02" data-row="2"/><rect x="2" y="2" width="1.02" height="1.02" data-row="2"/><rect x="3" y="2" width="1.02" height="1.02" data-row="2"/><rect x="4" y="2" width="1.02" height="1.02" data-row="2"/><rect x="5" y="2" width="1.02" height="1.02" data-row="2"/><rect x="6" y="2" width="1.02" height="1.02" data-row="2"/><rect x="0" y="3" width="1.02" height="1.02" data-row="3"/><rect x="1" y="3" width="1.02" height="1.02" data-row="3"/><rect x="2" y="3" width="1.02" height="1.02" data-row="3"/><rect x="3" y="3" width="1.02" height="1.02" data-row="3"/><rect x="4" y="3" width="1.02" height="1.02" data-row="3"/><rect x="5" y="3" width="1.02" height="1.02" data-row="3"/><rect x="6" y="3" width="1.02" height="1.02" data-row="3"/><rect x="1" y="4" width="1.02" height="1.02" data-row="4"/><rect x="2" y="4" width="1.02" height="1.02" data-row="4"/><rect x="3" y="4" width="1.02" height="1.02" data-row="4"/><rect x="4" y="4" width="1.02" height="1.02" data-row="4"/><rect x="5" y="4" width="1.02" height="1.02" data-row="4"/><rect x="2" y="5" width="1.02" height="1.02" data-row="5"/><rect x="3" y="5" width="1.02" height="1.02" data-row="5"/><rect x="4" y="5" width="1.02" height="1.02" data-row="5"/><rect x="3" y="6" width="1.02" height="1.02" data-row="6"/></svg>
+      <div class="whoop-hero-text">
+        <div class="whoop-big whoop-zone-text" id="whoop-big">—</div>
+        <span class="micro whoop-muted" id="whoop-beats" hidden></span>
+      </div>
+    </div>
+
+    <div class="whoop-week" id="whoop-week" hidden>
+      <div class="whoop-sec micro"><span>7 DAYS</span><span id="whoop-avg"></span></div>
+      <div class="whoop-bars" id="whoop-bars" role="img" aria-label="Recovery over the last 7 days"></div>
+      <div class="whoop-days micro" id="whoop-days" aria-hidden="true"></div>
+    </div>
+
+    <div class="whoop-tiles" id="whoop-tiles" hidden>
+      <div class="whoop-stat" id="whoop-tile-sleep" hidden><span class="whoop-label micro">SLEEP</span><span class="whoop-val"></span></div>
+      <div class="whoop-stat" id="whoop-tile-asleep" hidden><span class="whoop-label micro">ASLEEP</span><span class="whoop-val"></span></div>
+      <div class="whoop-stat" id="whoop-tile-hrv" hidden><span class="whoop-label micro">HRV</span><span class="whoop-val"></span></div>
     </div>
 
     <div class="whoop-foot micro">
-      <span id="whoop-updated" style="color:var(--muted);">SYNCED —</span>
+      <span id="whoop-updated" class="whoop-muted">FROM —</span>
       <span id="whoop-zone-badge" class="whoop-zone-text">—</span>
     </div>
   </div>
