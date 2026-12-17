@@ -457,16 +457,8 @@
   </footer>
 
   
-  {{- $themeRev := "v1.4.51-contextwindow" -}}
-  {{- with try (os.ReadFile "static/changelog.json") -}}
-    {{- if and (not .Err) .Value -}}
-      {{- with try (.Value | transform.Unmarshal) -}}
-        {{- if and (not .Err) .Value .Value.version -}}
-          {{- $themeRev = .Value.version -}}
-        {{- end -}}
-      {{- end -}}
-    {{- end -}}
-  {{- end -}}
+  {{- /* Same version as static/changelog.json; perf-gate.mjs checks it. Do not read files here: see WORKLOG 2026-12-17. */ -}}
+  {{- $themeRev := "v1.4.65-epoch" -}}
   {{- $buildDate := now.UTC.Format "2006-01-02" -}}
   {{- with try (resources.Get "js/bundle.js") -}}
     {{- if and (not .Err) .Value -}}

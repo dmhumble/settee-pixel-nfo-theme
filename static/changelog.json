@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.64-sampler",
+  "version": "v1.4.65-epoch",
   "updated": "2026-12-17",
   "entries": [
+    {
+      "v": "v1.4.65-epoch",
+      "date": "2026-12-17",
+      "short": "Publishing fix: the version label no longer depends on reading a file while the site is built"
+    },
     {
       "v": "v1.4.64-sampler",
       "date": "2026-12-17",
