@@ -309,9 +309,9 @@ window.SETTEE_DATA = {
 {{- $relSeed := slice -}}
 {{- range $p := ($relatedDated | first 9) -}}
   {{- $rawPlain := $p.Plain | htmlUnescape | replaceRE `https?://\S+` "" | replaceRE `\s+` " " | strings.TrimSpace -}}
-  {{- $plain := $rawPlain | truncate 96 -}}
   {{- $pm := partialCached "card_media.html" $p $p.Permalink -}}
   {{- $mType := cond (ne $pm.type "") $pm.type "TEXT" -}}
+  {{- $plain := $rawPlain | truncate (cond (eq $mType "TEXT") 440 96) -}}
   {{- $thumb := $pm.thumb -}}
   {{- if $thumb -}}
     {{- if or (hasPrefix $thumb "https://micro.blog/photos/") (hasPrefix $thumb "http://micro.blog/photos/") -}}

@@ -1,5 +1,6 @@
 {{- /* Collapsible AI Usage & Cost card for the left sidebar (collapsed by default).
-     Data refreshed pre-deploy via `node scripts/collect-ai-usage.mjs` -> /ai-usage.json */ -}}
+     Numbers come from live.sett.ee/api/ai-usage: both Macs send their totals there four times a day
+     (scripts/collect-ai-usage-cron.sh) and the Worker returns the sum. The $240/MO pill is static. */ -}}
 <div class="sidebar-block ai-usage-card is-collapsed" id="ai-usage-card" data-block-id="ai-usage" draggable="true" role="region" aria-label="AI Usage and Cost">
   <div class="ai-usage-head">
     <button type="button" class="ai-usage-head-trigger" id="ai-usage-toggle" aria-expanded="false" aria-controls="ai-usage-body">
@@ -16,6 +17,7 @@
 
   <div class="ai-usage-body" id="ai-usage-body">
     <div class="ai-usage-tabs" role="tablist" aria-label="AI usage time range">
+      <button type="button" class="ai-usage-tab micro" role="tab" aria-selected="false" data-ai-window="today">TODAY</button>
       <button type="button" class="ai-usage-tab micro" role="tab" aria-selected="false" data-ai-window="week">WEEK</button>
       <button type="button" class="ai-usage-tab micro is-active" role="tab" aria-selected="true" data-ai-window="month">MONTH</button>
       <button type="button" class="ai-usage-tab micro" role="tab" aria-selected="false" data-ai-window="year">YEAR</button>

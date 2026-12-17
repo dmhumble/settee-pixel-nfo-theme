@@ -414,14 +414,14 @@
         var s = String(u || "").trim();
         return /^(\/(?!\/)|https?:\/\/)/i.test(s) ? s : "";
       };
-      var conciseSummary = function (rawText, rawTitle) {
+      var conciseSummary = function (rawText, rawTitle, max) {
         var s = String(rawText || "").replace(/https?:\/\/\S+/gi, "").replace(/\s+/g, " ").trim();
         var t = String(rawTitle || "").replace(/\s+/g, " ").trim();
         if (t && s.toLowerCase().indexOf(t.toLowerCase()) === 0) {
           s = s.slice(t.length).replace(/^[\s:\-\u2013\u2014.,!?;]+/, "").trim();
         }
-        if (s.length > 92) {
-          var cut = s.slice(0, 92);
+        if (s.length > max) {
+          var cut = s.slice(0, max);
           var sp = cut.lastIndexOf(" ");
           s = (sp > 48 ? cut.slice(0, sp) : cut).replace(/[\s,.;:\-]+$/, "") + "\u2026";
         }
@@ -452,12 +452,12 @@
             + '<span class="blip-media-expand micro">' + (isPlayable ? '▶ PLAY' : '⤢ VIEW') + '</span>'
             + '</button>';
         }
-        var summary = conciseSummary(it.text, it.title);
+        var summary = conciseSummary(it.text, it.title, hasMedia ? 92 : 430);
         var titleHtml = it.title ? '<h3 class="archive-card-title"><a href="' + esc(itemUrl) + '">' + esc(it.title.toLowerCase()) + '</a></h3>' : '';
         var bodyHtml = summary ? '<p class="archive-card-body">' + esc(summary.toLowerCase()) + '</p>' : '';
-        return '<article class="archive-card related-card"><div class="related-card-top">'
+        return '<article class="archive-card related-card' + (hasMedia ? '' : ' is-text') + '"><div class="related-card-top">'
           + '<div class="related-card-meta"><time class="micro archive-card-date">' + esc(it.date) + '</time>'
-          + '<a href="' + esc(itemUrl) + '" class="related-card-open micro">OPEN ↗</a></div>'
+          + '<a href="' + esc(itemUrl) + '" class="related-card-open micro">OPEN <svg viewBox="0 0 10 10" width="14" height="14" aria-hidden="true" focusable="false"><path d="M2 8 8 2M3.5 2H8v4.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></a></div>'
           + mediaHtml + titleHtml + bodyHtml
           + '</div></article>';
       }).join("");

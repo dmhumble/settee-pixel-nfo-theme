@@ -78,7 +78,7 @@
 /* Period switcher tabs */
 .ai-usage-tabs {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 4px;
   padding: 3px;
   border-radius: 4px;
@@ -110,6 +110,12 @@
 }
 
 /* 2x2 KPI metrics */
+/* No live data (live.sett.ee unreachable, or nothing synced yet): no numbers at all, one plain line instead */
+.ai-usage-card.is-offline .ai-usage-grid,
+.ai-usage-card.is-offline #ai-usage-sub-prorated {
+  display: none;
+}
+
 .ai-usage-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -1,5 +1,6 @@
-/* AI Usage & Cost Sidebar Card (/ai-usage.json)
+/* AI Usage & Cost Sidebar Card (live.sett.ee/api/ai-usage: the sum of both Macs, refreshed four times a day)
  * Lazy-loads on first expand so collapsed default adds zero network overhead.
+ * No data (Worker unreachable or nothing synced yet): the card says so and shows no numbers.
  */
 (function () {
   "use strict";
@@ -36,12 +37,13 @@
   async function loadUsageData() {
     if (cachedData) return cachedData;
     if (!fetchPromise) {
-      fetchPromise = fetch("/ai-usage.json", { credentials: "omit" })
+      fetchPromise = fetch((window.SETTEE_LIVE_WORKER || "https://live.sett.ee").replace(/\/+$/, "") + "/api/ai-usage", { credentials: "omit" })
         .then((res) => {
           if (!res.ok) throw new Error("HTTP " + res.status);
           return res.json();
         })
         .then((data) => {
+          if (!data || !data.windows || typeof data.date !== "string") throw new Error("NO DATA");
           cachedData = data;
           return data;
         })
@@ -82,6 +84,12 @@
       proratedEl.textContent = "SUB " + fmtUsd(win.subProratedUsd);
     }
 
+    // "Today" is the newest synced day. If that is not the visitor's today, say which day it is.
+    const updatedEl = card.querySelector("#ai-usage-updated");
+    if (updatedEl && data.date) {
+      updatedEl.textContent = winKey === "today" && data.date !== localToday() ? "DAY OF " + data.date : "SYNCED " + data.date;
+    }
+
     card.querySelectorAll("[data-ai-window]").forEach((btn) => {
       const active = btn.getAttribute("data-ai-window") === winKey;
       btn.classList.toggle("is-active", active);
@@ -89,18 +97,32 @@
     });
   }
 
+  function localToday() {
+    const d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+
+  function renderOffline(card, noData) {
+    card.classList.add("is-offline");
+    const splitEl = card.querySelector("#ai-stat-tok-split");
+    const updatedEl = card.querySelector("#ai-usage-updated");
+    const apiCountEl = card.querySelector("#ai-api-count");
+    if (splitEl) splitEl.textContent = noData ? "NO USAGE SYNCED YET" : "LIVE USAGE OFFLINE // TRY AGAIN LATER";
+    if (updatedEl) updatedEl.textContent = noData ? "NOT SYNCED" : "OFFLINE";
+    if (apiCountEl) apiCountEl.textContent = "";
+  }
+
   function renderStaticSections(card, data) {
+    card.classList.remove("is-offline");
     const pillEl = card.querySelector("#ai-usage-pill");
     const subTotalEl = card.querySelector("#ai-sub-total");
     const subListEl = card.querySelector("#ai-usage-sub-list");
     const apiCountEl = card.querySelector("#ai-api-count");
     const apiPillsEl = card.querySelector("#ai-usage-api-pills");
-    const updatedEl = card.querySelector("#ai-usage-updated");
 
     const monthly = Number(data?.monthlySubTotalUsd || 0);
     if (pillEl && monthly > 0) pillEl.textContent = "$" + Math.round(monthly) + "/MO";
     if (subTotalEl) subTotalEl.textContent = "$" + Math.round(monthly) + "/MO";
-    if (updatedEl && data?.date) updatedEl.textContent = "SYNCED " + data.date;
 
     if (subListEl && Array.isArray(data?.subscriptions)) {
       subListEl.textContent = "";
@@ -155,10 +177,9 @@
             renderStaticSections(card, data);
             renderWindow(card, data, activeWindow);
           })
-          .catch(() => {
+          .catch((err) => {
             rendered = false;
-            const splitEl = card.querySelector("#ai-stat-tok-split");
-            if (splitEl) splitEl.textContent = "UNABLE TO LOAD /AI-USAGE.JSON";
+            renderOffline(card, err && err.message === "NO DATA");
           });
       }
     };

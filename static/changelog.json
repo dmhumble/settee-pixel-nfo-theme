@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.61-backprop",
+  "version": "v1.4.62-logits",
   "updated": "2026-12-17",
   "entries": [
+    {
+      "v": "v1.4.62-logits",
+      "date": "2026-12-17",
+      "short": "AI Usage reads live numbers from live.sett.ee, the sum of both Macs, refreshed four times a day instead of only at a release; the TODAY tab is back (MONTH stays the default) and names the day when the newest numbers are older; the card says so plainly when the numbers cannot be loaded; the old ai-usage.json file is removed; More Signals cards have sharp dates and OPEN labels, all the same size, with longer text where there is no picture"
+    },
     {
       "v": "v1.4.61-backprop",
       "date": "2026-12-17",
