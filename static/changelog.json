@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.69-relu",
+  "version": "v1.4.70-swiglu",
   "updated": "2026-12-17",
   "entries": [
+    {
+      "v": "v1.4.70-swiglu",
+      "date": "2026-12-17",
+      "short": "Recent Blips text is left-aligned again, with whole words at the end of each line"
+    },
     {
       "v": "v1.4.69-relu",
       "date": "2026-12-17",

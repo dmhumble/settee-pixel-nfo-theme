@@ -838,10 +838,6 @@ html.hero-swipe-hover body {
   line-height: 1.5;
   color: #e4e9f4;
   text-transform: lowercase;
-  text-align: justify;
-  text-justify: inter-word;
-  hyphens: auto;
-  -webkit-hyphens: auto;
   display: block;
   overflow: visible;
   overflow-wrap: anywhere;
@@ -1486,10 +1482,6 @@ html.hero-swipe-hover body {
   color: var(--text);
   font-size: 13.5px;
   line-height: 1.55;
-  text-align: justify;
-  text-justify: inter-word;
-  hyphens: auto;
-  -webkit-hyphens: auto;
   display: block;
   overflow: visible;
   overflow-wrap: anywhere;
