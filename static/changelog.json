@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.62-logits",
+  "version": "v1.4.63-rerank",
   "updated": "2026-12-17",
   "entries": [
+    {
+      "v": "v1.4.63-rerank",
+      "date": "2026-12-17",
+      "short": "The sidebar beside a post still scrolls, but no longer shows a scrollbar; the same for a long contents list in the Reading card"
+    },
     {
       "v": "v1.4.62-logits",
       "date": "2026-12-17",

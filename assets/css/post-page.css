@@ -46,10 +46,13 @@ body:has(.post-two-col) {
   max-height: calc(100vh - 78px);
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: var(--rule-strong) transparent;
+  scrollbar-width: none; /* still scrolls; the owner wants no bar next to the cards */
   padding: 2px 4px 12px 2px;
   margin: -2px -4px 0 -2px;
+}
+.post-rail-left .sidebar-sortable::-webkit-scrollbar,
+.post-toc-nav::-webkit-scrollbar {
+  display: none;
 }
 
 body.soma-hellobar-open .post-rail-left .sidebar-sortable {
@@ -287,7 +290,7 @@ body.soma-hellobar-open .post-rail-left .sidebar-sortable {
   gap: 4px;
   max-height: 48vh;
   overflow-y: auto;
-  scrollbar-width: thin;
+  scrollbar-width: none;
 }
 
 .post-toc-label {
