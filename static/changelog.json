@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.67-checkpoint",
+  "version": "v1.4.68-gradient",
   "updated": "2026-12-17",
   "entries": [
+    {
+      "v": "v1.4.68-gradient",
+      "date": "2026-12-17",
+      "short": "I Want / Use This: the category buttons play soft notes when you pass over or click them, their labels sit in the middle, and the Amazon line matches the page's pixel lettering"
+    },
     {
       "v": "v1.4.67-checkpoint",
       "date": "2026-12-17",

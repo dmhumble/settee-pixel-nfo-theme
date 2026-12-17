@@ -5472,5 +5472,6 @@
       }
     };
 
+    app.sfx = tactileAudio; // for small inline page scripts (wish-page.html)
     window.app = app;
     if (document.readyState === "loading") { window.addEventListener("DOMContentLoaded", () => app.init()); } else { app.init(); }
