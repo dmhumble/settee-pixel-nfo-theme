@@ -78,6 +78,22 @@
   border-color: var(--accent-2);
   color: var(--accent-2);
 }
+/* One line, for when the full bubble would lie on what it points at */
+.tour-now { display: none; }
+.tour-bubble.is-compact {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  padding: 4px 4px 4px 10px;
+}
+.is-compact .tour-text,
+.is-compact .tour-parts { display: none; }
+.is-compact .tour-head { gap: 20px; white-space: nowrap; }
+.is-compact .tour-now { display: block; color: var(--text); }
+.is-compact .tour-close { margin: 0; }
+.is-compact .tour-foot .settings-action-btn { padding: 8px 14px; }
 .tour-bubble :focus-visible {
   outline: 2px solid var(--accent-2);
   outline-offset: 2px;

@@ -3331,6 +3331,9 @@
         this.blipIdx = (this.blipIdx + blips.length) % blips.length;
         const b = blips[this.blipIdx];
 
+        // A letter animation still running would end by writing its own blip's text under this one's picture
+        if (this._vbRaf) { cancelAnimationFrame(this._vbRaf); this._vbRaf = null; document.querySelectorAll(".vestaboard-flapping").forEach((el) => el.classList.remove("vestaboard-flapping")); }
+
         const text = this.decodeBlipText(b.text || "(visual blip)").replace(/\r\n?/g, "\n").replace(/\n{2,}/g, "\n").trim().toLowerCase();
         const counterText = `${this.blipIdx + 1}/${blips.length}`;
         const cleanDate = (b.date || "2026").split("//")[0].trim().toUpperCase();

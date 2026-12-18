@@ -2,18 +2,19 @@
 // First the pure parts (tested in Node), then run(): the frame, the bubble and the watchers.
 
 // parts are done in order, except in step 8 (anyOrder). A left-out step leaves a gap: the others keep their number.
-export function buildSteps({ touch, mac, reducedMotion, hasVideo }) {
+// narrow: the wide Recent Blips box is not on screen, so only its small buttons flip blips.
+export function buildSteps({ touch, mac, reducedMotion, hasVideo, narrow }) {
   const say = (mouse, tap) => (touch ? tap : mouse);
   const step = (n, text, parts, anyOrder = false) => ({ n, text, parts: Object.entries(parts).map(([id, label]) => ({ id, label })), anyOrder });
   return [
     step(1, "Hands on: I point, you do it.", { start: "Press START" }),
     step(2, say("Press the left or right arrow key. The whole scene changes. No mouse needed.", "Swipe the picture left or right. The whole scene changes."), { "scene-key": "Change the scene" }),
     step(3, "Looking for a certain scene? Drag this slider.", { slider: "Drag the slider" }),
-    step(4, say("Put the mouse on Recent Blips and press an arrow key. The arrows work on whatever you point at.", "Tap the small buttons on Recent Blips to flip through them."), { "blip-key": "Flip a blip" }),
+    step(4, touch || narrow ? "Tap the small buttons on Recent Blips to flip through them." : "Put the mouse on Recent Blips and press an arrow key. The arrows work on whatever you point at.", { "blip-key": "Flip a blip" }),
     // Hover video never plays on touch or with reduced motion
     !touch && !reducedMotion && hasVideo && step(5, "This one is a video. Rest the mouse on it to play, then drag sideways to scrub.", { "video-play": "Play it", "video-scrub": "Scrub it" }),
-    step(6, say("Click the picture. Use the arrows inside, Esc to close.", "Tap the picture. Flip through inside, then close it."), { "pic-open": "Open it", "pic-move": "Move inside", "pic-close": "Close it" }),
-    step(7, say(`Press ${mac ? "Cmd" : "Ctrl"}+K and type "claude". Arrow down to a result, Esc to close.`, "Open search and type \"claude\". Tap a result to jump there, or close it."), { "search-open": "Open search", "search-pick": "Find a result", "search-close": "Close it" }),
+    step(6, say("Click the picture. Use the arrows inside, Esc to close.", "Tap the picture. Flip through inside, then close it."), { "pic-open": "Open it", "pic-move": say("Press an arrow key", "Move inside"), "pic-close": say("Press Esc", "Close it") }),
+    step(7, say(`Press ${mac ? "Cmd" : "Ctrl"}+K and type "claude". Arrow down to a result, Esc to close.`, "Open search and type \"claude\". Tap a result to jump there, or close it."), { "search-open": "Open search", "search-pick": say("Arrow down to a result", "Find a result"), "search-close": say("Press Esc", "Close it") }),
     step(8, "The side cards each do something: switch the AI Usage range, open WHOOP, pick a radio station.", { "ai-range": "Switch the AI Usage range", "whoop-open": "Open WHOOP", "radio-pick": "Pick a station" }, true),
     step(9, "Open the newest post and press ASK AI to hand it to an AI. That's the tour.", { "post-open": "Open the newest post", "ask-ai": "Press ASK AI", finish: "Press FINISH" }),
   ].filter(Boolean);
@@ -49,7 +50,8 @@ const GAP = 12;
 const MARGIN = 8;
 
 // target {x, y, w, h}, size and view {w, h}. Never overlaps the target while one side has room.
-export function placeBubble(target, size, view) {
+// avoid: the links and buttons inside the target, kept free when the bubble has to lie on it.
+export function placeBubble(target, size, view, avoid = []) {
   const maxX = view.w - size.w - MARGIN;
   const maxY = view.h - size.h - MARGIN;
   const clamp = (v, max) => Math.round(Math.max(MARGIN, Math.min(v, max)));
@@ -63,12 +65,25 @@ export function placeBubble(target, size, view) {
   if (above >= MARGIN && above <= maxY) return { x: midX, y: above, side: "above" };
   if (right >= MARGIN && right <= maxX) return { x: right, y: midY, side: "right" };
   if (left >= MARGIN && left <= maxX) return { x: left, y: midY, side: "left" };
-  const covered = (c) =>
-    Math.max(0, Math.min(c.x + size.w, target.x + target.w) - Math.max(c.x, target.x)) *
-    Math.max(0, Math.min(c.y + size.h, target.y + target.h) - Math.max(c.y, target.y));
+  const covers = (c, r) =>
+    Math.max(0, Math.min(c.x + size.w, r.x + r.w) - Math.max(c.x, r.x)) *
+    Math.max(0, Math.min(c.y + size.h, r.y + r.h) - Math.max(c.y, r.y));
   // Bottom corners first: the buttons of a tall dialog sit at its top
-  const corners = [[maxX, maxY], [MARGIN, maxY], [maxX, MARGIN], [MARGIN, MARGIN]].map(([x, y]) => ({ x: Math.round(x), y: Math.round(y), side: "dock" }));
-  return corners.reduce((best, c) => (covered(c) < covered(best) ? c : best));
+  const spots = [[maxX, maxY], [MARGIN, maxY], [maxX, MARGIN], [MARGIN, MARGIN]];
+  if (avoid.length) for (let y = maxY; y >= MARGIN; y -= 4) spots.push([maxX, y], [view.w / 2 - size.w / 2, y], [MARGIN, y]);
+  let best = null;
+  for (const [x, y] of spots) {
+    const c = { x: Math.round(x), y: Math.round(y), side: "dock" };
+    const blocked = avoid.reduce((sum, r) => sum + covers(c, r), 0), on = covers(c, target);
+    if (!best || blocked < best.blocked || (blocked === best.blocked && on < best.on)) best = { c, blocked, on };
+  }
+  return best.c;
+}
+
+// areas: what to keep clear of, best wish first. Docks only when none of them leaves a side free.
+export function placeAround(areas, size, view, avoid) {
+  const spots = areas.map((a) => placeBubble(a, size, view, avoid));
+  return spots.find((p) => p.side !== "dock") || spots[0];
 }
 
 const KEY = "settee_tour";
@@ -83,7 +98,7 @@ const hasPicture = (b) => !!(b && (b.image || (b.media && (b.media.thumb || b.me
 const playsOnHover = (b) => !!(b && b.media && /\.(mp4|webm|mov|m4v|m3u8)(\?|$)/i.test(b.media.src || b.media.url || ""));
 
 const MARKUP = `
-  <div class="tour-head micro"><span class="tour-count"></span><button type="button" class="tour-close micro" aria-label="Close the tour">CLOSE</button></div>
+  <div class="tour-head micro"><span class="tour-count"></span><span class="tour-now"></span><button type="button" class="tour-close micro" aria-label="Close the tour">CLOSE</button></div>
   <p class="tour-text" aria-live="polite"></p>
   <ul class="tour-parts micro"></ul>
   <div class="tour-foot">
@@ -102,32 +117,53 @@ export function run(app, state) {
     mac: /Mac/.test(navigator.platform),
     reducedMotion: reduced.matches,
     hasVideo: newestVideoIndex(blips(), playsOnHover) >= 0,
+    narrow: !shown("#scene-blip-sign"),
   });
   const onHome = () => !!$(".home-layout");
   const away = () => !onHome() && !(state.n === 9 && $(".post-ai-menu"));
 
-  // Where each part happens: [what the frame goes around, what the bubble keeps clear of]; null = not on this page or screen
-  const same = (el) => el && [el, el];
+  const rect = (el) => {
+    const r = el.getBoundingClientRect();
+    return { x: r.left, y: r.top, w: r.width, h: r.height };
+  };
+  // Where each part happens: [what the frame goes around, ...the areas the bubble keeps clear of, best wish first];
+  // null = not on this page or screen
+  const same = (el) => el && [el, rect(el)];
+  // The scene, and if there is room also the bar with the scene slider under it
+  const scene = () => {
+    const stage = shown("#scene-stage"), rail = shown(".scene-rail");
+    if (!stage || !rail) return same(stage);
+    const r = rect(stage);
+    return [stage, { ...r, h: Math.max(r.h, rect(rail).y + rect(rail).h - r.y) }, r];
+  };
+  // Beside the page, the whole column of side cards stays free (they may be used in any order): far taller than
+  // the screen, so only its left and right side are left to choose from. In one column, just the card.
+  const sideCard = (card) => {
+    const column = innerWidth > 880 && shown("#sidebar-sortable");
+    if (!card || !column) return same(card);
+    const r = rect(card);
+    return [card, { ...rect(column), y: r.y + r.h / 2 - 9999, h: 19998 }];
+  };
   const phoneBlips = () => shown("#mobile-hellobar");
   const picture = () => {
     if (app.modalOpen) return same($(".media-modal-dialog"));
     if (!blips().some(hasPicture)) return null;
     const box = shown("#scene-blip-sign") || phoneBlips();
-    return box && [shown("#scene-blip-media .blip-media-slot") || shown("#mobile-blip-media .blip-media-slot") || box, box];
+    return box && [shown("#scene-blip-media .blip-media-slot") || shown("#mobile-blip-media .blip-media-slot") || box, rect(box)];
   };
   const search = () => same(app.cmdkOpen ? $(".cmdk-dialog") : shown("#cmdk-trigger"));
   const post = () => same($(".post-ai-menu[open] .post-ai-dropdown") || shown(".post-ai-menu") || shown("#rant-list .post-title-link"));
   const TARGETS = {
-    start: () => same(shown("#scene-stage")),
-    "scene-key": () => same(shown("#scene-stage")),
+    start: scene,
+    "scene-key": scene,
     slider: () => same(shown("#scene-scrubber")),
     "blip-key": () => same(shown("#scene-blip-sign") || phoneBlips()),
-    "video-play": () => shown("#scene-blip-sign") && [$("#scene-blip-media"), $("#scene-blip-sign")],
+    "video-play": () => shown("#scene-blip-sign") && [$("#scene-blip-media"), rect($("#scene-blip-sign"))],
     "pic-open": picture,
     "search-open": search,
-    "ai-range": () => same(shown("#ai-usage-card:not(.is-offline)")),
-    "whoop-open": () => ($("#whoop-pill")?.textContent === "OFFLINE" ? null : same(shown("#whoop-card"))),
-    "radio-pick": () => same(shown("#soma-card")),
+    "ai-range": () => sideCard(shown("#ai-usage-card:not(.is-offline)")),
+    "whoop-open": () => ($("#whoop-pill")?.textContent === "OFFLINE" ? null : sideCard(shown("#whoop-card"))),
+    "radio-pick": () => sideCard(shown("#soma-card")),
     "post-open": post,
   };
   TARGETS["video-scrub"] = TARGETS["video-play"];
@@ -169,7 +205,6 @@ export function run(app, state) {
 
   const off = new AbortController();
   let stopped = false;
-  let entered = 0; // the step whose blip was put ready
   let scrolledTo = "";
 
   const stop = () => {
@@ -193,7 +228,9 @@ export function run(app, state) {
     try { sessionStorage.setItem(KEY, JSON.stringify(state)); } catch (_) {}
     later(check);
   };
-  const tick = (id) => go(advance(state, id, steps()));
+  const tick = (id) => {
+    if (!away()) go(advance(state, id, steps()));
+  };
   const later = (fn) => setTimeout(() => { if (!stopped) fn(); }, 0);
 
   const showBlip = (i) => {
@@ -201,16 +238,15 @@ export function run(app, state) {
     app.blipIdx = i;
     app.renderBlip();
   };
+  // Steps 5 and 6 need a video and a picture in the box. New blips wait from the start of step 5 to the end of step 6.
   const prepareBlips = () => {
+    if (state.n !== 5 && state.n !== 6) return app.releaseBlips();
+    app.holdBlips();
     const list = blips();
-    if (state.n === 5) {
-      app.holdBlips();
-      if (!app.modalOpen && !playsOnHover(list[app.blipIdx])) showBlip(newestVideoIndex(list, playsOnHover));
-    } else {
-      app.releaseBlips();
-      if (state.n === 6 && entered !== 6 && !app.modalOpen && !hasPicture(list[app.blipIdx])) showBlip(list.findIndex(hasPicture));
-    }
-    entered = state.n;
+    const fits = state.n === 5 ? playsOnHover : hasPicture;
+    if (app.modalOpen || state.done.includes("pic-move") || fits(list[app.blipIdx])) return;
+    const next = state.n === 6 ? list.findIndex((b, i) => i > app.blipIdx && fits(b)) : -1; // else back to the newest
+    showBlip(next >= 0 ? next : list.findIndex(fits));
   };
 
   // Catches up with the page, then draws. Runs after every action of the visitor and a few times a second.
@@ -236,6 +272,7 @@ export function run(app, state) {
     if (ui("text").textContent !== text) ui("text").textContent = text; // only a real change is read out
     ui("count").textContent = `TOUR ${state.n}/9`;
     const now = usable[0];
+    ui("now").textContent = now ? label(now) : "";
     const button = now && { start: "START", finish: "FINISH" }[now.id];
     ui("go").hidden = !button;
     ui("go").textContent = button || "";
@@ -249,7 +286,7 @@ export function run(app, state) {
       ui("parts").innerHTML = list;
     }
     const target = now && TARGETS[now.id]();
-    const spot = now ? state.n + label(now) : ""; // the label changes once a card is open and taller
+    const spot = now ? [state.n, state.done.length, label(now)].join() : ""; // the label changes once a card is open and taller
     if (target && spot !== scrolledTo) {
       const r = target[0].getBoundingClientRect();
       if (r.top < 0 || r.bottom > innerHeight) target[0].scrollIntoView({ block: "center", behavior: reduced.matches ? "auto" : "smooth" });
@@ -260,12 +297,15 @@ export function run(app, state) {
 
   function place(target, now) {
     const view = { w: document.documentElement.clientWidth, h: innerHeight };
-    const size = { w: bubble.offsetWidth, h: bubble.offsetHeight };
-    const rect = (el) => {
-      const r = el.getBoundingClientRect();
-      return { x: r.left, y: r.top, w: r.width, h: r.height };
+    const put = (compact) => {
+      bubble.classList.toggle("is-compact", compact);
+      const size = { w: bubble.offsetWidth, h: bubble.offsetHeight };
+      if (!target) return { x: view.w - size.w - MARGIN, y: view.h - size.h - MARGIN };
+      const avoid = compact ? [...target[0].querySelectorAll("a, button, input, video, iframe")].map(rect) : [];
+      return placeAround(target.slice(1), size, view, avoid);
     };
-    const at = target ? placeBubble(rect(target[1]), size, view) : { x: view.w - size.w - MARGIN, y: view.h - size.h - MARGIN };
+    let at = put(false);
+    if (at.side === "dock") at = put(true); // no side has room: one line only
     bubble.style.left = at.x + "px";
     bubble.style.top = at.y + "px";
     const t = target && rect(target[0]);
@@ -292,6 +332,7 @@ export function run(app, state) {
     if (e.type === "change" && on("#scene-slider")) tick("slider");
     if (e.type === "change" && on("#soma-channel-select")) tick("radio-pick");
     later(() => {
+      if (scene !== app.sceneIdx && arrow && on("#scene-slider")) tick("slider"); // the site handles this key itself: no change event
       if (scene !== app.sceneIdx && (arrow || e.type === "touchend" || e.type === "wheel")) tick("scene-key");
       if (blip !== app.blipIdx && (arrow || e.type === "click")) tick(app.modalOpen ? "pic-move" : "blip-key");
       check();

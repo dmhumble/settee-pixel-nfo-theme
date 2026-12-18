@@ -5,12 +5,13 @@ let tour = null;
 let turn = 0;
 
 function styles(rev) {
-  return document.getElementById("tour-css") ? null : new Promise((done) => {
+  return document.getElementById("tour-css") ? null : new Promise((done, fail) => {
     const link = document.createElement("link");
     link.id = "tour-css";
     link.rel = "stylesheet";
     link.href = "/css/tour.css" + rev;
-    link.onload = link.onerror = done;
+    link.onload = done;
+    link.onerror = () => { link.remove(); fail(new Error("tour.css did not load")); };
     document.head.appendChild(link);
   });
 }
@@ -27,7 +28,10 @@ async function resume() {
     const state = mod.parseState(sessionStorage.getItem(KEY));
     if (state) tour = mod.run(window.app, state);
     else sessionStorage.removeItem(KEY);
-  } catch (_) {}
+  } catch (err) {
+    console.warn("The tour did not start:", err);
+    try { sessionStorage.removeItem(KEY); } catch (_) {} // or it would pop up on a later page
+  }
 }
 
 document.getElementById("drawer-tour-btn")?.addEventListener("click", () => {
