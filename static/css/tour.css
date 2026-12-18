@@ -1,0 +1,87 @@
+/* Guided tour: a thin frame around the thing, a small bubble beside it. Above search (z-index 950) and the media modal. */
+.tour-frame,
+.tour-bubble {
+  position: fixed;
+  z-index: 960;
+}
+.tour-frame {
+  pointer-events: none;
+  border: 1px solid var(--accent-2);
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px rgba(5, 7, 12, 0.6), 0 0 16px color-mix(in srgb, var(--accent-2) 45%, transparent);
+  animation: tour-glow 1.8s ease-in-out infinite;
+}
+@keyframes tour-glow {
+  50% { box-shadow: 0 0 0 1px rgba(5, 7, 12, 0.6), 0 0 6px color-mix(in srgb, var(--accent-2) 20%, transparent); }
+}
+.tour-frame[hidden],
+.tour-bubble [hidden] { display: none; }
+.tour-bubble {
+  width: min(280px, calc(100vw - 16px));
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 60%, transparent);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--bg-soft) 94%, var(--accent) 6%);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.48);
+}
+.tour-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--accent-2);
+}
+/* .micro is drawn at zoom 0.5: these lengths show at half size */
+.tour-close {
+  margin: -12px -16px;
+  padding: 12px 16px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.tour-close:hover { color: var(--text); }
+.tour-text {
+  margin: 8px 0 10px;
+  color: var(--text);
+  font: 14px/1.5 var(--font-body);
+}
+.tour-parts {
+  margin-bottom: 20px;
+  list-style: none;
+  color: var(--muted);
+}
+.tour-parts:empty { display: none; }
+.tour-parts li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 4px 0;
+}
+.tour-parts li::before {
+  content: "";
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border: 2px solid currentColor;
+}
+.tour-parts .is-now { color: var(--text); }
+.tour-parts .is-done { color: var(--accent-2); }
+.tour-parts .is-done::before { background: currentColor; }
+.tour-foot {
+  display: flex;
+  gap: 8px;
+}
+.tour-foot .settings-action-btn { padding: 12px 20px; }
+.tour-foot .tour-skip { margin-left: auto; }
+.tour-foot .tour-go,
+.tour-foot .tour-home {
+  border-color: var(--accent-2);
+  color: var(--accent-2);
+}
+.tour-bubble :focus-visible {
+  outline: 2px solid var(--accent-2);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tour-frame { animation: none; }
+}

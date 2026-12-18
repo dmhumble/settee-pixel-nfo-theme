@@ -5,3 +5,4 @@ import "./scene-fx.js";
 import "./settee-app.js";
 import "./ai-usage-card.js";
 import "./whoop-card.js";
+import "./tour-loader.js";

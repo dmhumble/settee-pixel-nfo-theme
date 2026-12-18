@@ -2049,6 +2049,7 @@
           try { window.initWhoopCard(); } catch (_) {}
 
           window.scrollTo({ top: 0, behavior: "smooth" });
+          window.dispatchEvent(new CustomEvent("settee:page"));
         } catch (_) {
           window.location.href = url;
         }
@@ -4418,8 +4419,17 @@
         this._vbRaf = requestAnimationFrame(step);
       },
 
+      // The guided tour keeps its video blip in the box: what arrives meanwhile waits, in order
+      holdBlips() { this._blipQueue = this._blipQueue || []; },
+      releaseBlips() {
+        const queue = this._blipQueue || [];
+        this._blipQueue = null;
+        queue.forEach((show) => show());
+      },
+
       pushLiveBlip(newBlip) {
         if (!newBlip) return;
+        if (this._blipQueue) { this._blipQueue.push(() => this.pushLiveBlip(newBlip)); return; }
         if (!window.SETTEE_DATA) window.SETTEE_DATA = { blips: [], rantings: [] };
         const key = newBlip.id || newBlip.url;
         if (key && window.SETTEE_DATA.blips.some((b) => (b.id && b.id === key) || (b.url && b.url === key))) return;
@@ -4602,6 +4612,7 @@
           if (!res.ok) return;
           const live = await res.json();
           if (!Array.isArray(live) || !live.length) return;
+          if (this._blipQueue) await new Promise((show) => this._blipQueue.push(show));
           if (!window.SETTEE_DATA) window.SETTEE_DATA = { blips: [], rantings: [] };
           const existing = Array.isArray(window.SETTEE_DATA.blips) ? window.SETTEE_DATA.blips : [];
           const seen = new Set();
