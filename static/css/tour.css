@@ -31,7 +31,8 @@
   color: var(--accent-2);
 }
 /* .micro is drawn at zoom 0.5: these lengths show at half size */
-.tour-close {
+.tour-close,
+.tour-voice {
   margin: -12px -16px;
   padding: 12px 16px;
   border: 0;
@@ -39,7 +40,8 @@
   color: var(--muted);
   cursor: pointer;
 }
-.tour-close:hover { color: var(--text); }
+.tour-close:hover,
+.tour-voice:hover { color: var(--text); }
 .tour-text {
   margin: 8px 0 10px;
   color: var(--text);
@@ -92,12 +94,68 @@
 .is-compact .tour-parts { display: none; }
 .is-compact .tour-head { gap: 20px; white-space: nowrap; }
 .is-compact .tour-now { display: block; color: var(--text); }
-.is-compact .tour-close { margin: 0; }
+.is-compact .tour-close,
+.is-compact .tour-voice { margin: 0 -8px; }
 .is-compact .tour-foot .settings-action-btn { padding: 8px 14px; }
 .tour-bubble :focus-visible {
   outline: 2px solid var(--accent-2);
   outline-offset: 2px;
 }
+/* The finale, over everything, the bubble too. Always dark, also in the paper tone. Nothing here flashes. */
+.tour-finale {
+  position: fixed;
+  inset: 0;
+  z-index: 970;
+  display: grid;
+  place-content: center;
+  overflow: hidden;
+  background: rgba(5, 7, 12, 0.9);
+  color: #fff;
+  text-align: center;
+  touch-action: none;
+  user-select: none;
+  animation: tour-fade 0.4s;
+  transition: opacity 0.4s;
+}
+.tour-finale.is-over { opacity: 0; }
+@keyframes tour-fade { from { opacity: 0; } }
+.tour-finale canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+/* Silkscreen has 8 pixels per em: whole multiples of 8px only. 0.125em is one font pixel. */
+.tour-title {
+  position: relative;
+  margin-bottom: 24px;
+  font: 400 48px/1.25 var(--font-micro);
+  text-shadow: 0.125em 0.125em 0 color-mix(in srgb, var(--accent) 60%, #05070c);
+}
+@media (min-width: 350px) { .tour-title { font-size: 56px; } }
+@media (min-width: 680px) { .tour-title { font-size: 72px; } }
+@media (min-width: 1000px) { .tour-title { font-size: 104px; } }
+@media (min-width: 1400px) { .tour-title { font-size: 144px; } }
+@media (min-width: 1900px) { .tour-title { font-size: 200px; } }
+.tour-word { display: inline-block; }
+.tour-word span {
+  display: inline-block;
+  animation: tour-drop 0.5s calc(var(--i) * 60ms) both, tour-wave 1.6s calc(1.4s + var(--i) * 80ms) step-end infinite;
+}
+@keyframes tour-drop {
+  from { transform: translateY(-100vh); }
+  60% { transform: translateY(0.25em); }
+  80% { transform: translateY(-0.125em); }
+}
+@keyframes tour-wave {
+  0% { translate: 0 -0.125em; color: var(--accent-2); }
+  25% { translate: 0; color: #fff; }
+}
+.tour-finale .micro { position: relative; }
 @media (prefers-reduced-motion: reduce) {
-  .tour-frame { animation: none; }
+  .tour-frame,
+  .tour-finale,
+  .tour-word span { animation: none; }
+  .tour-finale { transition: none; }
 }
