@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.75-fewshot",
+  "version": "v1.4.76-tempzero",
   "updated": "2026-12-18",
   "entries": [
+    {
+      "v": "v1.4.76-tempzero",
+      "date": "2026-12-18",
+      "short": "New guided tour with a real voice: open the burger menu, press TAKE THE TOUR and try the site's features in nine short steps, with a surprise at the end. The AI Usage card also stops asking again and again when its data is unavailable, and flipping through Recent Blips right after a live one always shows the right text"
+    },
     {
       "v": "v1.4.75-fewshot",
       "date": "2026-12-18",
