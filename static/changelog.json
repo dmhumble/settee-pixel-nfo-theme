@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.71-gelu",
+  "version": "v1.4.72-lora",
   "updated": "2026-12-17",
   "entries": [
+    {
+      "v": "v1.4.72-lora",
+      "date": "2026-12-17",
+      "short": "The Recent Blips card under the logo on other pages is now the home page's own box laid out wide: whole blip text, the open button, PLAY tag, date line and every feature of the box, a little closer under the logo"
+    },
     {
       "v": "v1.4.71-gelu",
       "date": "2026-12-17",

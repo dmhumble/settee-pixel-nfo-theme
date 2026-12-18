@@ -820,6 +820,7 @@
         this.initSidebarReorder();
         this.initTopDrawer();
         this.initMediaModal();
+        try { this.syncHeroBlip(); } catch (_) {}
         try { this.initCommandPalette(); } catch (_) {}
         try { this.initInlineHlsVideos(); } catch (_) {}
         try { this.initDitherThumbFallbacks(); } catch (_) {}
@@ -841,7 +842,7 @@
         if (_stageEl && _isSubpage) {
           _stageEl.classList.add("is-home-link");
           _stageEl.title = "Back to sett.ee home";
-          _stageEl.addEventListener("click", (ev) => { if (!ev.target.closest("button, a")) window.location.href = "/"; });
+          _stageEl.addEventListener("click", (ev) => { if (!ev.target.closest("button, a, #hero-blip-slot")) window.location.href = "/"; });
         }
         this.scheduleAutoCycle();
         const deferBg = window.requestIdleCallback || ((fn) => setTimeout(fn, 600));
@@ -1952,6 +1953,31 @@
         });
       },
 
+      // Recent Blips under the logo on pages without the box: the home box itself (same ids, so renderBlip and
+      // bindMainEvents drive it unchanged). Only one #scene-blip-sign may exist: a page with its own box empties the slot.
+      // A box is kept from the page just left (state and hover bindings intact), else built from the page's template.
+      syncHeroBlip(oldBox) {
+        const slot = document.getElementById("hero-blip-slot");
+        if (!slot) return;
+        const main = document.querySelector("main#main-content, main.page-wrap, main");
+        let box = slot.querySelector("#scene-blip-sign");
+        if (main && main.querySelector("#scene-blip-sign")) {
+          if (box) box.remove();
+          slot.hidden = true;
+          return;
+        }
+        if (!box) {
+          const tpl = document.getElementById("hero-blip-tpl");
+          if (oldBox && !oldBox.isConnected) box = oldBox;
+          else if (tpl && tpl.content.firstElementChild) box = tpl.content.firstElementChild.cloneNode(true);
+          if (box) {
+            box.removeAttribute("style");
+            slot.appendChild(box);
+          }
+        }
+        slot.hidden = !box;
+      },
+
       async pjaxNavigate(url, pushState = true) {
         const reqId = ++this._pjaxReqId;
         try {
@@ -1990,7 +2016,9 @@
           });
 
           const importedMain = document.importNode(newMain, true);
+          const oldBlipBox = curMain.querySelector("#scene-blip-sign");
           curMain.replaceWith(importedMain);
+          try { this.syncHeroBlip(oldBlipBox); } catch (_) {}
 
           if (doc.title) document.title = doc.title;
           if (pushState) {
@@ -3366,26 +3394,6 @@
         );
         if (desktopMediaEl && !sameDesktopMedia) desktopMediaEl.innerHTML = mediaHtml;
 
-        // Small hero card under the logo (outside <main>): only where the page has no Recent Blips box.
-        const heroCard = document.getElementById("hero-blip-card");
-        const heroMediaEl = heroCard && !signEl ? document.getElementById("hero-blip-media") : null;
-        if (heroCard) heroCard.hidden = !!signEl;
-        if (heroMediaEl) {
-          const hCounter = document.getElementById("hero-blip-counter");
-          const hDate = document.getElementById("hero-blip-date");
-          if (hCounter) hCounter.textContent = counterText;
-          this.fillBlipText(document.getElementById("hero-blip-text"), b, "(visual blip)");
-          if (hDate) {
-            hDate.textContent = dateLine;
-            hDate.classList.toggle("is-recent-hour", isRecentHour);
-          }
-          if (heroMediaEl.dataset.blipKey !== (b.id || b.url || text)) {
-            heroMediaEl.dataset.blipKey = b.id || b.url || text;
-            heroMediaEl.innerHTML = mediaHtml;
-          }
-          heroCard._blip = b;
-        }
-
         // "Back to the newest" box: only there once you have moved on; hand its focus over before it goes
         ["scene", "mobile"].forEach((p) => {
           const first = document.getElementById(p + "-blip-first");
@@ -3414,16 +3422,15 @@
         // Bind modal click + dark video poster auto-fix on rendered media slots
         const videoSrcUrl = m && (m.src || m.url || "");
         const isVideoCard = !!(videoSrcUrl && /\.(mp4|webm|mov|m4v|m3u8)(\?|$)/i.test(videoSrcUrl));
-        [desktopMediaEl, mobileMediaEl, heroMediaEl].filter(Boolean).forEach((wrap) => {
+        [desktopMediaEl, mobileMediaEl].filter(Boolean).forEach((wrap) => {
           const btn = wrap.querySelector("[data-open-blip-modal]");
-          if (btn && wrap !== heroMediaEl) btn.onclick = () => this.openMediaModal(b); // the hero card's own click opens it
+          if (btn) btn.onclick = () => this.openMediaModal(b);
           if (isVideoCard && btn) {
             const imgEl = btn.querySelector("img");
             if (imgEl) this.maybeFixDarkVideoPoster(imgEl, videoSrcUrl, btn, { fallbackOnTaint: true });
             else this.mountVideoPosterFallback(videoSrcUrl, btn);
           }
         });
-        this.bindBlipHoverPlay(heroMediaEl, isVideoCard ? videoSrcUrl : ""); // before the box: a rebind stops the running hover video
         this.bindBlipHoverPlay(desktopMediaEl, isVideoCard ? videoSrcUrl : "");
 
         // Exact per-post crosspost URLs
@@ -4423,8 +4430,7 @@
         try { try { this.renderBlip(); } catch (_) {} } catch (_) {}
         try { try { this.renderVisuals(); } catch (_) {} } catch (_) {}
         this.animateVestaboardReveal(newBlip.text || "(visual blip)", newBlip);
-        const heroCard = document.getElementById("hero-blip-card");
-        const sign = document.getElementById("scene-blip-sign") || (heroCard && !heroCard.hidden && heroCard.getClientRects().length ? heroCard : null);
+        const sign = document.getElementById("scene-blip-sign");
         if (sign) {
           // Glow: snaps on, holds, fades softly (the two classes carry the two curves; see styles.css).
           clearTimeout(this._blipFlashT);
@@ -5493,22 +5499,6 @@
         const mNext = document.getElementById("mobile-blip-next");
         if (mPrev) mPrev.onclick = () => stepBlip(-1);
         if (mNext) mNext.onclick = () => stepBlip(1);
-        // Hero card under the logo (outside <main>, bound once): arrows step, any other click opens the blip like the box's
-        // pop-out button; never the stage's "back home" click behind it.
-        const heroCard = document.getElementById("hero-blip-card");
-        if (heroCard) {
-          const hPrev = document.getElementById("hero-blip-prev");
-          const hNext = document.getElementById("hero-blip-next");
-          if (hPrev) hPrev.onclick = () => stepBlip(-1);
-          if (hNext) hNext.onclick = () => stepBlip(1);
-          heroCard.addEventListener("click", (e) => {
-            e.stopPropagation();
-            if (e.target.closest(".scene-blip-nav, a")) return;
-            if (heroCard._blip) this.openMediaModal(heroCard._blip);
-          });
-          heroCard.addEventListener("mouseenter", () => { this.blipHovered = true; });
-          heroCard.addEventListener("mouseleave", () => { this.blipHovered = false; });
-        }
         this.bindBlipHomeLabel(document.getElementById("mobile-blip-label"));
         this.bindBlipHomeLabel(document.getElementById("mobile-blip-first"));
 

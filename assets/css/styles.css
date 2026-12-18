@@ -2886,95 +2886,42 @@ select:focus,
     drop-shadow(0 0 10px color-mix(in srgb, var(--accent-2) 60%, transparent))
     drop-shadow(0 4px 12px rgba(0, 0, 0, 0.92));
 }
-/* Small Recent Blips card under the logo (pages without the Recent Blips box, computer widths only).
-   Same left edge as the logo; sits on the stage's bottom edge so a short hero never pushes it into the logo. */
-.hero-blip-card {
+/* Recent Blips under the logo (pages without the Recent Blips box, computer widths only): the home box itself
+   (#scene-blip-sign, same look and scene accent), only laid out wide: picture left, text right, full text.
+   Same left edge as the logo, just under it; never taller than the stage left below it (the stage clips). */
+.hero-blip-slot {
   position: absolute;
   left: calc(max(124px, calc((100% - var(--wide)) / 2 + 19px)) + 5px);
-  bottom: 22px;
+  top: 112px;
   z-index: 32;
-  width: 400px;
+  width: 720px;
   max-width: calc(100% - 160px);
-  min-height: 114px; /* same height with or without a picture: no jump while paging */
-  display: flex;
-  gap: 12px;
-  padding: 10px;
-  border-radius: 5px;
-  background: rgba(10, 11, 17, 0.82);
-  -webkit-backdrop-filter: blur(11px);
-  backdrop-filter: blur(11px);
-  border: 1px solid color-mix(in srgb, var(--accent-2) 45%, transparent);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), inset 0 0 18px transparent;
-  cursor: pointer;
-  transition: border-color 0.85s cubic-bezier(0.37, 0, 0.63, 1),
-              box-shadow 0.85s cubic-bezier(0.37, 0, 0.63, 1);
+  -webkit-user-select: text;
+  user-select: text;
 }
-.hero-blip-card[hidden] { display: none; }
-.hero-blip-media:empty { display: none; }
-.hero-blip-media {
+.hero-blip-slot[hidden] { display: none; }
+.hero-blip-slot .blip-column-card {
+  max-height: calc(var(--hero-h) - 112px - 14px);
+}
+.hero-blip-slot .scene-blip-body {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 14px;
+  min-height: 0;
+  overflow-y: auto; /* a very short window: the text scrolls inside instead of being cut */
+  overscroll-behavior: contain;
+}
+.hero-blip-slot #scene-blip-media:not(:empty) {
   flex: none;
-  width: 128px;
-  height: 92px;
+  width: 160px;
 }
-.hero-blip-media .blip-media-slot {
-  height: 100%;
-  aspect-ratio: auto;
-  border-radius: 3px;
-}
-.hero-blip-media .blip-media-expand { display: none; }
-.hero-blip-media .blip-media-badge {
-  left: 5px;
-  bottom: 5px;
-  padding: 2px 5px;
-}
-.hero-blip-main {
-  min-width: 0;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 6px;
-}
-.hero-blip-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  color: var(--accent-2);
-}
-.hero-blip-head .scene-blip-nav { color: var(--muted); }
-.hero-blip-text {
-  font-family: var(--font-body);
-  font-size: 13px;
-  line-height: 1.45;
-  color: #e8eaf0;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-}
-.hero-blip-date { color: var(--muted); }
-[data-tone="paper"] .hero-blip-card {
-  background: color-mix(in srgb, var(--bg-soft) 90%, transparent);
-  border-color: color-mix(in srgb, var(--accent) 42%, rgba(0, 0, 0, 0.14));
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18), inset 0 0 18px transparent;
-}
-[data-tone="paper"] .hero-blip-text { color: var(--text); }
-.hero-blip-card.blip-flash {
-  border-color: var(--accent-2);
-  box-shadow:
-    0 0 32px color-mix(in srgb, var(--accent-2) 42%, transparent),
-    inset 0 0 18px color-mix(in srgb, var(--accent-2) 14%, transparent);
-  transition: border-color 0.09s cubic-bezier(0.33, 1, 0.68, 1),
-              box-shadow 0.09s cubic-bezier(0.33, 1, 0.68, 1);
-}
-.hero-blip-card.blip-flash-out {
-  transition: border-color 0.9s cubic-bezier(0.33, 1, 0.68, 1),
-              box-shadow 0.9s cubic-bezier(0.33, 1, 0.68, 1);
+.hero-blip-slot .scene-blip-text { flex: 1 1 auto; }
+@media (min-width: 769px) {
+  .soma-hb-visible .hero-blip-slot { top: 136px; }
+  .soma-hb-visible .hero-blip-slot .blip-column-card { max-height: calc(var(--hero-h) - 136px - 14px); }
 }
 @media (max-width: 768px) {
-  .hero-blip-card { display: none !important; }
+  .hero-blip-slot { display: none !important; }
 }
 
 @media (max-width: 768px) {
