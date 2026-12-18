@@ -2910,17 +2910,21 @@ select:focus,
   min-height: 0;
   overflow-y: auto; /* a very short window: the text scrolls inside instead of being cut */
   overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--accent-2) 50%, transparent) transparent;
 }
 .hero-blip-slot #scene-blip-media:not(:empty) {
   flex: none;
   width: 160px;
 }
-/* Silkscreen in this card ONLY (the home box keeps the body font): 8px = its pixel grid, so it stays sharp and ~300 characters fit in 480px */
+/* Silkscreen in this card ONLY (the home box keeps the body font). Double size at zoom .5, like .micro: a browser with a
+   minimum font size (Firefox setting) would otherwise blow 8px up and the text would not fit. Lengths here are halved by it. */
 .hero-blip-slot .blip-column-card .scene-blip-text {
   flex: 1 1 auto;
+  zoom: 0.5;
   font-family: var(--font-micro);
-  font-size: 8px;
-  line-height: 14px;
+  font-size: 18px;
+  line-height: 30px;
   letter-spacing: 0;
   font-weight: 400;
   font-synthesis: none;
@@ -2928,6 +2932,9 @@ select:focus,
   font-variant-ligatures: none;
   -webkit-font-smoothing: none;
   font-smooth: never;
+}
+@supports not (zoom: 0.5) {
+  .hero-blip-slot .blip-column-card .scene-blip-text { font-size: 9px; line-height: 15px; }
 }
 @media (min-width: 769px) {
   .soma-hb-visible .hero-blip-slot { top: 136px; }
