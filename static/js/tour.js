@@ -3,7 +3,7 @@
 
 // parts are done in order, except in step 8 (anyOrder). A left-out step leaves a gap: the others keep their number.
 // narrow: the wide Recent Blips box is not on screen, so only its small buttons flip blips.
-// voice: the clip that reads the text (/tour/<voice>.mp3); step 1 has none.
+// voice: the clip that reads the text (see VOICE_URL); step 1 has none.
 export function buildSteps({ touch, mac, reducedMotion, hasVideo, narrow }) {
   const say = (mouse, tap) => (touch ? tap : mouse);
   const buttons = touch || narrow;
@@ -144,6 +144,8 @@ export function drawShow({ cols, rows, shells, flakes }, t, put) {
 
 const KEY = "settee_tour";
 const VOICE_KEY = "settee_tour_voice";
+// In R2: Micro.blog does not serve mp3 files of a theme. Cached for 7 days, so new recordings get a new number.
+const VOICE_URL = "https://live.sett.ee/audio/tour-v1-";
 const $ = (sel) => document.querySelector(sel);
 // The element, or null when it is missing or not shown at this width
 const shown = (sel) => {
@@ -173,7 +175,7 @@ function say(id) {
   audio = audio || new Audio();
   audio.onended = audio.onerror = () => { saying = ""; };
   saying = id;
-  audio.src = `/tour/${id}.mp3?v=${window.__SETTEE_REV}`;
+  audio.src = `${VOICE_URL}${id}.mp3`;
   audio.play().catch(() => { if (saying === id) saying = ""; });
 }
 
