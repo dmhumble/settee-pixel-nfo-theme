@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.72-lora",
-  "updated": "2026-12-17",
+  "version": "v1.4.73-warmup",
+  "updated": "2026-12-18",
   "entries": [
+    {
+      "v": "v1.4.73-warmup",
+      "date": "2026-12-18",
+      "short": "The Recent Blips card under the logo on other pages is a third narrower, so more of the scene shows. Its text is now in the site's crisp pixel lettering and still fits whole. The box on the home page is unchanged"
+    },
     {
       "v": "v1.4.72-lora",
       "date": "2026-12-17",

@@ -2894,7 +2894,7 @@ select:focus,
   left: calc(max(124px, calc((100% - var(--wide)) / 2 + 19px)) + 5px);
   top: 112px;
   z-index: 32;
-  width: 720px;
+  width: 480px;
   max-width: calc(100% - 160px);
   -webkit-user-select: text;
   user-select: text;
@@ -2915,7 +2915,20 @@ select:focus,
   flex: none;
   width: 160px;
 }
-.hero-blip-slot .scene-blip-text { flex: 1 1 auto; }
+/* Silkscreen in this card ONLY (the home box keeps the body font): 8px = its pixel grid, so it stays sharp and ~300 characters fit in 480px */
+.hero-blip-slot .blip-column-card .scene-blip-text {
+  flex: 1 1 auto;
+  font-family: var(--font-micro);
+  font-size: 8px;
+  line-height: 14px;
+  letter-spacing: 0;
+  font-weight: 400;
+  font-synthesis: none;
+  font-kerning: none;
+  font-variant-ligatures: none;
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+}
 @media (min-width: 769px) {
   .soma-hb-visible .hero-blip-slot { top: 136px; }
   .soma-hb-visible .hero-blip-slot .blip-column-card { max-height: calc(var(--hero-h) - 136px - 14px); }
