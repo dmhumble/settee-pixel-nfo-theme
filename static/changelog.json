@@ -1,7 +1,12 @@
 {
-  "version": "v1.4.74-unembed",
+  "version": "v1.4.75-fewshot",
   "updated": "2026-12-18",
   "entries": [
+    {
+      "v": "v1.4.75-fewshot",
+      "date": "2026-12-18",
+      "short": "The text in the Recent Blips card under the logo is as sharp as the buttons: same lettering size, so every pixel of a letter lands on whole screen pixels"
+    },
     {
       "v": "v1.4.74-unembed",
       "date": "2026-12-18",

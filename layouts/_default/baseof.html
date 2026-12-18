@@ -473,7 +473,7 @@
 
   
   {{- /* Same version as static/changelog.json; perf-gate.mjs checks it. Do not read files here: see WORKLOG 2026-12-17. */ -}}
-  {{- $themeRev := "v1.4.74-unembed" -}}
+  {{- $themeRev := "v1.4.75-fewshot" -}}
   {{- $buildDate := now.UTC.Format "2006-01-02" -}}
   {{- with try (resources.Get "js/bundle.js") -}}
     {{- if and (not .Err) .Value -}}
