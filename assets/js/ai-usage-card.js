@@ -211,7 +211,14 @@
     });
 
     // React when settee-app.js toggles .is-collapsed via its injected +/- button
-    const observer = new MutationObserver(() => syncExpandedState());
+    // Only opening or closing counts: renderOffline changes the class too, and reacting to that refetched without end
+    let wasCollapsed = card.classList.contains("is-collapsed");
+    const observer = new MutationObserver(() => {
+      const collapsed = card.classList.contains("is-collapsed");
+      if (collapsed === wasCollapsed) return;
+      wasCollapsed = collapsed;
+      syncExpandedState();
+    });
     observer.observe(card, { attributes: true, attributeFilter: ["class"] });
 
     // If user previously uncollapsed the card via persisted sidebar state, hydrate it
