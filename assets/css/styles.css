@@ -547,7 +547,8 @@ html.hero-swipe-hover body {
   border-color: #ff4b6e;
   color: #ff4b6e;
 }
-@media (min-width: 769px) {
+/* Not on a phone (the opposite of the phone query in section 0) */
+@media (min-width: 769px) and (min-height: 500.02px), (min-width: 769px) and (pointer: fine), (min-width: 769px) and (pointer: none) {
   .soma-hb-visible .scene-rail {
     top: 34px;
   }
@@ -563,14 +564,15 @@ html.hero-swipe-hover body {
 }
 
 /* =========================================================
-   0. MOBILE / TABLET HELLOBAR PUSH-DOWN BLIPBOX (<= 768px)
-   Pushes the pixel-art scene down cleanly instead of covering it!
+   0. PHONE RECENT BLIPS BAR + PANEL
+   Phone = (max-width: 768px), (max-height: 500px) and (pointer: coarse): the second half is a phone on its side.
+   The same query is window.SETTEE_PHONE in scene-fx.js; change both together.
+   The bar sits above the pixel-art header; the panel it opens covers that header exactly (top: the bar's line,
+   height: --hero-h), so the page below never moves. The panel only clips; the sheet inside it moves.
    ========================================================= */
 .mobile-hellobar {
   display: none;
   width: 100%;
-  max-width: 100%;
-  overflow-x: hidden;
   background: #0d0f16;
   border-bottom: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
   color: #edf1f8;
@@ -581,13 +583,11 @@ html.hero-swipe-hover body {
 .mobile-hellobar-bar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 10px;
-  padding: 10px 14px;
+  height: 44px;
+  padding: 0 14px;
   cursor: pointer;
   width: 100%;
-  max-width: 100%;
-  box-sizing: border-box;
 }
 
 .mobile-hellobar-left {
@@ -596,7 +596,6 @@ html.hero-swipe-hover body {
   gap: 8px;
   min-width: 0;
   flex: 1;
-  overflow: hidden;
 }
 
 .mobile-hellobar-preview {
@@ -610,27 +609,32 @@ html.hero-swipe-hover body {
   flex: 1;
 }
 
-/* Integrated SomaFM combo strip inside #mobile-hellobar (<= 768px) */
+/* Every control in the bar and the panel: a square 28 px box with a 44 px tap area */
+.mobile-hellobar .blip-popout-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 0;
+}
+.mobile-hellobar .blip-popout-btn::after { inset: -9px; }
+.mobile-hb-chevron svg { transition: transform 0.26s ease; }
+.mobile-hellobar-bar[aria-expanded="true"] .mobile-hb-chevron svg { transform: rotate(180deg); }
+
+/* SomaFM strip, under the bar (beside it on a phone on its side) */
 .mobile-soma-strip {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  height: 32px;
+  gap: 16px;
+  height: 44px;
   padding: 0 14px;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
-  background: #0d0f16;
-  width: 100%;
-  max-width: 100%;
-  box-sizing: border-box;
 }
 .mobile-soma-left {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   min-width: 0;
   flex: 1;
-  overflow: hidden;
 }
 .mobile-soma-label {
   color: #dfe4ee;
@@ -645,41 +649,211 @@ html.hero-swipe-hover body {
 .mobile-soma-actions {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 16px;
   flex-shrink: 0;
+}
+/* .micro draws at half size: 56 = 28 px, tap area 88 = 44 px */
+.mobile-soma-strip .soma-hb-btn {
+  position: relative;
+  min-width: 56px;
+  height: 56px;
+  border-radius: 0;
+}
+.mobile-soma-strip .soma-hb-btn::after {
+  content: "";
+  position: absolute;
+  inset: -18px;
 }
 
 .mobile-hellobar-panel {
-  padding: 0 14px 14px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  position: absolute;
+  top: calc(100% + 1px); /* under the bar's own line */
+  left: 0;
+  right: 0;
+  height: var(--hero-h);
+  overflow: hidden;
+  touch-action: pan-y; /* sideways belongs to the swipe, up and down still scrolls */
+}
+.mobile-hb-sheet {
+  --pad: 14px;
+  --gap: 12px;
+  position: relative;
+  height: 100%;
+  padding: var(--pad);
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  width: 100%;
-  max-width: 100%;
-  box-sizing: border-box;
-  overflow-x: hidden;
+  gap: var(--gap);
+  background: #0d0f16;
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  transform: translateY(-100%);
+  transition: transform 0.28s cubic-bezier(0.5, -0.2, 0.8, 0.4); /* close: a small dip, then up and away */
 }
-.mobile-hellobar-panel .scene-blip-body,
-.mobile-hellobar-panel .scene-blip-text,
-.mobile-hellobar-panel .scene-blip-foot {
-  min-width: 0;
-  max-width: 100%;
-  overflow-wrap: anywhere;
-  word-break: break-word;
+.mobile-hellobar-panel.is-open .mobile-hb-sheet {
+  transform: none;
+  transition: transform 0.56s cubic-bezier(0.4, 0, 0.2, 1.3); /* open: slow, fast, a little too far, back */
 }
-.mobile-hellobar-panel .scene-blip-foot {
-  flex-wrap: wrap;
+/* Fills the top while the sheet swings too far */
+.mobile-hb-sheet::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: 48px;
+  background: inherit;
 }
 
-@media (max-width: 768px) {
+.mobile-hb-sheet .scene-blip-head {
+  flex: none;
+  height: 56px;
+  padding: 0;
+}
+.mobile-hb-sheet .scene-blip-nav { gap: 0; }
+.mobile-hb-sheet #mobile-blip-first { margin-right: 16px; }
+#mobile-blip-counter {
+  min-width: 88px;
+  text-align: center;
+}
+#mobile-blip-label { position: relative; }
+#mobile-blip-label::after {
+  content: "";
+  position: absolute;
+  inset: -32px -28px;
+}
+
+.mobile-hb-sheet .scene-blip-body {
+  flex: 1 1 0;
+  min-height: 0;
+  gap: var(--gap);
+}
+/* The picture (or, without one, the text) lies in a sunken pixel frame: four 2 px edges without corners, a black well inside */
+.mobile-hb-sheet #mobile-blip-media,
+.mobile-hb-sheet #mobile-blip-media:empty + .scene-blip-text {
+  --edge: color-mix(in srgb, var(--accent) 50%, #0d0f16);
+  flex: 1 1 0;
+  min-height: 0;
+  margin: 2px;
+  padding: 4px;
+  background: #040508;
+  box-shadow: 0 -2px 0 var(--edge), 0 2px 0 var(--edge), -2px 0 0 var(--edge), 2px 0 0 var(--edge);
+}
+.mobile-hb-sheet .blip-media-slot {
+  height: 100%;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 0;
+}
+.mobile-hb-sheet .blip-media-slot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+.mobile-hb-sheet .blip-media-badge { left: 12px; bottom: 12px; border-radius: 0; }
+.mobile-hb-sheet .blip-media-expand { right: 12px; top: 12px; border-radius: 0; }
+
+.mobile-hb-sheet .scene-blip-text {
+  line-height: 19px;
+  margin: -4px 0; /* the empty part of the first and last line does not count as gap */
+  max-height: 45%;
+  max-height: round(down, 45%, 19px); /* whole lines only */
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--accent-2) 50%, transparent) transparent;
+}
+.mobile-hb-sheet #mobile-blip-media:empty + .scene-blip-text {
+  max-height: none;
+  align-content: safe center;
+  padding: 8px 14px;
+  font-size: 15.5px;
+  line-height: 24px;
+}
+/* More text below: the last line fades */
+.mobile-hb-sheet #mobile-blip-media:not(:empty) + .scene-blip-text.has-more {
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 22px), rgba(0, 0, 0, 0.25));
+  mask-image: linear-gradient(#000 calc(100% - 22px), rgba(0, 0, 0, 0.25));
+}
+
+.mobile-hb-sheet .scene-blip-foot {
+  flex: none;
+  height: 32px;
+  padding: 0;
+  border: 0;
+}
+.mobile-hb-sheet .crosspost-links { gap: 0; }
+.mobile-hb-sheet .crosspost-links a {
+  position: relative;
+  min-width: 88px;
+  text-align: center;
+}
+.mobile-hb-sheet .crosspost-links a:last-child { text-align: right; }
+.mobile-hb-sheet .crosspost-links a::after {
+  content: "";
+  position: absolute;
+  inset: -32px 0;
+}
+
+@media (max-width: 768px), (max-height: 500px) and (pointer: coarse) {
   .soma-hellobar { display: none !important; }
   .mobile-hellobar { display: block; }
-  .scene-blip-sign { display: none !important; }
+  .scene-blip-sign,
+  .hero-blip-slot { display: none !important; }
   /* Keep play/pause + burger menu inside the top-right of the 8-bit hero image below the mobile Recent Blips bar */
   .top-drawer-root:not(.is-open) .top-drawer-handle {
-    top: calc(100% + var(--mobile-hb-h, 46px) + 10px);
+    top: calc(100% + var(--mobile-hb-h, 45px) + 10px);
   }
+  /* The open panel lies where those two buttons are */
+  .blip-panel-open .top-drawer-root:not(.is-open) .top-drawer-handle {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+/* A phone on its side: bar and radio share one row; in the panel the picture stands left, everything else right */
+@media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  .mobile-hellobar { display: flex; }
+  .mobile-hellobar-bar { flex: 1 1 0; min-width: 0; }
+  .mobile-soma-strip {
+    flex: none;
+    border-top: 0;
+    border-left: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .mobile-hb-sheet {
+    display: grid;
+    grid-template: "media head" auto "media text" minmax(0, 1fr) "media foot" auto / auto minmax(0, 1fr);
+    gap: var(--gap) 0;
+  }
+  .mobile-hb-sheet .scene-blip-head { grid-area: head; }
+  .mobile-hb-sheet .scene-blip-foot { grid-area: foot; }
+  .mobile-hb-sheet .scene-blip-body { display: contents; }
+  .mobile-hb-sheet #mobile-blip-media {
+    grid-area: media;
+    width: min(50vw - 20px, (var(--hero-h) - 33px) * 1.6);
+    margin-right: calc(var(--pad) + 2px);
+  }
+  .mobile-hb-sheet .scene-blip-text {
+    grid-area: text;
+    align-self: start;
+    max-height: 100%;
+    max-height: round(down, 100% + 8px, 21px);
+    font-size: 14px;
+    line-height: 21px;
+  }
+  .mobile-hb-sheet #mobile-blip-media:empty + .scene-blip-text {
+    align-self: stretch;
+    padding: 8px 24px;
+    font-size: 18px;
+    line-height: 28px;
+  }
+  /* Wide phones keep the two columns; without its Recent Blips box (the bar has them) the side column stays below the header */
+  .blip-column-card { display: none !important; }
+  [data-look="ambient"] .ambient-aside { margin-top: 0 !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mobile-hb-sheet,
+  .mobile-hellobar-panel.is-open .mobile-hb-sheet,
+  .mobile-hb-chevron svg { transition: none; }
 }
 
 /* =========================================================
@@ -2941,10 +3115,6 @@ select:focus,
   .soma-hb-visible .hero-blip-slot { top: 136px; }
   .soma-hb-visible .hero-blip-slot .blip-column-card { max-height: calc(var(--hero-h) - 136px - 14px); }
 }
-@media (max-width: 768px) {
-  .hero-blip-slot { display: none !important; }
-}
-
 @media (max-width: 768px) {
   .corner-ribbon {
     -webkit-backdrop-filter: none;

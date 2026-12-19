@@ -1487,6 +1487,98 @@
         slider.style.setProperty("--scrub-pct", `${(this.sceneIdx / max) * 100}%`);
       },
 
+      // A finger's sideways swipe: 1 = next (to the left), -1 = previous, 0 = not a swipe
+      swipeDir(dx, dy, dt) {
+        return dt < 700 && Math.abs(dx) >= 44 && Math.abs(dx) > Math.abs(dy) * 1.35 ? (dx < 0 ? 1 : -1) : 0;
+      },
+
+      // Phone Recent Blips panel (over the header). "hidden" goes on only after the closing move (styles.css: 0.28 s).
+      setBlipPanel(open) {
+        const panel = document.getElementById("mobile-hellobar-panel");
+        const toggle = document.getElementById("mobile-hellobar-toggle");
+        if (!panel || !toggle || open === !!this.blipPanelOpen) return;
+        this.blipPanelOpen = open;
+        clearTimeout(this._blipPanelT);
+        if (open) {
+          panel.classList.remove("hidden");
+          void panel.offsetHeight; // the sheet has to be drawn up there once before it can come down
+        } else {
+          this._blipPanelT = setTimeout(() => panel.classList.add("hidden"), 300);
+        }
+        panel.classList.toggle("is-open", open);
+        document.documentElement.classList.toggle("blip-panel-open", open);
+        document.getElementById("mobile-hb-caret").textContent = open ? "CLOSE" : "OPEN";
+        toggle.setAttribute("aria-expanded", String(open));
+        panel.setAttribute("aria-hidden", String(!open));
+        panel.inert = !open;
+      },
+
+      // Previous / next in that panel, by button or swipe; picture and text come in from the side they are going to
+      stepPanelBlip(dir) {
+        this.blipIdx += dir;
+        try { this.renderBlip(); } catch (_) {}
+        tactileAudio.tick(500, 0.018, 0.025);
+        this.slidePanelBlip([
+          { transform: `translateX(${dir * 40}px)`, opacity: 0 },
+          { transform: "none", opacity: 1 }
+        ]);
+      },
+      markPanelText() {
+        const el = document.getElementById("mobile-blip-text");
+        el.classList.toggle("has-more", el.scrollHeight - el.clientHeight - el.scrollTop > 4);
+      },
+      slidePanelBlip(frames) {
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        ["mobile-blip-media", "mobile-blip-text"].forEach((id) => {
+          document.getElementById(id).animate(frames, { duration: 280, easing: "cubic-bezier(0.2, 0.9, 0.3, 1.15)" });
+        });
+      },
+      initPanelSwipe() {
+        const panel = document.getElementById("mobile-hellobar-panel");
+        if (!panel) return;
+        const moved = ["mobile-blip-media", "mobile-blip-text"].map((id) => document.getElementById(id));
+        const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+        let from = null, shift = 0, swipedAt = 0;
+        moved[1].addEventListener("scroll", () => this.markPanelText(), { passive: true });
+        if (window.ResizeObserver) new ResizeObserver(() => this.markPanelText()).observe(moved[1]); // panel opened, phone turned
+        const follow = (x) => {
+          shift = x;
+          moved.forEach((el) => { el.style.transform = x ? `translateX(${x}px)` : ""; });
+        };
+        const letGo = () => {
+          const back = shift;
+          from = null;
+          follow(0);
+          return back;
+        };
+        panel.addEventListener("touchstart", (e) => {
+          letGo();
+          if (e.touches.length === 1) from = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() };
+        }, { passive: true });
+        panel.addEventListener("touchmove", (e) => {
+          if (!from) return;
+          const dx = e.touches[0].clientX - from.x, dy = e.touches[0].clientY - from.y;
+          if (!still.matches && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.35) follow(Math.max(-40, Math.min(40, dx * 0.4)));
+        }, { passive: true });
+        panel.addEventListener("touchend", (e) => {
+          if (!from) return;
+          const t = e.changedTouches[0];
+          const dir = this.swipeDir(t.clientX - from.x, t.clientY - from.y, Date.now() - from.t);
+          const back = letGo();
+          if (dir) {
+            swipedAt = Date.now();
+            this.stepPanelBlip(dir);
+          } else if (back) {
+            this.slidePanelBlip([{ transform: `translateX(${back}px)` }, { transform: "none" }]);
+          }
+        }, { passive: true });
+        panel.addEventListener("touchcancel", letGo, { passive: true });
+        // A browser may still send a click after the swipe: it must not open the picture or a link
+        panel.addEventListener("click", (e) => {
+          if (Date.now() - swipedAt < 350) { e.preventDefault(); e.stopPropagation(); }
+        }, true);
+      },
+
       initHeroSwipe() {
         const stage = document.getElementById("scene-stage");
         if (!stage || stage.dataset.swipeBound) return;
@@ -1507,10 +1599,10 @@
           const dx = e.changedTouches[0].clientX - startX;
           const dy = e.changedTouches[0].clientY - startY;
           const dt = Date.now() - startT;
-          if (dt < 700 && Math.abs(dx) >= 44 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+          const dir = this.swipeDir(dx, dy, dt);
+          if (dir) {
             this._justSwiped = true;
             setTimeout(() => { this._justSwiped = false; }, 350);
-            const dir = dx < 0 ? 1 : -1;
             this.goToScene(this.nextKeptIndex(this.sceneIdx + dir, dir), false, false, false, dir);
           }
         }, { passive: true });
@@ -2284,7 +2376,7 @@
         const fBg = document.getElementById("footer-backdrop");
         const hFx = document.getElementById("header-fx");
         const base = s.slug;
-        const isMobile = window.innerWidth <= 768;
+        const isMobile = window.SETTEE_PHONE.matches;
         const sceneNum = /^\d+$/.test(String(s.id || "")) ? parseInt(s.id, 10) : NaN;
         const has720 = sceneNum >= 1 && sceneNum <= 36;
         const srcsetParts = [];
@@ -2831,7 +2923,7 @@
         };
         if (!reducedMotion) {
           const startLoop = () => requestAnimationFrame(tick);
-          if (window.innerWidth <= 768 && "requestIdleCallback" in window) {
+          if (window.SETTEE_PHONE.matches && "requestIdleCallback" in window) {
             window.requestIdleCallback(startLoop, { timeout: 2200 });
           } else {
             setTimeout(startLoop, 0);
@@ -3406,7 +3498,7 @@
           first.hidden = this.blipIdx === 0;
         });
 
-        // Mobile / Tablet HelloBar Push-Down Recent Blips (always outside <main>)
+        // Phone Recent Blips bar + panel (always outside <main>)
         const mAgo = document.getElementById("mobile-hb-ago");
         const mPrev = document.getElementById("mobile-hb-preview");
         const mCounter = document.getElementById("mobile-blip-counter");
@@ -3416,7 +3508,12 @@
         if (mAgo) mAgo.textContent = ago || "BLIP";
         if (mPrev) mPrev.textContent = text;
         if (mCounter) mCounter.textContent = counterText;
-        if (mText) this.fillBlipText(mText, b, "(visual blip)");
+        if (mText) {
+          this.fillBlipText(mText, b, "(visual blip)");
+          if (this._panelBlip !== b) mText.scrollTop = 0;
+          this._panelBlip = b;
+          this.markPanelText();
+        }
         if (mDate) {
           mDate.textContent = dateLine;
           mDate.classList.toggle("is-recent-hour", isRecentHour);
@@ -3428,7 +3525,7 @@
         const isVideoCard = !!(videoSrcUrl && /\.(mp4|webm|mov|m4v|m3u8)(\?|$)/i.test(videoSrcUrl));
         [desktopMediaEl, mobileMediaEl].filter(Boolean).forEach((wrap) => {
           const btn = wrap.querySelector("[data-open-blip-modal]");
-          if (btn) btn.onclick = () => this.openMediaModal(b);
+          if (btn) btn.onclick = () => { this._modalFromPanel = wrap === mobileMediaEl; this.openMediaModal(b); };
           if (isVideoCard && btn) {
             const imgEl = btn.querySelector("img");
             if (imgEl) this.maybeFixDarkVideoPoster(imgEl, videoSrcUrl, btn, { fallbackOnTaint: true });
@@ -3969,7 +4066,7 @@
         };
 
         // Two tiles on phones (four broke the modal in Firefox on mobile), four on desktop. The one playing is always among them.
-        const maxTiles = window.matchMedia("(max-width: 768px)").matches ? 2 : 4;
+        const maxTiles = window.SETTEE_PHONE.matches ? 2 : 4;
         let shownEntries = videoEntries;
         if (videoEntries.length > maxTiles) {
           const activePos = videoEntries.findIndex(isActiveEntry);
@@ -4362,6 +4459,12 @@
           }
         }, 260);
         tactileAudio.tick(420, 0.02, 0.028);
+        // Opened from the phone panel: that closes too, and the focus goes back to the bar
+        if (this._modalFromPanel) {
+          this._modalFromPanel = false;
+          this.setBlipPanel(false);
+          document.getElementById("mobile-hellobar-toggle")?.focus({ preventScroll: true });
+        }
       },
 
       animateVestaboardReveal(finalText, blip) {
@@ -4485,7 +4588,7 @@
         const mobileBar = document.getElementById("mobile-hellobar-toggle");
         const shown = [sign, mobilePreview, mobileBar].some((el) => el && el.getClientRects().length > 0);
         if (!shown) return;
-        const phone = window.innerWidth <= 768;
+        const phone = window.SETTEE_PHONE.matches;
         const amp = phone ? 4 : 7;
         const dur = phone ? 200 : 260;
         if (this.fxEngine && typeof this.fxEngine.hitStop === "function") this.fxEngine.hitStop(140);
@@ -5312,7 +5415,7 @@
           };
         }
 
-        // Mobile HelloBar push-down toggle + live height offset (zero forced reflow on boot)
+        // Phone Recent Blips bar: toggle + live height offset (zero forced reflow on boot)
         const hbRoot = document.getElementById("mobile-hellobar");
         if (hbRoot) {
           let lastHbH = -1;
@@ -5333,15 +5436,7 @@
           }
         }
         const hbToggle = document.getElementById("mobile-hellobar-toggle");
-        const hbPanel = document.getElementById("mobile-hellobar-panel");
-        const hbCaret = document.getElementById("mobile-hb-caret");
-        const toggleHb = () => {
-          const hidden = hbPanel.classList.toggle("hidden");
-          hbCaret.textContent = hidden ? "OPEN v" : "CLOSE ^";
-          hbToggle.setAttribute("aria-expanded", hidden ? "false" : "true");
-          hbPanel.setAttribute("aria-hidden", hidden ? "true" : "false");
-          hbPanel.inert = hidden;
-        };
+        const toggleHb = () => this.setBlipPanel(!this.blipPanelOpen);
         hbToggle.onclick = toggleHb;
         hbToggle.onkeydown = (e) => {
           if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleHb(); }
@@ -5509,10 +5604,11 @@
         }
 
         const stepBlip = (d) => { this.blipIdx += d; try { this.renderBlip(); } catch (_) {} tactileAudio.tick(500, 0.018, 0.025); };
+        this.initPanelSwipe();
         const mPrev = document.getElementById("mobile-blip-prev");
         const mNext = document.getElementById("mobile-blip-next");
-        if (mPrev) mPrev.onclick = () => stepBlip(-1);
-        if (mNext) mNext.onclick = () => stepBlip(1);
+        if (mPrev) mPrev.onclick = () => this.stepPanelBlip(-1);
+        if (mNext) mNext.onclick = () => this.stepPanelBlip(1);
         this.bindBlipHomeLabel(document.getElementById("mobile-blip-label"));
         this.bindBlipHomeLabel(document.getElementById("mobile-blip-first"));
 

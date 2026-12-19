@@ -330,7 +330,7 @@ export function run(app, state) {
     const r = rect(card);
     return [card, { ...rect(column), y: r.y + r.h / 2 - 9999, h: 19998 }];
   };
-  const phoneBlips = () => shown("#mobile-hellobar");
+  const phoneBlips = () => shown("#mobile-hellobar-panel") || shown("#mobile-hellobar");
   const picture = () => {
     if (app.modalOpen) return same($(".media-modal-dialog"));
     if (!blips().some(hasPicture)) return null;
@@ -538,7 +538,7 @@ export function run(app, state) {
     later(() => {
       if (scene !== app.sceneIdx && arrow && on("#scene-slider")) tick("slider"); // the site handles this key itself: no change event
       if (scene !== app.sceneIdx && (arrow || e.type === "touchend" || e.type === "wheel")) tick("scene-key");
-      if (blip !== app.blipIdx && (arrow || e.type === "click")) tick(app.modalOpen ? "pic-move" : "blip-key");
+      if (blip !== app.blipIdx && (arrow || e.type === "click" || e.type === "touchend")) tick(app.modalOpen ? "pic-move" : "blip-key");
       check();
     });
   };

@@ -27,6 +27,8 @@ const DEFAULT_FX_TUNE = {
 };
 if (typeof window !== "undefined") {
   window.SetteeFxTune = Object.assign({}, DEFAULT_FX_TUNE, window.SetteeFxTune || {});
+  // The one phone test for all scripts: narrow, or a phone on its side. Same query in styles.css, section 0.
+  window.SETTEE_PHONE = window.matchMedia("(max-width: 768px), (max-height: 500px) and (pointer: coarse)");
 }
 
 class PixelSceneFX {
@@ -639,7 +641,7 @@ class PixelSceneFX {
     this._rafId = requestAnimationFrame(this.loop);
     if (typeof document !== "undefined" && document.hidden) return;
     if (ts && this._holdUntil && ts < this._holdUntil) return;
-    const isMobile = typeof window !== "undefined" && window.innerWidth <= 768;
+    const isMobile = typeof window !== "undefined" && window.SETTEE_PHONE.matches;
     const minStep = isMobile ? 42 : 16;
     if (ts && this._lastLoopTs && (ts - this._lastLoopTs) < minStep) return;
     this._lastLoopTs = ts || 0;

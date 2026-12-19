@@ -283,7 +283,7 @@
     </div>
   </div>
 
-  <!-- 0. MOBILE / TABLET HELLOBAR PUSH-DOWN RECENT BLIPS (<= 768px) -->
+  <!-- 0. PHONE RECENT BLIPS BAR; its panel covers the pixel-art header (phone query: see styles.css) -->
   <div class="mobile-hellobar" id="mobile-hellobar">
     <div class="mobile-hellobar-bar" id="mobile-hellobar-toggle" role="button" tabindex="0" aria-expanded="false" aria-controls="mobile-hellobar-panel">
       <div class="mobile-hellobar-left">
@@ -291,7 +291,8 @@
         <span class="micro" style="color:var(--accent-2);flex-shrink:0;" id="mobile-hb-ago">BLIP</span>
         <span class="mobile-hellobar-preview" id="mobile-hb-preview">loading latest blip...</span>
       </div>
-      <span class="micro" id="mobile-hb-caret" style="color:var(--accent);flex-shrink:0;">OPEN v</span>
+      <span class="micro" id="mobile-hb-caret" style="color:var(--accent-2);flex-shrink:0;">OPEN</span>
+      <span class="blip-popout-btn blip-nav-btn mobile-hb-chevron" aria-hidden="true"><svg viewBox="0 0 10 10" width="10" height="10" focusable="false"><path d="M1.5 3.25 5 6.75l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span>
     </div>
     <div class="mobile-soma-strip hidden" id="mobile-soma-strip" role="region" aria-label="SomaFM Radio">
       <div class="mobile-soma-left">
@@ -305,7 +306,8 @@
       </div>
     </div>
     <div class="mobile-hellobar-panel hidden" id="mobile-hellobar-panel" aria-hidden="true" inert>
-      <div class="scene-blip-head micro" style="cursor:default;padding-top:10px;">
+      <div class="mobile-hb-sheet">
+      <div class="scene-blip-head micro">
         <span id="mobile-blip-label" role="button" tabindex="0" title="Back to the newest blip" aria-label="Recent Blips: back to the newest blip">RECENT BLIPS</span>
         <div class="scene-blip-nav">
           <button type="button" class="blip-popout-btn blip-nav-btn" id="mobile-blip-first" title="Back to the newest blip" aria-label="Back to the newest blip" hidden><svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true" focusable="false"><path d="M2 1.5v7M8 1.5 4.5 5 8 8.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
@@ -316,11 +318,12 @@
       </div>
       <div class="scene-blip-body">
         <div id="mobile-blip-media"></div>
-        <p class="scene-blip-text" id="mobile-blip-text" style="-webkit-line-clamp:6;"></p>
+        <p class="scene-blip-text" id="mobile-blip-text"></p>
       </div>
       <div class="scene-blip-foot micro">
         <span id="mobile-blip-date">30 NOV 2026</span>
         <div class="crosspost-links" id="mobile-blip-crossposts"></div>
+      </div>
       </div>
     </div>
   </div>
